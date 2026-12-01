@@ -8,7 +8,10 @@ import AuthLayout from './AuthLayout';
 const DEMO = [
   { id: 'u-c1', name: 'Sarah Mitchell', note: 'Customer with a live quote, an invoice due and a paid job' },
   { id: 'u-c2', name: 'Oliver Bennett', note: 'Customer with two new requests' },
-  { id: 'u-t1', name: 'James Thornton', note: 'Trader, Thames & Co. Plumbing' },
+  { id: 'u-t1', name: 'James Thornton', note: 'Company owner, Thames & Co. Plumbing Ltd' },
+  { id: 'u-t1a', name: 'Hannah Thornton', note: 'Company admin, Thames & Co. Plumbing Ltd' },
+  { id: 'u-t1e', name: 'Ryan Cole', note: 'Engineer, sees only assigned jobs' },
+  { id: 'u-t3', name: 'Aisha Khan', note: 'Sole trader, Crown Heating & Boilers' },
   { id: 'u-t4', name: 'Tom Albion', note: 'Trader in the 7-day payment grace period' },
   { id: 'u-t5', name: 'Dan Kowalski', note: 'Trader awaiting verification' },
   { id: 'u-a1', name: 'Platform Admin', note: 'Super Admin control panel' },
@@ -65,6 +68,7 @@ export default function LoginPage() {
         return;
       }
       setErrors({});
+      // API handoff: POST /auth/otp sends the SMS. Frontend-only, this step just advances.
       setCodeSent(true);
       setTimeout(() => document.getElementById('login-code')?.focus(), 0);
       return;
@@ -175,7 +179,7 @@ export default function LoginPage() {
       <details className="pt-demo">
         <summary>{t('auth.demoAccounts')}</summary>
         <p className="pt-muted pt-small" style={{ margin: 'var(--space-xs) 0' }}>
-          Password for every demo account is demo1234 (admin1234 for the admin). Remove this panel before launch.
+          Password for every demo account is demo1234 (admin1234 for the admin). Invite link demo: /join?invite=inv-demo1. Remove this panel before launch.
         </p>
         <div className="pt-demo-list">
           {DEMO.map((d) => (

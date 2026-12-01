@@ -8,7 +8,7 @@ export const loadMarketplaceState = () => {
   const fresh = createDefaultState();
   try {
     const saved = JSON.parse(localStorage.getItem(LW_STORAGE_KEY) || 'null');
-    if (saved && saved.version === 2 && Array.isArray(saved.jobs) && Array.isArray(saved.traders)) {
+    if (saved && saved.version === 3 && Array.isArray(saved.jobs) && Array.isArray(saved.traders)) {
       return {
         ...fresh,
         ...saved,

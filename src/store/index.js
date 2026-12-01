@@ -95,7 +95,7 @@ store.subscribe(() => {
 
 // Live sync between tabs: stands in for the Socket.io broadcast
 subscribeToExternalChanges((next) => {
-  if (next?.version !== 2) return;
+  if (next?.version !== 3) return;
   lastData = next;
   store.dispatch(replaced(next));
 });
@@ -122,12 +122,8 @@ export const selectMyNotifications = createSelector([selectData, selectCurrentUs
   user ? data.notifications.filter((n) => n.userId === user.id) : []
 );
 
-export const selectMyJobs = createSelector([selectData, selectCurrentUser], (data, user) => {
-  if (!user) return [];
-  if (user.role === 'customer') return data.jobs.filter((j) => j.customerId === user.id);
-  if (user.role === 'trader') return data.jobs.filter((j) => j.traderId === user.traderId);
-  return data.jobs;
-});
+// Customers: own jobs. Company owner/admin: the whole business. Engineers: assigned jobs only.
+export const selectMyJobs = createSelector([selectData, selectCurrentUser], (data, user) => svc.visibleJobsFor(data, user));
 
 // ---------- thunks ----------
 

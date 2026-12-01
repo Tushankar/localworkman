@@ -4,6 +4,8 @@
 
 export const COMMON = {
   EN: {
+    'nav.team': 'Team',
+    'nav.myJobs': 'My jobs',
     'nav.overview': 'Overview',
     'nav.jobs': 'My jobs',
     'nav.findTrader': 'Find a trader',
@@ -87,6 +89,8 @@ export const COMMON = {
     'klarna.split3': 'Pay in 3, interest-free',
   },
   PL: {
+    'nav.team': 'Zespół',
+    'nav.myJobs': 'Moje zlecenia',
     'nav.overview': 'Przegląd',
     'nav.jobs': 'Moje zlecenia',
     'nav.findTrader': 'Znajdź fachowca',
@@ -170,6 +174,8 @@ export const COMMON = {
     'klarna.split3': '3 raty bez odsetek',
   },
   RO: {
+    'nav.team': 'Echipă',
+    'nav.myJobs': 'Lucrările mele',
     'nav.overview': 'Prezentare',
     'nav.jobs': 'Lucrările mele',
     'nav.findTrader': 'Găsește un meseriaș',
@@ -253,6 +259,8 @@ export const COMMON = {
     'klarna.split3': '3 rate fără dobândă',
   },
   ES: {
+    'nav.team': 'Equipo',
+    'nav.myJobs': 'Mis trabajos',
     'nav.overview': 'Resumen',
     'nav.jobs': 'Mis trabajos',
     'nav.findTrader': 'Buscar profesional',
@@ -336,6 +344,8 @@ export const COMMON = {
     'klarna.split3': '3 plazos sin intereses',
   },
   AR: {
+    'nav.team': 'الفريق',
+    'nav.myJobs': 'أعمالي',
     'nav.overview': 'نظرة عامة',
     'nav.jobs': 'أعمالي',
     'nav.findTrader': 'ابحث عن حرفي',
@@ -419,6 +429,8 @@ export const COMMON = {
     'klarna.split3': '3 دفعات بدون فوائد',
   },
   UR: {
+    'nav.team': 'ٹیم',
+    'nav.myJobs': 'میرے کام',
     'nav.overview': 'جائزہ',
     'nav.jobs': 'میرے کام',
     'nav.findTrader': 'کاریگر تلاش کریں',
@@ -502,6 +514,8 @@ export const COMMON = {
     'klarna.split3': '3 بلا سود اقساط',
   },
   BN: {
+    'nav.team': 'দল',
+    'nav.myJobs': 'আমার কাজ',
     'nav.overview': 'সংক্ষিপ্ত বিবরণ',
     'nav.jobs': 'আমার কাজ',
     'nav.findTrader': 'কারিগর খুঁজুন',

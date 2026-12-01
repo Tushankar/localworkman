@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import bannerCctv from '../assets/uk_banner_cctv.jpg';
 import bannerInteriors from '../assets/uk_banner_interiors.jpg';
 import tileRepairs from '../assets/uk_tile_repairs.jpg';
@@ -23,6 +23,7 @@ import { ROUTES } from '../constants/routes';
 import { useMarketplace } from '../hooks/useMarketplace';
 import PublicInnerLayout from '../layouts/PublicInnerLayout';
 import CustomSelect from '../components/CustomSelect';
+import AccountTypeBadge, { isCompany, teamSize } from '../portals/customer/AccountTypeBadge';
 
 function getCategoryServices(category = '') {
   const c = category.toLowerCase();
@@ -61,7 +62,8 @@ function getCategoryServices(category = '') {
 export default function TraderProfilePage() {
   const { id: paramId } = useParams();
   const [searchParams] = useSearchParams();
-  const { state, showToast } = useMarketplace();
+  const { state, rawState, showToast, currentUser, createJobRequest } = useMarketplace();
+  const navigate = useNavigate();
 
   const tid = paramId || searchParams.get('id') || 't1';
   const trader =
@@ -108,10 +110,36 @@ export default function TraderProfilePage() {
       return;
     }
     setQuoteInvalid(false);
-    setQuoteHelp(`Request validated for ${trader.name}. Direct dispatch is disabled in this static preview.`);
-    setDescription('');
-    setPhotoPreview('');
-    setPhotoName('');
+    const draft = {
+      traderId: trader.id,
+      category: trader.category,
+      description: description.trim(),
+      urgency,
+      preferredWindow: arrivalWindow,
+      postcode: postcode.trim(),
+      photos: photoPreview ? [photoPreview] : [],
+    };
+    if (!currentUser) {
+      try {
+        sessionStorage.setItem('lw_quote_draft', JSON.stringify({ ...draft, step: 1 }));
+      } catch {
+        // Draft is a convenience; the wizard still opens without it
+      }
+      navigate(`/login?next=${encodeURIComponent(`/request-quote?trader=${trader.id}`)}`);
+      return;
+    }
+    if (currentUser.role !== 'customer') {
+      setQuoteInvalid(true);
+      setQuoteHelp('Quote requests need a customer account. Sign out and sign in as a customer to send one.');
+      return;
+    }
+    const res = createJobRequest.silent(draft);
+    if (!res.ok) {
+      setQuoteInvalid(true);
+      setQuoteHelp(res.error);
+      return;
+    }
+    navigate(`/customer/jobs/${res.result.id}`);
   };
 
   const handleTogglePhone = () => {
@@ -159,6 +187,7 @@ export default function TraderProfilePage() {
                   </span>
                 )}
                 <span className="lw-badge paid">{trader.cert}</span>
+                <AccountTypeBadge trader={trader} />
               </div>
 
               <div className="jd-rating-row">
@@ -188,19 +217,33 @@ export default function TraderProfilePage() {
                 </span>
               </div>
 
+              {isCompany(trader) && trader.company && (
+                <div className="jd-meta-row" aria-label="Business details">
+                  <span className="jd-meta-item">
+                    <BriefcaseIcon size={16} />
+                    <span>{trader.company.legalName}</span>
+                  </span>
+                  <span className="jd-meta-item">
+                    <span>Companies House no. {trader.company.companyNumber}</span>
+                  </span>
+                  <span className="jd-meta-item">
+                    <span>VAT registered: {trader.company.vatNumber ? 'Yes' : 'No'}</span>
+                  </span>
+                  <span className="jd-meta-item">
+                    <span>Team of {Math.max(1, teamSize(rawState, trader.id))}</span>
+                  </span>
+                </div>
+              )}
+
               <div className="jd-actions-bar">
                 <button type="button" className="lw-btn lw-btn-outline" onClick={handleTogglePhone}>
                   <PhoneIcon size={16} />
                   <span>{showPhone ? displayPhone : 'Show Phone Number'}</span>
                 </button>
-                <a
-                  href="#pqDesc"
-                  className="lw-btn lw-btn-outline"
-                  onClick={() => document.getElementById('pqDesc')?.focus()}
-                >
+                <Link to={`/request-quote?trader=${trader.id}`} className="lw-btn lw-btn-outline">
                   <ChatIcon size={16} />
                   <span>Request Quote</span>
-                </a>
+                </Link>
                 <button
                   type="button"
                   className={`lw-pill-ctrl ${saved ? 'is-active' : ''}`}

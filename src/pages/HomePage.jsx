@@ -21,13 +21,13 @@ import {
 } from '../constants/homepageData';
 import { FOOTER_CATEGORY_TABS } from '../constants/homepageData';
 import { ROUTES } from '../constants/routes';
-import { useMarketplace } from '../hooks/useMarketplace';
+import { portalPathFor, useMarketplace } from '../hooks/useMarketplace';
 import { useScrollState } from '../hooks/useScrollState';
 import { computeAIScore } from '../services/aiMatchService';
 
 export default function HomePage() {
   const navigate = useNavigate();
-  const { state, dict, setCity, setRadius, showToast } = useMarketplace();
+  const { state, dict, setCity, setRadius, showToast, currentUser } = useMarketplace();
   const { isScrolled, showBackTop } = useScrollState(90, 360);
 
   const [cityInput, setCityInput] = useState(state.city || 'London, NW1');
@@ -170,7 +170,7 @@ export default function HomePage() {
         onSearchSubmit={goToSearchPage}
         onOpenVoiceSearch={openVoiceSearch}
         onOpenDownloadApp={openDownloadAppModal}
-        onOpenLogin={() => setLoginOpen(true)}
+        onOpenLogin={() => (currentUser ? navigate(portalPathFor(currentUser.role)) : setLoginOpen(true))}
         onOpenDirectoryModal={openDirectoryModal}
       />
 

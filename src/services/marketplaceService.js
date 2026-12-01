@@ -22,6 +22,43 @@ export const findJob = (state, id) => state.jobs.find((j) => j.id === id);
 export const traderOwner = (state, traderId) => findUser(state, findTrader(state, traderId)?.ownerId);
 export const adminIds = (state) => state.users.filter((u) => u.role === 'admin').map((u) => u.id);
 
+// ---------- trader accounts: sole trader vs limited company, with team roles ----------
+
+export const ACCOUNT_TYPES = { sole_trader: 'Sole trader', company: 'Limited company' };
+export const TEAM_ROLES = { owner: 'Owner', admin: 'Admin', engineer: 'Engineer' };
+// Companies House: 8 digits, or 2 letters + 6 digits (SC, NI, OC…). VAT: GB + 9 or 12 digits.
+export const COMPANY_NUMBER_RE = /^(?:[A-Z]{2}\d{6}|\d{8})$/i;
+export const VAT_NUMBER_RE = /^(?:GB)?\d{9}(?:\d{3})?$/i;
+// Verification asks for different evidence per account type
+export const REQUIRED_DOCS = {
+  sole_trader: ['Photo ID', 'Proof of address', 'Trade certification', 'Insurance'],
+  company: ['Director ID', 'Trade certification', 'Insurance'],
+};
+
+export const teamRoleOf = (user) => (user?.role === 'trader' ? user.teamRole || 'owner' : null);
+/** Owner and company admins run the business: storefront, billing, team, all leads */
+export const canManageBusiness = (user) => ['owner', 'admin'].includes(teamRoleOf(user));
+export const teamMembers = (state, traderId) => state.users.filter((u) => u.role === 'trader' && u.traderId === traderId);
+
+/** Who at the trading business hears about a job: owner + admins, plus the assigned engineer */
+export const traderRecipients = (state, jobOrRef) => {
+  const traderId = jobOrRef?.traderId;
+  const managers = teamMembers(state, traderId)
+    .filter((u) => canManageBusiness(u) && u.status === 'active')
+    .map((u) => u.id);
+  const assigned = jobOrRef?.assignedTo ? [jobOrRef.assignedTo] : [];
+  return [...new Set([...managers, ...assigned])];
+};
+
+/** Jobs a user may see: customers their own, managers the whole business, engineers only assigned work */
+export const visibleJobsFor = (state, user) => {
+  if (!user) return [];
+  if (user.role === 'admin') return state.jobs;
+  if (user.role === 'customer') return state.jobs.filter((j) => j.customerId === user.id);
+  const mine = state.jobs.filter((j) => j.traderId === user.traderId);
+  return canManageBusiness(user) ? mine : mine.filter((j) => j.assignedTo === user.id);
+};
+
 // ---------- subscription helpers ----------
 
 export const effectiveSubscription = (trader, settings) => {
@@ -99,7 +136,7 @@ const actorParty = (state, job, actor) => {
   if (!actor) return null;
   if (actor.role === 'admin') return 'admin';
   if (actor.role === 'customer' && job.customerId === actor.id) return 'customer';
-  if (actor.role === 'trader' && findTrader(state, job.traderId)?.ownerId === actor.id) return 'trader';
+  if (actor.role === 'trader' && actor.traderId === job.traderId && (canManageBusiness(actor) || job.assignedTo === actor.id)) return 'trader';
   return null;
 };
 
@@ -130,6 +167,7 @@ export const authenticate = (state, { email, password }) => {
   const user = state.users.find((u) => u.email.toLowerCase() === String(email).trim().toLowerCase());
   if (!user || user.password !== password) return fail(state, 'Email or password is incorrect.');
   if (user.status === 'suspended') return fail(state, 'This account has been suspended. Contact support@localworkman.co.uk.');
+  if (user.status === 'removed') return fail(state, 'This login was removed by your company admin.');
   return ok(state, user);
 };
 
@@ -147,11 +185,18 @@ export const registerAccount = (state, data) => {
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return fail(state, 'Enter a valid email address.');
   if (String(data.password || '').length < 8) return fail(state, 'Password must be at least 8 characters.');
   if (state.users.some((u) => u.email.toLowerCase() === email)) return fail(state, 'An account with this email already exists — sign in instead.');
+  const accountType = data.accountType === 'company' ? 'company' : 'sole_trader';
+  if (data.role === 'trader' && accountType === 'company') {
+    if (!data.legalName?.trim()) return fail(state, 'Enter the registered company name.');
+    if (!COMPANY_NUMBER_RE.test(String(data.companyNumber || '').replace(/\s/g, ''))) return fail(state, 'Enter the 8-character Companies House number, like 09481276 or SC123456.');
+    if (data.vatNumber?.trim() && !VAT_NUMBER_RE.test(data.vatNumber.replace(/\s/g, ''))) return fail(state, 'VAT numbers look like GB123456789.');
+  }
 
   const userId = `u-${rand()}`;
   const user = {
     id: userId,
     role: data.role === 'trader' ? 'trader' : 'customer',
+    ...(data.role === 'trader' ? { teamRole: 'owner' } : {}),
     name: data.name.trim(),
     email,
     password: data.password,
@@ -174,7 +219,18 @@ export const registerAccount = (state, data) => {
     const trader = {
       id: traderId,
       ownerId: userId,
-      name: data.businessName?.trim() || `${user.name} Trades`,
+      accountType,
+      company:
+        accountType === 'company'
+          ? {
+              legalName: data.legalName.trim(),
+              companyNumber: data.companyNumber.replace(/\s/g, '').toUpperCase(),
+              vatNumber: data.vatNumber?.replace(/\s/g, '').toUpperCase() || '',
+              registeredAddress: data.registeredAddress?.trim() || '',
+            }
+          : null,
+      invites: [],
+      name: data.businessName?.trim() || (accountType === 'company' ? data.legalName.trim() : `${user.name} Trades`),
       category: cat.name,
       categoryIds: [cat.id],
       area: data.postcode ? `${state.city.split(',')[0]}, ${data.postcode.toUpperCase()}` : state.city,
@@ -272,7 +328,7 @@ export const createJobRequest = (state, actor, data) => {
     timeline: [{ at: nowIso(), text: 'Job request submitted' }],
   };
   let s = { ...s0, jobs: [job, ...s0.jobs] };
-  s = notify(s, trader.ownerId, `New job request from ${actor.name} — ${title}`, `/trader/jobs/${id}`);
+  s = notify(s, traderRecipients(s, { traderId: trader.id }), `New job request from ${actor.name} — ${title}`, `/trader/jobs/${id}`);
   return ok(s, job);
 };
 
@@ -288,13 +344,13 @@ export const sendJobMessage = (state, actor, jobId, text) => {
   }
   const author = party === 'trader' ? job.traderName : party === 'admin' ? 'Local Workman Support' : actor.name;
   let s = patchJob(state, jobId, (j) => withEvent(j, { msg: message(party, author, trimmed) }));
-  const recipient = party === 'customer' ? findTrader(s, job.traderId)?.ownerId : party === 'trader' ? job.customerId : [job.customerId, findTrader(s, job.traderId)?.ownerId];
+  const recipient = party === 'customer' ? traderRecipients(s, job) : party === 'trader' ? job.customerId : [job.customerId, ...traderRecipients(s, job)];
   const link = (role) => `/${role}/jobs/${jobId}`;
   if (party === 'customer') s = notify(s, recipient, `${actor.name}: “${trimmed.slice(0, 60)}”`, link('trader'));
   else if (party === 'trader') s = notify(s, recipient, `${job.traderName}: “${trimmed.slice(0, 60)}”`, link('customer'));
   else {
     s = notify(s, job.customerId, `Support message on ${jobId}`, link('customer'));
-    s = notify(s, findTrader(s, job.traderId)?.ownerId, `Support message on ${jobId}`, link('trader'));
+    s = notify(s, traderRecipients(s, job), `Support message on ${jobId}`, link('trader'));
   }
   return ok(s);
 };
@@ -366,7 +422,7 @@ export const customerAcceptQuote = (state, actor, jobId) => {
       }
     )
   );
-  s = notify(s, findTrader(s, job.traderId)?.ownerId, `${actor.name} accepted your ${formatGBP(job.proposal.total)} quote — job scheduled`, `/trader/jobs/${jobId}`);
+  s = notify(s, traderRecipients(s, job), `${actor.name} accepted your ${formatGBP(job.proposal.total)} quote — job scheduled`, `/trader/jobs/${jobId}`);
   return ok(s);
 };
 
@@ -394,7 +450,7 @@ export const customerCounterOffer = (state, actor, jobId, { amount, note }) => {
       }
     )
   );
-  s = notify(s, findTrader(s, job.traderId)?.ownerId, `${actor.name} countered your quote with ${formatGBP(amt)}`, `/trader/jobs/${jobId}`);
+  s = notify(s, traderRecipients(s, job), `${actor.name} countered your quote with ${formatGBP(amt)}`, `/trader/jobs/${jobId}`);
   return ok(s);
 };
 
@@ -415,7 +471,7 @@ export const customerDeclineQuote = (state, actor, jobId) => {
       }
     )
   );
-  s = notify(s, findTrader(s, job.traderId)?.ownerId, `${actor.name} declined your quote on ${jobId}`, `/trader/jobs/${jobId}`);
+  s = notify(s, traderRecipients(s, job), `${actor.name} declined your quote on ${jobId}`, `/trader/jobs/${jobId}`);
   return ok(s);
 };
 
@@ -497,7 +553,7 @@ export const customerCancelJob = (state, actor, jobId, reason) => {
       }
     )
   );
-  s = notify(s, findTrader(s, job.traderId)?.ownerId, `${actor.name} cancelled ${jobId}`, `/trader/jobs/${jobId}`);
+  s = notify(s, traderRecipients(s, job), `${actor.name} cancelled ${jobId}`, `/trader/jobs/${jobId}`);
   return ok(s);
 };
 
@@ -540,7 +596,7 @@ export const customerPayInvoice = (state, actor, jobId, option) => {
       }
     )
   );
-  s = notify(s, findTrader(s, job.traderId)?.ownerId, `${actor.name} paid ${job.invoice.number} (${formatGBP(job.invoice.amount)}) via Klarna — payout processing`, `/trader/jobs/${jobId}`);
+  s = notify(s, traderRecipients(s, job), `${actor.name} paid ${job.invoice.number} (${formatGBP(job.invoice.amount)}) via Klarna — payout processing`, `/trader/jobs/${jobId}`);
   return ok(s, { ref });
 };
 
@@ -565,7 +621,7 @@ export const submitReview = (state, actor, jobId, { rating, text }) => {
       return { ...t, reviews: count, rating: rating2 };
     }),
   };
-  s = notify(s, findTrader(s, job.traderId)?.ownerId, `${actor.name} left a verified ${r}★ review`, '/trader/reviews');
+  s = notify(s, traderRecipients(s, job), `${actor.name} left a verified ${r}★ review`, '/trader/reviews');
   return ok(s);
 };
 
@@ -600,7 +656,7 @@ export const raiseDispute = (state, actor, jobId, reason) => {
       }
     )
   );
-  const other = party === 'customer' ? findTrader(s, job.traderId)?.ownerId : job.customerId;
+  const other = party === 'customer' ? traderRecipients(s, job) : job.customerId;
   s = notify(s, other, `A dispute (${id}) was opened on ${jobId}`, `/${party === 'customer' ? 'trader' : 'customer'}/jobs/${jobId}`);
   s = notify(s, adminIds(s), `Dispute ${id} opened on ${jobId}`, `/admin/jobs/${jobId}`);
   // Frequent dispute initiators get flagged automatically
@@ -622,6 +678,7 @@ export const markNotificationsRead = (state, actor, ids = null) =>
 // ---------- trader account ----------
 
 export const updateStorefront = (state, actor, fields) => {
+  if (!canManageBusiness(actor)) return fail(state, 'Only the account owner or a company admin can change this.');
   const trader = findTrader(state, actor.traderId);
   if (!trader) return fail(state, 'Trader profile not found.');
   const blocked = moderateOrFlag(state, actor, `${fields.name || ''} ${fields.bio || ''}`, { context: 'profile' });
@@ -645,6 +702,7 @@ export const updateStorefront = (state, actor, fields) => {
 };
 
 export const uploadTraderDocument = (state, actor, { name, type }) => {
+  if (!canManageBusiness(actor)) return fail(state, 'Only the account owner or a company admin can change this.');
   const trader = findTrader(state, actor.traderId);
   if (!trader) return fail(state, 'Trader profile not found.');
   const doc = { id: `d-${rand()}`, name, type, status: 'pending', uploaded: nowIso() };
@@ -664,6 +722,7 @@ const patchSub = (state, traderId, fn) => ({
 });
 
 export const startSubscription = (state, actor, cardInfo) => {
+  if (!canManageBusiness(actor)) return fail(state, 'Only the account owner or a company admin can change this.');
   const trader = findTrader(state, actor.traderId);
   if (!trader) return fail(state, 'Trader profile not found.');
   const digits = String(cardInfo.number || '').replace(/\s/g, '');
@@ -688,16 +747,20 @@ export const startSubscription = (state, actor, cardInfo) => {
 };
 
 export const updateCard = (state, actor, cardInfo) => {
+  if (!canManageBusiness(actor)) return fail(state, 'Only the account owner or a company admin can change this.');
   const digits = String(cardInfo.number || '').replace(/\s/g, '');
   if (!/^\d{16}$/.test(digits)) return fail(state, 'Enter a 16-digit card number.');
   if (!/^\d{2}\/\d{2}$/.test(cardInfo.exp || '')) return fail(state, 'Expiry must be MM/YY.');
   return ok(patchSub(state, actor.traderId, (sub) => ({ ...sub, card: { brand: digits.startsWith('5') ? 'Mastercard' : 'Visa', last4: digits.slice(-4), exp: cardInfo.exp } })));
 };
 
-export const setCancelAtPeriodEnd = (state, actor, cancel) =>
-  ok(patchSub(state, actor.traderId, (sub) => ({ ...sub, cancelAtPeriodEnd: cancel })));
+export const setCancelAtPeriodEnd = (state, actor, cancel) => {
+  if (!canManageBusiness(actor)) return fail(state, 'Only the account owner or a company admin can change this.');
+  return ok(patchSub(state, actor.traderId, (sub) => ({ ...sub, cancelAtPeriodEnd: cancel })));
+};
 
 export const retrySubscriptionPayment = (state, actor) => {
+  if (!canManageBusiness(actor)) return fail(state, 'Only the account owner or a company admin can change this.');
   const trader = findTrader(state, actor.traderId);
   const price = state.settings.subscriptionPrice;
   let s = patchSub(state, trader.id, (sub) => ({
@@ -716,6 +779,7 @@ export const retrySubscriptionPayment = (state, actor) => {
 
 // Demo helper: simulate the Stripe `invoice.payment_failed` webhook
 export const simulateFailedRenewal = (state, actor) => {
+  if (!canManageBusiness(actor)) return fail(state, 'Only the account owner or a company admin can change this.');
   const price = state.settings.subscriptionPrice;
   let s = patchSub(state, actor.traderId, (sub) => ({
     ...sub,
@@ -724,6 +788,107 @@ export const simulateFailedRenewal = (state, actor) => {
     invoices: [{ id: `in_${rand()}`, date: nowIso(), amount: price, vat: Math.round((price / 6) * 100) / 100, status: 'failed' }, ...(sub.invoices || [])],
   }));
   s = notify(s, actor.id, `Renewal payment failed — ${state.settings.graceDays}-day grace period started. Update your card to stay visible.`, '/trader/billing');
+  return ok(s);
+};
+
+// ---------- company teams ----------
+
+export const inviteTeamMember = (state, actor, { name, email, teamRole }) => {
+  if (!canManageBusiness(actor)) return fail(state, 'Only the account owner or a company admin can invite people.');
+  const trader = findTrader(state, actor.traderId);
+  if (trader?.accountType !== 'company') return fail(state, 'Team members are available on limited company accounts.');
+  const mail = String(email || '').trim().toLowerCase();
+  if (!String(name || '').trim()) return fail(state, 'Enter the person’s name.');
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) return fail(state, 'Enter a valid email address.');
+  if (!['admin', 'engineer'].includes(teamRole)) return fail(state, 'Choose Admin or Engineer.');
+  if (state.users.some((u) => u.email.toLowerCase() === mail)) return fail(state, 'Someone already uses this email on Local Workman.');
+  if ((trader.invites || []).some((i) => i.email === mail && i.status === 'pending')) return fail(state, 'An invite is already waiting for this email.');
+  const invite = { id: `inv-${rand()}`, name: name.trim(), email: mail, teamRole, status: 'pending', invitedBy: actor.name, at: nowIso() };
+  const s = { ...state, traders: state.traders.map((t) => (t.id === trader.id ? { ...t, invites: [invite, ...(t.invites || [])] } : t)) };
+  return ok(s, invite);
+};
+
+export const revokeInvite = (state, actor, inviteId) => {
+  if (!canManageBusiness(actor)) return fail(state, 'Only the account owner or a company admin can do this.');
+  return ok({
+    ...state,
+    traders: state.traders.map((t) =>
+      t.id === actor.traderId ? { ...t, invites: (t.invites || []).map((i) => (i.id === inviteId ? { ...i, status: 'revoked' } : i)) } : t
+    ),
+  });
+};
+
+export const findInvite = (state, inviteId) => {
+  for (const t of state.traders) {
+    const inv = (t.invites || []).find((i) => i.id === inviteId);
+    if (inv) return { trader: t, invite: inv };
+  }
+  return null;
+};
+
+/** Public: the invited person sets a password and joins the company (no actor) */
+export const acceptInvite = (state, { inviteId, name, phone, password }) => {
+  const found = findInvite(state, inviteId);
+  if (!found || found.invite.status !== 'pending') return fail(state, 'This invite has expired or was already used. Ask your company admin for a new one.');
+  if (String(password || '').length < 8) return fail(state, 'Password must be at least 8 characters.');
+  const { trader, invite } = found;
+  const user = {
+    id: `u-${rand()}`,
+    role: 'trader',
+    traderId: trader.id,
+    teamRole: invite.teamRole,
+    name: name?.trim() || invite.name,
+    email: invite.email,
+    password,
+    phone: phone?.trim() || '',
+    status: 'active',
+    joined: nowIso(),
+    warnings: 0,
+    notifyPrefs: { email: true, sms: true, push: true },
+  };
+  let s = {
+    ...state,
+    users: [...state.users, user],
+    traders: state.traders.map((t) =>
+      t.id === trader.id ? { ...t, invites: t.invites.map((i) => (i.id === inviteId ? { ...i, status: 'accepted', userId: user.id } : i)) } : t
+    ),
+  };
+  s = notify(s, traderRecipients(s, { traderId: trader.id }).filter((id) => id !== user.id), `${user.name} joined ${trader.name} as ${TEAM_ROLES[invite.teamRole]}`, '/trader/team');
+  return ok(s, user);
+};
+
+export const setTeamRole = (state, actor, userId, teamRole) => {
+  if (!canManageBusiness(actor)) return fail(state, 'Only the account owner or a company admin can change roles.');
+  const member = findUser(state, userId);
+  if (!member || member.traderId !== actor.traderId) return fail(state, 'Team member not found.');
+  if (teamRoleOf(member) === 'owner') return fail(state, 'The owner’s role cannot be changed.');
+  if (!['admin', 'engineer'].includes(teamRole)) return fail(state, 'Choose Admin or Engineer.');
+  const s = { ...state, users: state.users.map((u) => (u.id === userId ? { ...u, teamRole } : u)) };
+  return ok(notify(s, userId, `Your role at ${findTrader(s, actor.traderId)?.name} is now ${TEAM_ROLES[teamRole]}`, '/trader'));
+};
+
+export const removeTeamMember = (state, actor, userId) => {
+  if (!canManageBusiness(actor)) return fail(state, 'Only the account owner or a company admin can remove people.');
+  const member = findUser(state, userId);
+  if (!member || member.traderId !== actor.traderId) return fail(state, 'Team member not found.');
+  if (teamRoleOf(member) === 'owner') return fail(state, 'The owner cannot be removed.');
+  if (member.id === actor.id) return fail(state, 'You cannot remove yourself.');
+  // Access ends at once; their assigned open jobs return to the unassigned pool
+  return ok({
+    ...state,
+    users: state.users.map((u) => (u.id === userId ? { ...u, status: 'removed', traderId: null } : u)),
+    jobs: state.jobs.map((j) => (j.assignedTo === userId ? { ...j, assignedTo: null } : j)),
+  });
+};
+
+export const assignJob = (state, actor, jobId, userId) => {
+  if (!canManageBusiness(actor)) return fail(state, 'Only the account owner or a company admin can assign jobs.');
+  const job = findJob(state, jobId);
+  if (!job || job.traderId !== actor.traderId) return fail(state, 'Job not found.');
+  const member = userId ? findUser(state, userId) : null;
+  if (userId && (!member || member.traderId !== actor.traderId || member.status !== 'active')) return fail(state, 'Choose someone on your team.');
+  let s = patchJob(state, jobId, (j) => withEvent({ ...j, assignedTo: userId || null }, { timeline: member ? `Assigned to ${member.name}` : 'Unassigned' }));
+  if (member && member.id !== actor.id) s = notify(s, member.id, `${actor.name} assigned you ${jobId}: ${job.title}`, `/trader/jobs/${jobId}`);
   return ok(s);
 };
 
@@ -762,7 +927,7 @@ export const adminSetKyc = (state, admin, traderId, kyc) => {
         : t
     ),
   };
-  s = notify(s, trader.ownerId, kyc === 'verified' ? 'Your trade credentials are verified — Verified badge is live.' : kyc === 'rejected' ? 'Verification rejected — please re-upload valid documents.' : 'Verification set back to pending.', '/trader/storefront');
+  s = notify(s, traderRecipients(s, { traderId: trader.id }), kyc === 'verified' ? 'Your trade credentials are verified — Verified badge is live.' : kyc === 'rejected' ? 'Verification rejected — please re-upload valid documents.' : 'Verification set back to pending.', '/trader/storefront');
   return ok(audit(s, admin, `KYC → ${kyc}`, trader.name));
 };
 
@@ -775,7 +940,7 @@ export const adminReviewDocument = (state, admin, traderId, docId, status) => {
     ),
   };
   const doc = trader.documents.find((d) => d.id === docId);
-  return ok(audit(notify(s, trader.ownerId, `Document “${doc?.name}” ${status}`, '/trader/storefront'), admin, `Document ${status}`, `${trader.name} — ${doc?.name}`));
+  return ok(audit(notify(s, traderRecipients(s, { traderId: trader.id }), `Document “${doc?.name}” ${status}`, '/trader/storefront'), admin, `Document ${status}`, `${trader.name} — ${doc?.name}`));
 };
 
 export const adminSetSubscription = (state, admin, traderId, status) => {
@@ -787,7 +952,7 @@ export const adminSetSubscription = (state, admin, traderId, status) => {
     renewsOn: status === 'active' ? isoAhead({ days: 30 }) : sub.renewsOn,
     card: sub.card || { brand: 'Visa', last4: '0000', exp: '12/29' },
   }));
-  s = notify(s, trader.ownerId, `Subscription status updated to ${status.replace('_', ' ')} by Local Workman.`, '/trader/billing');
+  s = notify(s, traderRecipients(s, { traderId: trader.id }), `Subscription status updated to ${status.replace('_', ' ')} by Local Workman.`, '/trader/billing');
   return ok(audit(s, admin, `Subscription → ${status}`, trader.name));
 };
 
@@ -818,7 +983,8 @@ export const adminResolveDispute = (state, admin, jobId, { resolution, refund })
       }
     )
   );
-  s = notify(s, [job.customerId, findTrader(s, job.traderId)?.ownerId], `Dispute ${job.dispute.id} resolved`, `/customer/jobs/${jobId}`);
+  s = notify(s, job.customerId, `Dispute ${job.dispute.id} resolved`, `/customer/jobs/${jobId}`);
+  s = notify(s, traderRecipients(s, job), `Dispute ${job.dispute.id} resolved`, `/trader/jobs/${jobId}`);
   return ok(audit(s, admin, refund ? 'Resolved dispute with refund' : 'Resolved dispute', `${job.dispute.id} / ${jobId}`));
 };
 
@@ -830,7 +996,7 @@ export const adminSetJobStage = (state, admin, jobId, stage) => {
 export const adminMarkPayout = (state, admin, jobId) => {
   const s = patchJob(state, jobId, (j) => ({ ...j, klarna: { ...j.klarna, payoutStatus: 'paid_out' } }));
   const job = findJob(state, jobId);
-  return ok(audit(notify(s, findTrader(s, job.traderId)?.ownerId, `Payout for ${job.invoice?.number} sent to your bank`, `/trader/jobs/${jobId}`), admin, 'Released payout', jobId));
+  return ok(audit(notify(s, traderRecipients(s, job), `Payout for ${job.invoice?.number} sent to your bank`, `/trader/jobs/${jobId}`), admin, 'Released payout', jobId));
 };
 
 export const adminUpdateCollections = (state, admin, patch, action, target) =>

@@ -7,6 +7,7 @@ export const ROUTES = {
   LOGIN: '/login',
   SIGNUP: '/signup',
   FORGOT_PASSWORD: '/forgot-password',
+  JOIN: '/join',
   REQUEST_QUOTE: '/request-quote',
   CUSTOMER: '/customer',
   TRADER: '/trader',

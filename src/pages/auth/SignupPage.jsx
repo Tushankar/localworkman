@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useMarketplace } from '../../hooks/useMarketplace';
+import { COMPANY_NUMBER_RE, VAT_NUMBER_RE } from '../../services/marketplaceService';
 import { Field, Spinner } from '../../portal/ui';
 import AuthLayout from './AuthLayout';
 
@@ -16,7 +17,22 @@ export default function SignupPage() {
   const next = params.get('next');
   const categories = rawState.categories.filter((c) => c.active !== false);
 
-  const [f, setF] = useState({ name: '', businessName: '', categoryId: categories[0]?.id || '', email: '', phone: '', postcode: '', password: '', agree: false });
+  const [f, setF] = useState({
+    name: '',
+    accountType: 'sole_trader',
+    businessName: '',
+    legalName: '',
+    companyNumber: '',
+    vatNumber: '',
+    registeredAddress: '',
+    categoryId: categories[0]?.id || '',
+    email: '',
+    phone: '',
+    postcode: '',
+    password: '',
+    agree: false,
+  });
+  const isCompany = role === 'trader' && f.accountType === 'company';
   const [errors, setErrors] = useState({});
   const [busy, setBusy] = useState(false);
   const set = (k) => (e) => setF((p) => ({ ...p, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value }));
@@ -24,7 +40,13 @@ export default function SignupPage() {
   const validate = () => {
     const e = {};
     if (!f.name.trim()) e.name = 'Enter your full name.';
-    if (role === 'trader' && !f.businessName.trim()) e.businessName = 'Enter your trading name, as customers will see it.';
+    if (role === 'trader' && !isCompany && !f.businessName.trim()) e.businessName = 'Enter your trading name, as customers will see it.';
+    if (isCompany) {
+      if (!f.legalName.trim()) e.legalName = 'Enter the name exactly as registered at Companies House.';
+      if (!COMPANY_NUMBER_RE.test(f.companyNumber.replace(/\s/g, ''))) e.companyNumber = 'Companies House numbers have 8 characters, like 09481276 or SC123456.';
+      if (f.vatNumber.trim() && !VAT_NUMBER_RE.test(f.vatNumber.replace(/\s/g, ''))) e.vatNumber = 'VAT numbers look like GB123456789. Leave blank if not VAT registered.';
+      if (!f.registeredAddress.trim()) e.registeredAddress = 'Enter the registered office address.';
+    }
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.email.trim())) e.email = 'Enter a valid email, like name@example.co.uk.';
     if (role === 'trader' && f.phone.replace(/\D/g, '').length < 10) e.phone = 'Enter a UK phone number so customers can reach you once booked.';
     if (!UK_POSTCODE.test(f.postcode.trim())) e.postcode = 'Enter a full UK postcode, like NW1 7HU.';
@@ -66,10 +88,10 @@ export default function SignupPage() {
       </p>
 
       <fieldset style={{ border: 0, padding: 0, margin: '0 0 var(--space-lg)' }}>
-        <legend className="pt-label" style={{ marginBottom: 6 }}>Account type</legend>
+        <legend className="pt-label" style={{ marginBottom: 6 }}>Join as</legend>
         <div className="pt-choices pt-choices--row">
           {[
-            { v: 'customer', title: t('auth.iAmCustomer'), sub: 'Free, always' },
+            { v: 'customer', title: t('auth.iAmCustomer'), sub: 'Hire local trades, free' },
             { v: 'trader', title: t('auth.iAmTrader'), sub: '£50 a month, no lead fees' },
           ].map((o) => (
             <label key={o.v} className="pt-choice">
@@ -108,9 +130,52 @@ export default function SignupPage() {
           {input('name', { autoComplete: 'name', 'aria-required': 'true' })}
         </Field>
         {role === 'trader' && (
+          <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
+            <legend className="pt-label" style={{ marginBottom: 'var(--space-xs)' }}>How do you trade?</legend>
+            <div className="pt-choices pt-choices--row">
+              {[
+                { v: 'sole_trader', title: 'Sole trader', sub: 'Just you, one login' },
+                { v: 'company', title: 'Limited company', sub: 'Registered company, add your team' },
+              ].map((o) => (
+                <label key={o.v} className="pt-choice">
+                  <input type="radio" name="accountType" value={o.v} checked={f.accountType === o.v} onChange={set('accountType')} />
+                  <span className="pt-choice-body">
+                    <strong>{o.title}</strong>
+                    <span>{o.sub}</span>
+                  </span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        )}
+        {isCompany && (
+          <>
+            <Field label="Registered company name" error={errors.legalName} htmlFor="su-legalName" help="As shown at Companies House.">
+              {input('legalName', { autoComplete: 'organization', 'aria-required': 'true' })}
+            </Field>
+            <div className="pt-form-row">
+              <Field label="Companies House number" error={errors.companyNumber} htmlFor="su-companyNumber">
+                {input('companyNumber', { placeholder: '09481276', autoCapitalize: 'characters', maxLength: 10, 'aria-required': 'true' })}
+              </Field>
+              <Field label="VAT number" optional error={errors.vatNumber} htmlFor="su-vatNumber">
+                {input('vatNumber', { placeholder: 'GB123456789', autoCapitalize: 'characters' })}
+              </Field>
+            </div>
+            <Field label="Registered office address" error={errors.registeredAddress} htmlFor="su-registeredAddress">
+              {input('registeredAddress', { autoComplete: 'street-address', 'aria-required': 'true' })}
+            </Field>
+          </>
+        )}
+        {role === 'trader' && (
           <div className="pt-form-row">
-            <Field label="Trading name" error={errors.businessName} htmlFor="su-businessName">
-              {input('businessName', { autoComplete: 'organization', 'aria-required': 'true' })}
+            <Field
+              label="Trading name"
+              optional={isCompany}
+              error={errors.businessName}
+              htmlFor="su-businessName"
+              help={isCompany ? 'If customers know you by another name.' : 'As customers will see it.'}
+            >
+              {input('businessName', { autoComplete: 'organization' })}
             </Field>
             <Field label="Main trade" htmlFor="su-categoryId" help="Add more trades later in your storefront.">
               {(a) => (

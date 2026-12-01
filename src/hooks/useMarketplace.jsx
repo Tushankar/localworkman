@@ -16,6 +16,7 @@ import {
   selectCurrentUser,
   selectData,
   selectListedTraders,
+  selectMyJobs,
   selectMyNotifications,
   selectMyTrader,
   showToast as showToastThunk,
@@ -65,6 +66,7 @@ export function useMarketplace() {
   const myTrader = useSelector(selectMyTrader);
   const listedTraders = useSelector(selectListedTraders);
   const myNotifications = useSelector(selectMyNotifications);
+  const myJobs = useSelector(selectMyJobs);
   const toastMsg = useSelector((s) => s.ui.toastMsg);
   const toastVisible = useSelector((s) => s.ui.toastVisible);
 
@@ -144,6 +146,19 @@ export function useMarketplace() {
     [signInAs]
   );
 
+  // Public: an invited team member joins a company account
+  const acceptInvite = useCallback(
+    (fields) => {
+      const res = svc.acceptInvite(store.getState().marketplace, fields);
+      if (res.ok) {
+        dispatch(replaced(res.state));
+        signInAs(res.result);
+      }
+      return res;
+    },
+    [dispatch, signInAs]
+  );
+
   const logout = useCallback(() => dispatch(signedOut()), [dispatch]);
   const resetDemo = useCallback(() => dispatch(resetDemoData()), [dispatch]);
 
@@ -181,6 +196,12 @@ export function useMarketplace() {
       setCancelAtPeriodEnd: bind(svc.setCancelAtPeriodEnd),
       retryPayment: bind(svc.retrySubscriptionPayment),
       simulateFailedRenewal: bind(svc.simulateFailedRenewal),
+      // company teams
+      inviteTeamMember: bind(svc.inviteTeamMember),
+      revokeInvite: bind(svc.revokeInvite),
+      setTeamRole: bind(svc.setTeamRole),
+      removeTeamMember: bind(svc.removeTeamMember),
+      assignJob: bind(svc.assignJob),
       // admin
       setUserStatus: bind(svc.adminSetUserStatus),
       warnUser: bind(svc.adminWarnUser),
@@ -228,7 +249,12 @@ export function useMarketplace() {
     currentUser,
     myTrader,
     myNotifications,
+    myJobs,
+    // trader team context
+    teamRole: svc.teamRoleOf(currentUser),
+    canManageBusiness: svc.canManageBusiness(currentUser),
     listedTraders,
+    acceptInvite,
     login,
     loginWithPhone,
     register,

@@ -25,6 +25,13 @@ import OpenStreetMapView from '../components/OpenStreetMapView';
 import CustomSelect from '../components/CustomSelect';
 import { computeAIScore } from '../services/aiMatchService';
 import { detectNearestUKHub } from '../utils/geolocation';
+import AccountTypeBadge from '../portals/customer/AccountTypeBadge';
+
+const ACCOUNT_TYPE_OPTIONS = [
+  { value: 'all', label: 'All' },
+  { value: 'sole_trader', label: 'Sole traders' },
+  { value: 'company', label: 'Limited companies' },
+];
 
 const RADIUS_PRESETS = [1, 3, 5, 10, 25, 50];
 const RADIUS_MIN = 1;
@@ -79,8 +86,20 @@ function parseCalloutNumber(callout = '') {
 }
 
 export default function SearchPage() {
-  const [searchParams] = useSearchParams();
-  const { state, setCity, setRadius, showToast } = useMarketplace();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const { state, setCity, setRadius, showToast, t } = useMarketplace();
+  const typeParam = searchParams.get('type');
+  const accountType = typeParam === 'sole_trader' || typeParam === 'company' ? typeParam : 'all';
+  const setAccountType = (value) =>
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (value === 'all') next.delete('type');
+        else next.set('type', value);
+        return next;
+      },
+      { replace: true }
+    );
 
   const [queryTerm, setQueryTerm] = useState(searchParams.get('q') || '');
   const [viewMode, setViewMode] = useState(searchParams.get('view') === 'map' ? 'map' : 'list');
@@ -141,7 +160,8 @@ export default function SearchPage() {
       .filter((t) => !verifiedOnly || t.verified)
       .filter((t) => matchesAccreditation(t, accreditations))
       .filter((t) => !minRating || (t.reviews > 0 && t.rating >= minRating))
-      .filter((t) => !fastReply || t.avgReplyMins <= FAST_REPLY_MINS);
+      .filter((t) => !fastReply || t.avgReplyMins <= FAST_REPLY_MINS)
+      .filter((t) => accountType === 'all' || t.accountType === accountType);
 
     const exactList = filtered.filter(
       (t) =>
@@ -166,7 +186,7 @@ export default function SearchPage() {
     else ranked.sort((a, b) => b.rating - a.rating);
 
     return { list: ranked, usedFallback: fallback };
-  }, [inRadius, rad, verifiedOnly, accreditations, minRating, fastReply, queryTerm, sortMode]);
+  }, [inRadius, rad, verifiedOnly, accreditations, minRating, fastReply, queryTerm, sortMode, accountType]);
 
   const selectedTrader = list.find((t) => t.id === selectedPin) || list[0];
 
@@ -196,6 +216,11 @@ export default function SearchPage() {
       label: 'Verified only',
       clear: () => setVerifiedOnly(false),
     },
+    accountType !== 'all' && {
+      key: 'type',
+      label: t(accountType === 'company' ? 'customer.filter.companies' : 'customer.filter.soleTraders'),
+      clear: () => setAccountType('all'),
+    },
     fastReply && {
       key: 'reply',
       label: `Replies within ${FAST_REPLY_MINS} mins`,
@@ -209,6 +234,7 @@ export default function SearchPage() {
     setMinRating(0);
     setVerifiedOnly(false);
     setFastReply(false);
+    setAccountType('all');
     setRadius(DEFAULT_RADIUS);
   };
 
@@ -437,6 +463,26 @@ export default function SearchPage() {
               </div>
 
               <div className="filter-group">
+                <span className="filter-title" id="typeLabel">
+                  {t('customer.filter.accountType')}
+                </span>
+                <div className="lw-filter-seg" role="radiogroup" aria-labelledby="typeLabel">
+                  {ACCOUNT_TYPE_OPTIONS.map((opt) => (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      role="radio"
+                      aria-checked={accountType === opt.value}
+                      className={`lw-filter-seg-btn ${accountType === opt.value ? 'is-active' : ''}`}
+                      onClick={() => setAccountType(opt.value)}
+                    >
+                      <span>{t(opt.value === 'all' ? 'customer.filter.all' : opt.value === 'company' ? 'customer.filter.companies' : 'customer.filter.soleTraders')}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="filter-group">
                 <span className="filter-title" id="ratingLabel">
                   Customer rating
                 </span>
@@ -513,7 +559,7 @@ export default function SearchPage() {
               <div className="filter-cta">
                 <p>Free and no obligation. Compare written quotes in GBP.</p>
                 <Link
-                  to={`${ROUTES.TRADER_PROFILE}?id=${list[0]?.id || 't1'}`}
+                  to={list[0] ? `/request-quote?trader=${list[0].id}` : '/request-quote'}
                   className="lw-btn lw-btn-primary"
                   style={{ width: '100%' }}
                 >
@@ -623,6 +669,7 @@ export default function SearchPage() {
                             </span>
                           )}
                           {b.cert && <span className="lw-badge paid">{b.cert}</span>}
+                          <AccountTypeBadge trader={b} />
                         </div>
 
                         <div className="lw-listing-meta">
@@ -670,7 +717,7 @@ export default function SearchPage() {
 
                     <div className="lw-listing-actions">
                       <Link
-                        to={`${ROUTES.TRADER_PROFILE}?id=${b.id}`}
+                        to={`/request-quote?trader=${b.id}`}
                         className={`lw-btn ${idx === 0 ? 'lw-btn-primary' : 'lw-btn-outline'}`}
                       >
                         Request Quote
@@ -717,6 +764,7 @@ export default function SearchPage() {
                             {selectedTrader.cert && (
                               <span className="lw-badge paid">{selectedTrader.cert}</span>
                             )}
+                            <AccountTypeBadge trader={selectedTrader} />
                             {selectedTrader.verified && (
                               <span title="Verified UK Business" style={{ display: 'inline-flex' }}>
                                 <VerifiedSealIcon size={16} />
@@ -769,7 +817,7 @@ export default function SearchPage() {
 
                         <div className="lw-spotlight-actions">
                           <Link
-                            to={`${ROUTES.TRADER_PROFILE}?id=${selectedTrader.id}`}
+                            to={`/request-quote?trader=${selectedTrader.id}`}
                             className="lw-btn lw-btn-primary"
                           >
                             Request Quote

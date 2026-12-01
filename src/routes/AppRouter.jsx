@@ -2,6 +2,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { ROUTES } from '../constants/routes';
 import ForgotPasswordPage from '../pages/auth/ForgotPasswordPage';
 import LoginPage from '../pages/auth/LoginPage';
+import JoinTeamPage from '../pages/auth/JoinTeamPage';
 import SignupPage from '../pages/auth/SignupPage';
 import HomePage from '../pages/HomePage';
 import PricingPage from '../pages/PricingPage';
@@ -27,6 +28,7 @@ import TraderReviews from '../portals/trader/TraderReviews';
 import TraderSchedule from '../portals/trader/TraderSchedule';
 import TraderSettings from '../portals/trader/TraderSettings';
 import TraderStorefront from '../portals/trader/TraderStorefront';
+import TraderTeam from '../portals/trader/TraderTeam';
 
 import AdminAudit from '../portals/admin/AdminAudit';
 import AdminCategories from '../portals/admin/AdminCategories';
@@ -66,6 +68,7 @@ export default function AppRouter() {
         <Route path={ROUTES.LOGIN} element={<LoginPage />} />
         <Route path={ROUTES.SIGNUP} element={<SignupPage />} />
         <Route path={ROUTES.FORGOT_PASSWORD} element={<ForgotPasswordPage />} />
+        <Route path={ROUTES.JOIN} element={<JoinTeamPage />} />
 
         {/* Customer portal (free) */}
         <Route element={guard('customer')}>
@@ -95,6 +98,7 @@ export default function AppRouter() {
           <Route path="/trader/storefront" element={<TraderStorefront />} />
           <Route path="/trader/reviews" element={<TraderReviews />} />
           <Route path="/trader/billing" element={<TraderBilling />} />
+          <Route path="/trader/team" element={<TraderTeam />} />
           <Route path="/trader/settings" element={<TraderSettings />} />
           <Route path="/trader/notifications" element={<NotificationsPage />} />
         </Route>

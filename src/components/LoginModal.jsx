@@ -1,39 +1,41 @@
 import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import logoImg from '../assets/localworkman-logo.png';
-import { useMarketplace } from '../hooks/useMarketplace';
+import { portalPathFor, useMarketplace } from '../hooks/useMarketplace';
 
 export default function LoginModal({ isOpen, onClose }) {
-  const { login, loginWithPhone, quickLogin, showToast } = useMarketplace();
+  const { login, loginWithPhone, showToast } = useMarketplace();
+  const navigate = useNavigate();
 
   const [selectedRole, setSelectedRole] = useState('customer');
   const [authMode, setAuthMode] = useState('sms');
-  const [email, setEmail] = useState('sarah@demo.co.uk');
-  const [password, setPassword] = useState('demo1234');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [mobile, setMobile] = useState('');
   const [agree, setAgree] = useState(true);
   const [otpStep, setOtpStep] = useState(false);
   const [otpTarget, setOtpTarget] = useState('');
-  const [otpCode, setOtpCode] = useState('1234');
+  const [otpCode, setOtpCode] = useState('');
+  const [error, setError] = useState('');
 
   if (!isOpen) return null;
+
+  const enterPortal = (user) => {
+    showToast(`Signed in as ${user.name}`);
+    setError('');
+    onClose();
+    navigate(portalPathFor(user.role));
+  };
 
   const handleEmailSubmit = () => {
     const trimmed = email.trim();
     if (!trimmed.includes('@')) {
-      showToast('Enter a valid UK email address');
+      setError('Enter the email you signed up with, like name@example.co.uk.');
       return;
     }
     const res = login({ email: trimmed, password });
-    if (res.ok) {
-      showToast(`Signed in as ${res.result.name}`);
-      onClose();
-      return;
-    }
-    const fallbackUser = quickLogin(selectedRole === 'trader' ? 'u-t1' : 'u-c1');
-    if (fallbackUser) {
-      showToast(`Signed in as ${fallbackUser.name}`);
-      onClose();
-    }
+    if (res.ok) enterPortal(res.result);
+    else setError(res.error);
   };
 
   const handleSmsSubmit = (e) => {
@@ -41,28 +43,30 @@ export default function LoginModal({ isOpen, onClose }) {
     if (authMode !== 'sms') return;
     const raw = mobile.replace(/\s+/g, '');
     if (!/^\d{9,11}$/.test(raw)) {
-      showToast('Enter a valid UK phone number (9–11 digits)');
+      setError('Enter a UK mobile number, 9 to 11 digits.');
       return;
     }
+    if (!agree) {
+      setError('Accept the terms and privacy policy to continue.');
+      return;
+    }
+    setError('');
     setOtpTarget(`+44 ${raw}`);
     setOtpStep(true);
-    showToast(`SMS passcode sent to +44 ${raw}`);
   };
 
   const handleVerifyOtp = () => {
-    if (otpCode.trim().length < 4) {
-      showToast('Enter 4-digit passcode');
+    if (!/^\d{4,6}$/.test(otpCode.trim())) {
+      setError('Enter the code from the text message.');
       return;
     }
     const res = loginWithPhone(mobile);
     if (res.ok) {
-      showToast(`Signed in as ${res.result.name}`);
+      setOtpStep(false);
+      enterPortal(res.result);
     } else {
-      const fallbackUser = quickLogin(selectedRole === 'trader' ? 'u-t1' : 'u-c1');
-      if (fallbackUser) showToast(`Signed in as ${fallbackUser.name}`);
+      setError(res.error);
     }
-    setOtpStep(false);
-    onClose();
   };
 
   return (
@@ -311,17 +315,17 @@ export default function LoginModal({ isOpen, onClose }) {
           {authMode === 'sms' && otpStep && (
             <div>
               <p style={{ margin: '0 0 10px', fontSize: '13px', color: '#1a2c44' }}>
-                Enter the 4-digit passcode sent to <strong>{otpTarget}</strong>
+                Enter the code sent to <strong>{otpTarget}</strong>
               </p>
               <input
                 id="login-otp"
                 name="login-otp"
                 type="text"
                 autoComplete="one-time-code"
-                maxLength={4}
+                maxLength={6}
                 value={otpCode}
                 onChange={(e) => setOtpCode(e.target.value)}
-                placeholder="Enter 4-digit code (e.g. 1234)"
+                placeholder="123456"
                 style={{
                   width: '100%',
                   height: '44px',
@@ -343,6 +347,17 @@ export default function LoginModal({ isOpen, onClose }) {
               </button>
             </div>
           )}
+          <p className={`lw-form-help ${error ? 'is-error' : ''}`} role={error ? 'alert' : undefined} style={{ margin: 'var(--space-sm) 0 0', minHeight: '1lh' }}>
+            {error}
+          </p>
+          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 'var(--space-sm)', flexWrap: 'wrap', fontSize: 'var(--text-xs)' }}>
+            <Link to={`/signup${selectedRole === 'trader' ? '?role=trader' : ''}`} className="pt-link" onClick={onClose}>
+              Create an account
+            </Link>
+            <Link to="/forgot-password" className="pt-link" onClick={onClose}>
+              Forgot password?
+            </Link>
+          </div>
         </form>
       </div>
     </div>

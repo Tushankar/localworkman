@@ -1,1 +1,98 @@
 /* customer portal screens. Loaded after portal.css; tokens only, no literal colours or fonts. */
+
+/* Overview: jobs that need the customer */
+.cu-needs { list-style: none; margin: 0; padding: 0; }
+.cu-needs li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--space-md);
+  padding: var(--space-sm) var(--space-lg);
+  border-bottom: var(--rule-hair) solid var(--color-rule);
+}
+.cu-needs li:last-child { border-bottom: 0; }
+.cu-needs-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.cu-needs-text a { border-radius: 4px; }
+.cu-needs-text a:hover { color: var(--color-accent); }
+.cu-needs-text a:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.cu-needs-text span { color: var(--color-ink-2); }
+
+/* Job room header */
+.cu-room-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-md);
+  flex-wrap: wrap;
+  margin-bottom: var(--space-md);
+}
+.cu-room-title { display: flex; flex-direction: column; gap: var(--space-xs); min-width: 0; }
+.cu-room-title h1 {
+  margin: 0;
+  font-size: var(--text-xl);
+  line-height: 1.2;
+  letter-spacing: var(--tracking-tight);
+}
+.cu-progress {
+  padding: var(--space-md) var(--space-lg);
+  margin-bottom: var(--space-md);
+  border: var(--rule-hair) solid var(--color-rule);
+  border-radius: var(--radius-card);
+  background: var(--color-paper);
+}
+.pt-room .pt-stack > .pt-panel + .pt-panel { margin-top: 0; }
+
+.cu-pay-total {
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: var(--tracking-display);
+  color: var(--color-ink);
+}
+.cu-reply {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-sm);
+  background: var(--color-paper-2);
+}
+
+/* Settings: notification preferences */
+.cu-pref-list { list-style: none; margin: 0; padding: 0; }
+.cu-pref-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  padding: var(--space-sm) 0;
+  border-bottom: var(--rule-hair) solid var(--color-rule);
+}
+.cu-pref-list li:last-child { border-bottom: 0; }
+.cu-pref-list li > div { display: flex; flex-direction: column; gap: 2px; }
+
+/* Request a quote: trader choice */
+.cu-traders { display: flex; flex-direction: column; gap: var(--space-xs); padding: var(--space-md) var(--space-lg); }
+.cu-trader { padding: var(--space-md); }
+.cu-trader-top { display: flex; align-items: center; gap: var(--space-xs); flex-wrap: wrap; }
+.cu-trader-top strong { font-size: var(--text-md); }
+.cu-trader-score { font-weight: 700; color: var(--color-accent); font-size: var(--text-sm); }
+.cu-trader-meta { display: flex; flex-wrap: wrap; gap: 4px var(--space-md); color: var(--color-ink-2); }
+.cu-rating { display: inline-flex; align-items: center; gap: 4px; }
+.cu-rating svg { color: var(--color-warn); }
+
+.cu-wizard-nav {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  margin-top: var(--space-lg);
+}
+
+@media (max-width: 60rem) {
+  .cu-needs li { grid-template-columns: minmax(0, 1fr); gap: var(--space-xs); padding: var(--space-sm) var(--space-md); }
+  .cu-needs li .lw-btn { justify-self: start; }
+  .cu-traders { padding: var(--space-sm); }
+  .cu-progress { padding: var(--space-sm) var(--space-md); overflow-x: auto; }
+  .cu-progress .pt-progress { min-width: 520px; }
+}

@@ -1,8 +1,8 @@
 import { isoAgo, isoAhead } from '../utils/time';
 
-// Bumped to v2 — the data model changed (users, quote history, invoices, disputes…)
-export const LW_STORAGE_KEY = 'localworkman_uk_state_v2';
-export const LW_SESSION_KEY = 'localworkman_uk_session_v2';
+// v3: trader account types (sole trader / limited company), company teams and job assignment
+export const LW_STORAGE_KEY = 'localworkman_uk_state_v3';
+export const LW_SESSION_KEY = 'localworkman_uk_session_v3';
 
 export const JOB_STAGES = [
   'NEW INQUIRY',
@@ -55,7 +55,7 @@ const msg = (sender, author, at, text, kind = 'text') => ({
 });
 
 export const createDefaultState = () => ({
-  version: 2,
+  version: 3,
   lang: 'EN',
   city: 'London, NW1',
   radius: 10,
@@ -132,12 +132,16 @@ export const createDefaultState = () => ({
       notifyPrefs: { email: true, sms: true, push: false },
       warnings: 1,
     },
-    { id: 'u-t1', role: 'trader', traderId: 't1', name: 'James Thornton', email: 'thames@demo.co.uk', password: 'demo1234', phone: '+44 20 7946 0821', status: 'active', joined: isoAgo({ days: 320 }), warnings: 0 },
-    { id: 'u-t2', role: 'trader', traderId: 't2', name: 'Marcus Reid', email: 'sparkright@demo.co.uk', password: 'demo1234', phone: '+44 20 7946 0394', status: 'active', joined: isoAgo({ days: 290 }), warnings: 0 },
-    { id: 'u-t3', role: 'trader', traderId: 't3', name: 'Aisha Khan', email: 'crown@demo.co.uk', password: 'demo1234', phone: '+44 7700 900412', status: 'active', joined: isoAgo({ days: 240 }), warnings: 0 },
-    { id: 'u-t4', role: 'trader', traderId: 't4', name: 'Tom Albion', email: 'albion@demo.co.uk', password: 'demo1234', phone: '+44 7700 900789', status: 'active', joined: isoAgo({ days: 200 }), warnings: 0 },
-    { id: 'u-t5', role: 'trader', traderId: 't5', name: 'Dan Kowalski', email: 'locks@demo.co.uk', password: 'demo1234', phone: '+44 7700 900511', status: 'active', joined: isoAgo({ days: 9 }), warnings: 0 },
-    { id: 'u-t6', role: 'trader', traderId: 't6', name: 'Grace Okafor', email: 'britannia@demo.co.uk', password: 'demo1234', phone: '+44 20 7946 0992', status: 'active', joined: isoAgo({ days: 150 }), warnings: 0 },
+    { id: 'u-t1', role: 'trader', traderId: 't1', teamRole: 'owner', name: 'James Thornton', email: 'thames@demo.co.uk', password: 'demo1234', phone: '+44 20 7946 0821', status: 'active', joined: isoAgo({ days: 320 }), warnings: 0 },
+    { id: 'u-t2', role: 'trader', traderId: 't2', teamRole: 'owner', name: 'Marcus Reid', email: 'sparkright@demo.co.uk', password: 'demo1234', phone: '+44 20 7946 0394', status: 'active', joined: isoAgo({ days: 290 }), warnings: 0 },
+    { id: 'u-t3', role: 'trader', traderId: 't3', teamRole: 'owner', name: 'Aisha Khan', email: 'crown@demo.co.uk', password: 'demo1234', phone: '+44 7700 900412', status: 'active', joined: isoAgo({ days: 240 }), warnings: 0 },
+    { id: 'u-t4', role: 'trader', traderId: 't4', teamRole: 'owner', name: 'Tom Albion', email: 'albion@demo.co.uk', password: 'demo1234', phone: '+44 7700 900789', status: 'active', joined: isoAgo({ days: 200 }), warnings: 0 },
+    { id: 'u-t5', role: 'trader', traderId: 't5', teamRole: 'owner', name: 'Dan Kowalski', email: 'locks@demo.co.uk', password: 'demo1234', phone: '+44 7700 900511', status: 'active', joined: isoAgo({ days: 9 }), warnings: 0 },
+    { id: 'u-t6', role: 'trader', traderId: 't6', teamRole: 'owner', name: 'Grace Okafor', email: 'britannia@demo.co.uk', password: 'demo1234', phone: '+44 20 7946 0992', status: 'active', joined: isoAgo({ days: 150 }), warnings: 0 },
+    // Company team members (limited company accounts only)
+    { id: 'u-t1a', role: 'trader', traderId: 't1', teamRole: 'admin', name: 'Hannah Thornton', email: 'office@thames.demo.co.uk', password: 'demo1234', phone: '+44 20 7946 0822', status: 'active', joined: isoAgo({ days: 300 }), warnings: 0 },
+    { id: 'u-t1e', role: 'trader', traderId: 't1', teamRole: 'engineer', name: 'Ryan Cole', email: 'ryan@thames.demo.co.uk', password: 'demo1234', phone: '+44 7700 900634', status: 'active', joined: isoAgo({ days: 120 }), warnings: 0 },
+    { id: 'u-t2e', role: 'trader', traderId: 't2', teamRole: 'engineer', name: 'Leon Price', email: 'leon@sparkright.demo.co.uk', password: 'demo1234', phone: '+44 7700 900277', status: 'active', joined: isoAgo({ days: 80 }), warnings: 0 },
     { id: 'u-a1', role: 'admin', name: 'Platform Admin', email: 'admin@localworkman.co.uk', password: 'admin1234', phone: '', status: 'active', joined: isoAgo({ days: 400 }), warnings: 0 },
   ],
 
@@ -203,6 +207,9 @@ export const createDefaultState = () => ({
     {
       id: 't1',
       ownerId: 'u-t1',
+      accountType: 'company',
+      company: { legalName: 'Thames & Co. Plumbing Ltd', companyNumber: '09481276', vatNumber: 'GB284552190', registeredAddress: 'Unit 3, 41 Camden Mews, London NW1 9BX' },
+      invites: [{ id: 'inv-demo1', name: 'Priya Nair', email: 'priya@thames.demo.co.uk', teamRole: 'engineer', status: 'pending', invitedBy: 'James Thornton', at: isoAgo({ days: 1 }) }],
       name: 'Thames & Co. Plumbing',
       category: 'Plumbers & Heating',
       categoryIds: ['cat-plumb', 'cat-boiler'],
@@ -240,6 +247,9 @@ export const createDefaultState = () => ({
     {
       id: 't2',
       ownerId: 'u-t2',
+      accountType: 'company',
+      company: { legalName: 'SparkRight Electrical Ltd', companyNumber: '11730458', vatNumber: 'GB318774026', registeredAddress: '2 Upper Street, London N1 0PH' },
+      invites: [],
       name: 'SparkRight Electrical Ltd',
       category: 'NICEIC Electricians',
       categoryIds: ['cat-elec'],
@@ -277,6 +287,9 @@ export const createDefaultState = () => ({
     {
       id: 't3',
       ownerId: 'u-t3',
+      accountType: 'sole_trader',
+      company: null,
+      invites: [],
       name: 'Crown Heating & Boilers',
       category: 'Boiler Servicing',
       categoryIds: ['cat-boiler', 'cat-plumb'],
@@ -312,6 +325,9 @@ export const createDefaultState = () => ({
     {
       id: 't4',
       ownerId: 'u-t4',
+      accountType: 'company',
+      company: { legalName: 'Albion Heritage Builders Ltd', companyNumber: '07265813', vatNumber: '', registeredAddress: '14 Heath Street, London NW3 6TE' },
+      invites: [],
       name: 'Albion Heritage Builders',
       category: 'Loft Conversions & Trades',
       categoryIds: ['cat-build', 'cat-carp'],
@@ -348,6 +364,9 @@ export const createDefaultState = () => ({
     {
       id: 't5',
       ownerId: 'u-t5',
+      accountType: 'sole_trader',
+      company: null,
+      invites: [],
       name: 'Camden Locksmiths 24/7',
       category: 'Emergency Security',
       categoryIds: ['cat-lock'],
@@ -374,6 +393,8 @@ export const createDefaultState = () => ({
       documents: [
         { id: 'd1', name: 'MLA certificate.pdf', type: 'Trade certification', status: 'pending', uploaded: isoAgo({ days: 2 }) },
         { id: 'd2', name: 'Liability insurance.pdf', type: 'Insurance', status: 'pending', uploaded: isoAgo({ days: 2 }) },
+        { id: 'd3', name: 'Passport photo page.jpg', type: 'Photo ID', status: 'pending', uploaded: isoAgo({ days: 2 }) },
+        { id: 'd4', name: 'Council tax bill 2026.pdf', type: 'Proof of address', status: 'pending', uploaded: isoAgo({ days: 2 }) },
       ],
       subscription: { status: 'active', startedOn: isoAgo({ days: 9 }), renewsOn: isoAhead({ days: 21 }), pastDueSince: null, cancelAtPeriodEnd: false, card: card('9424'), invoices: subInvoices(1) },
       reviewReplies: {},
@@ -381,6 +402,9 @@ export const createDefaultState = () => ({
     {
       id: 't6',
       ownerId: 'u-t6',
+      accountType: 'company',
+      company: { legalName: 'Britannia Home Trades Group Ltd', companyNumber: '10482297', vatNumber: 'GB402118835', registeredAddress: '88 London Road, Croydon CR0 2TB' },
+      invites: [],
       name: 'Britannia Home Trades Group',
       category: 'General Maintenance',
       categoryIds: ['cat-maint', 'cat-carp', 'cat-hvac'],
@@ -626,6 +650,7 @@ export const createDefaultState = () => ({
     },
     {
       id: 'JOB-4817',
+      assignedTo: 'u-t1e',
       title: 'Annual boiler service & CP12',
       category: 'Plumbers & Heating',
       description: 'Landlord gas safety certificate due for my rental flat, plus annual service.',
@@ -672,6 +697,7 @@ export const createDefaultState = () => ({
         { at: isoAgo({ days: 4 }), text: 'Quote v1 sent — £160.00' },
         { at: isoAgo({ days: 3, hours: 22 }), text: 'Customer countered — £145.00' },
         { at: isoAgo({ days: 3 }), text: 'Counter accepted — scheduled' },
+        { at: isoAgo({ days: 3 }), text: 'Assigned to Ryan Cole' },
       ],
     },
     {

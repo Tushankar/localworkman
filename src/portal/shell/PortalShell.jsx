@@ -33,7 +33,7 @@ import { AccountMenu, LanguageSwitcher, LocationSwitcher, NotificationsBell } fr
 // ---------- navigation per role ----------
 
 function useNav(role) {
-  const { rawState, myTrader } = useMarketplace();
+  const { rawState, myTrader, myJobs, canManageBusiness } = useMarketplace();
   return useMemo(() => {
     if (role === 'customer') {
       return [
@@ -45,7 +45,18 @@ function useNav(role) {
       ];
     }
     if (role === 'trader') {
-      const newLeads = rawState.jobs.filter((j) => j.traderId === myTrader?.id && j.stage === 'NEW INQUIRY').length;
+      const newLeads = myJobs.filter((j) => j.stage === 'NEW INQUIRY').length;
+      // Engineers on a company account see only their assigned work
+      if (!canManageBusiness) {
+        return [
+          { group: 'Workspace' },
+          { to: '/trader', key: 'nav.dashboard', icon: GridIcon, end: true },
+          { to: '/trader/leads', key: 'nav.myJobs', icon: InboxIcon, count: newLeads },
+          { to: '/trader/schedule', key: 'nav.schedule', icon: CalendarIcon },
+          { group: 'Account' },
+          { to: '/trader/settings', key: 'nav.settings', icon: SettingsIcon },
+        ];
+      }
       return [
         { group: 'Workspace' },
         { to: '/trader', key: 'nav.dashboard', icon: GridIcon, end: true },
@@ -55,6 +66,7 @@ function useNav(role) {
         { to: '/trader/storefront', key: 'nav.storefront', icon: StoreIcon },
         { to: '/trader/reviews', key: 'nav.reviews', icon: StarIcon },
         { to: '/trader/billing', key: 'nav.billing', icon: CardIcon },
+        ...(myTrader?.accountType === 'company' ? [{ to: '/trader/team', key: 'nav.team', icon: UsersIcon }] : []),
         { group: 'Account' },
         { to: '/trader/settings', key: 'nav.settings', icon: SettingsIcon },
       ];
@@ -80,7 +92,7 @@ function useNav(role) {
       { to: '/admin/settings', key: 'nav.platformSettings', icon: SettingsIcon },
       { to: '/admin/audit', key: 'nav.audit', icon: ListIcon },
     ];
-  }, [role, rawState, myTrader]);
+  }, [role, rawState, myTrader, myJobs, canManageBusiness]);
 }
 
 function NavItems({ items }) {
@@ -229,13 +241,19 @@ function TabLinks({ items }) {
 
 // ---------- route guard ----------
 
+// Business pages only the owner or a company admin may open
+const MANAGER_ONLY = ['/trader/storefront', '/trader/reviews', '/trader/billing', '/trader/team', '/trader/onboarding'];
+
 export function RequireRole({ role, children }) {
-  const { currentUser, myTrader, rawState } = useMarketplace();
+  const { currentUser, myTrader, rawState, canManageBusiness } = useMarketplace();
   const { pathname, search } = useLocation();
   if (!currentUser) return <Navigate to={`/login?next=${encodeURIComponent(pathname + search)}`} replace />;
   if (currentUser.role !== role) return <Navigate to={portalPathFor(currentUser.role)} replace />;
   // Traders finish onboarding (profile, documents, £50 subscription) before the workspace opens
-  if (role === 'trader' && myTrader && effectiveSubscription(myTrader, rawState.settings) === 'incomplete' && !pathname.startsWith('/trader/onboarding')) {
+  if (role === 'trader' && !canManageBusiness && MANAGER_ONLY.some((p) => pathname.startsWith(p))) {
+    return <Navigate to="/trader" replace />;
+  }
+  if (role === 'trader' && canManageBusiness && myTrader && effectiveSubscription(myTrader, rawState.settings) === 'incomplete' && !pathname.startsWith('/trader/onboarding')) {
     return <Navigate to="/trader/onboarding" replace />;
   }
   return children;
