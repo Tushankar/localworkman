@@ -1,9 +1,8 @@
-import { Link, NavLink, useLocation } from 'react-router-dom';
-import logoImg from '../assets/localworkman-logo.png';
-import LanguageDropdown from '../components/LanguageDropdown';
-import { ChevronLeftIcon } from '../components/Icons';
-import { ROUTES } from '../constants/routes';
-import { useMarketplace } from '../hooks/useMarketplace';
+import { Link } from 'react-router-dom';
+import HomepageFooter from '../components/HomepageFooter';
+import PublicTopbar from '../components/PublicTopbar';
+import { portalPathFor, useMarketplace } from '../hooks/useMarketplace';
+import { useScrollState } from '../hooks/useScrollState';
 
 export default function PublicInnerLayout({
   children,
@@ -11,113 +10,56 @@ export default function PublicInnerLayout({
   stripText,
   stripLinkText,
   stripLinkTo,
-  showLanguageSwitcher = false,
-  backToSearch = false,
   showFooter = true,
-  footerLinks = [],
 }) {
-  const { dict } = useMarketplace();
-  const location = useLocation();
-  const isSearchPage = location.pathname === ROUTES.SEARCH;
+  const { currentUser, myNotifications, myJobs } = useMarketplace();
+  const { isScrolled } = useScrollState(20, 360);
+  const home = currentUser ? portalPathFor(currentUser.role) : null;
+  const unreadCount = myNotifications.filter((n) => !n.read).length;
+  const openJobs = myJobs.filter(
+    (j) => !['PAID & CLOSED', 'CANCELLED', 'DECLINED'].includes(j.stage)
+  ).length;
 
   return (
     <>
       {showStrip && (
         <div className="lw-strip-banner">
-          <span>{stripText}</span>
-          {stripLinkTo && stripLinkText && (
-            <Link to={stripLinkTo}>{stripLinkText}</Link>
+          {currentUser ? (
+            <>
+              <span>
+                Welcome back, {currentUser.name.split(' ')[0]}.{' '}
+                {currentUser.role === 'admin'
+                  ? `${unreadCount} admin update${unreadCount === 1 ? '' : 's'} waiting.`
+                  : `${openJobs} open job${openJobs === 1 ? '' : 's'}, ${unreadCount} unread update${unreadCount === 1 ? '' : 's'}.`}
+              </span>
+              <Link to={currentUser.role === 'trader' ? '/trader/leads' : home}>
+                {currentUser.role === 'trader'
+                  ? 'Open my CRM'
+                  : currentUser.role === 'admin'
+                    ? 'Open admin panel'
+                    : 'Go to my jobs'}
+              </Link>
+            </>
+          ) : (
+            <>
+              <span>{stripText}</span>
+              {stripLinkTo && stripLinkText && (
+                <Link to={stripLinkTo}>{stripLinkText}</Link>
+              )}
+            </>
           )}
         </div>
       )}
 
-      <header className="lw-site-header">
-        <div className="lw-container lw-topbar-row">
-          <Link
-            to={ROUTES.HOME}
-            className="lw-brand-link"
-            aria-label="Localworkman UK Home"
-          >
-            <img
-              src={logoImg}
-              alt="Local Workman"
-              width="164"
-              height="40"
-              style={{
-                height: '40px',
-                width: 'auto',
-                display: 'block',
-                objectFit: 'contain',
-              }}
-            />
-          </Link>
-          <nav className="lw-pub-nav" aria-label="Primary Navigation">
-            <LanguageDropdown variant="inner" />
-            {backToSearch ? (
-              <Link to={ROUTES.SEARCH} className="lw-pub-link">
-                <ChevronLeftIcon size={16} strokeWidth={2} />
-                <span>Back to Search</span>
-              </Link>
-            ) : (
-              <>
-                <Link to={ROUTES.HOME} className="lw-pub-link">
-                  Directory Home
-                </Link>
-                <NavLink
-                  to={ROUTES.SEARCH}
-                  className={({ isActive }) =>
-                    `lw-pub-link ${isActive ? 'is-current' : ''}`
-                  }
-                >
-                  {dict.navSearch}
-                </NavLink>
-              </>
-            )}
-            <NavLink
-              to={ROUTES.PRICING}
-              className={({ isActive }) =>
-                `lw-pub-link ${isActive ? 'is-current' : ''}`
-              }
-            >
-              {dict.navPricing}
-            </NavLink>
-            <NavLink
-              to={ROUTES.TRUST_SAFETY}
-              className={({ isActive }) =>
-                `lw-pub-link ${isActive ? 'is-current' : ''}`
-              }
-            >
-              {dict.navTrust}
-            </NavLink>
-            {!isSearchPage && (
-              <Link
-                to={ROUTES.SEARCH}
-                className="lw-btn lw-btn-outline lw-btn-sm"
-                style={{ height: '32px', minHeight: '32px', padding: '0 14px', fontSize: '13px' }}
-              >
-                Browse Trades
-              </Link>
-            )}
-          </nav>
+      <header className={`lw-header is-compact ${isScrolled ? 'is-scrolled' : ''}`}>
+        <div className="lw-container">
+          <PublicTopbar />
         </div>
       </header>
 
       {children}
 
-      {showFooter && (
-        <footer className="lw-inner-footer">
-          <div className="lw-container lw-inner-footer-row">
-            <span>2026 Localworkman Ltd. Registered in England &amp; Wales.</span>
-            <div className="lw-inner-footer-links">
-              {footerLinks.map((lnk) => (
-                <Link key={lnk.to + lnk.label} to={lnk.to}>
-                  {lnk.label}
-                </Link>
-              ))}
-            </div>
-          </div>
-        </footer>
-      )}
+      {showFooter && <HomepageFooter />}
     </>
   );
 }

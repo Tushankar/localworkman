@@ -1,50 +1,60 @@
+import { Suspense, lazy } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { ROUTES } from '../constants/routes';
-import ForgotPasswordPage from '../pages/auth/ForgotPasswordPage';
-import LoginPage from '../pages/auth/LoginPage';
-import JoinTeamPage from '../pages/auth/JoinTeamPage';
-import SignupPage from '../pages/auth/SignupPage';
-import HomePage from '../pages/HomePage';
-import PricingPage from '../pages/PricingPage';
-import SearchPage from '../pages/SearchPage';
-import TraderProfilePage from '../pages/TraderProfilePage';
-import TrustSafetyPage from '../pages/TrustSafetyPage';
-import NotificationsPage from '../portal/NotificationsPage';
 import PortalShell, { RequireRole } from '../portal/shell/PortalShell';
 
-import CustomerJobRoom from '../portals/customer/CustomerJobRoom';
-import CustomerJobs from '../portals/customer/CustomerJobs';
-import CustomerOverview from '../portals/customer/CustomerOverview';
-import CustomerPayments from '../portals/customer/CustomerPayments';
-import CustomerSettings from '../portals/customer/CustomerSettings';
-import RequestQuotePage from '../portals/customer/RequestQuotePage';
+// Public pages
+const HomePage = lazy(() => import('../pages/HomePage'));
+const SearchPage = lazy(() => import('../pages/SearchPage'));
+const PricingPage = lazy(() => import('../pages/PricingPage'));
+const TrustSafetyPage = lazy(() => import('../pages/TrustSafetyPage'));
+const TraderProfilePage = lazy(() => import('../pages/TraderProfilePage'));
 
-import TraderBilling from '../portals/trader/TraderBilling';
-import TraderDashboard from '../portals/trader/TraderDashboard';
-import TraderJobRoom from '../portals/trader/TraderJobRoom';
-import TraderLeads from '../portals/trader/TraderLeads';
-import TraderOnboarding from '../portals/trader/TraderOnboarding';
-import TraderReviews from '../portals/trader/TraderReviews';
-import TraderSchedule from '../portals/trader/TraderSchedule';
-import TraderSettings from '../portals/trader/TraderSettings';
-import TraderStorefront from '../portals/trader/TraderStorefront';
-import TraderTeam from '../portals/trader/TraderTeam';
+// Auth pages
+const LoginPage = lazy(() => import('../pages/auth/LoginPage'));
+const SignupPage = lazy(() => import('../pages/auth/SignupPage'));
+const ForgotPasswordPage = lazy(() => import('../pages/auth/ForgotPasswordPage'));
+const JoinTeamPage = lazy(() => import('../pages/auth/JoinTeamPage'));
 
-import AdminAudit from '../portals/admin/AdminAudit';
-import AdminCategories from '../portals/admin/AdminCategories';
-import AdminCustomerDetail from '../portals/admin/AdminCustomerDetail';
-import AdminCustomers from '../portals/admin/AdminCustomers';
-import AdminDashboard from '../portals/admin/AdminDashboard';
-import AdminDisputes from '../portals/admin/AdminDisputes';
-import AdminJobDetail from '../portals/admin/AdminJobDetail';
-import AdminJobs from '../portals/admin/AdminJobs';
-import AdminLanguages from '../portals/admin/AdminLanguages';
-import AdminLocations from '../portals/admin/AdminLocations';
-import AdminModeration from '../portals/admin/AdminModeration';
-import AdminReports from '../portals/admin/AdminReports';
-import AdminSettings from '../portals/admin/AdminSettings';
-import AdminTraderDetail from '../portals/admin/AdminTraderDetail';
-import AdminTraders from '../portals/admin/AdminTraders';
+// Shared portal pages
+const NotificationsPage = lazy(() => import('../portal/NotificationsPage'));
+
+// Customer portal
+const CustomerOverview = lazy(() => import('../portals/customer/CustomerOverview'));
+const CustomerJobs = lazy(() => import('../portals/customer/CustomerJobs'));
+const CustomerJobRoom = lazy(() => import('../portals/customer/CustomerJobRoom'));
+const CustomerPayments = lazy(() => import('../portals/customer/CustomerPayments'));
+const CustomerSettings = lazy(() => import('../portals/customer/CustomerSettings'));
+const RequestQuotePage = lazy(() => import('../portals/customer/RequestQuotePage'));
+
+// Trader portal
+const TraderDashboard = lazy(() => import('../portals/trader/TraderDashboard'));
+const TraderLeads = lazy(() => import('../portals/trader/TraderLeads'));
+const TraderJobRoom = lazy(() => import('../portals/trader/TraderJobRoom'));
+const TraderSchedule = lazy(() => import('../portals/trader/TraderSchedule'));
+const TraderStorefront = lazy(() => import('../portals/trader/TraderStorefront'));
+const TraderReviews = lazy(() => import('../portals/trader/TraderReviews'));
+const TraderBilling = lazy(() => import('../portals/trader/TraderBilling'));
+const TraderTeam = lazy(() => import('../portals/trader/TraderTeam'));
+const TraderSettings = lazy(() => import('../portals/trader/TraderSettings'));
+const TraderOnboarding = lazy(() => import('../portals/trader/TraderOnboarding'));
+
+// Admin portal
+const AdminDashboard = lazy(() => import('../portals/admin/AdminDashboard'));
+const AdminReports = lazy(() => import('../portals/admin/AdminReports'));
+const AdminCustomers = lazy(() => import('../portals/admin/AdminCustomers'));
+const AdminCustomerDetail = lazy(() => import('../portals/admin/AdminCustomerDetail'));
+const AdminTraders = lazy(() => import('../portals/admin/AdminTraders'));
+const AdminTraderDetail = lazy(() => import('../portals/admin/AdminTraderDetail'));
+const AdminJobs = lazy(() => import('../portals/admin/AdminJobs'));
+const AdminJobDetail = lazy(() => import('../portals/admin/AdminJobDetail'));
+const AdminModeration = lazy(() => import('../portals/admin/AdminModeration'));
+const AdminDisputes = lazy(() => import('../portals/admin/AdminDisputes'));
+const AdminCategories = lazy(() => import('../portals/admin/AdminCategories'));
+const AdminLocations = lazy(() => import('../portals/admin/AdminLocations'));
+const AdminLanguages = lazy(() => import('../portals/admin/AdminLanguages'));
+const AdminSettings = lazy(() => import('../portals/admin/AdminSettings'));
+const AdminAudit = lazy(() => import('../portals/admin/AdminAudit'));
 
 const guard = (role) => (
   <RequireRole role={role}>
@@ -52,86 +62,107 @@ const guard = (role) => (
   </RequireRole>
 );
 
+function RouteFallback() {
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      style={{
+        minHeight: '60vh',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        color: 'var(--color-muted, #425466)',
+        fontSize: '14px',
+      }}
+    >
+      Loading...
+    </div>
+  );
+}
+
 export default function AppRouter() {
   return (
     <BrowserRouter>
-      <Routes>
-        {/* Public */}
-        <Route path={ROUTES.HOME} element={<HomePage />} />
-        <Route path={ROUTES.SEARCH} element={<SearchPage />} />
-        <Route path={ROUTES.PRICING} element={<PricingPage />} />
-        <Route path={ROUTES.TRUST_SAFETY} element={<TrustSafetyPage />} />
-        <Route path={ROUTES.TRADER_PROFILE} element={<TraderProfilePage />} />
-        <Route path={`${ROUTES.TRADER_PROFILE}/:id`} element={<TraderProfilePage />} />
+      <Suspense fallback={<RouteFallback />}>
+        <Routes>
+          {/* Public */}
+          <Route path={ROUTES.HOME} element={<HomePage />} />
+          <Route path={ROUTES.SEARCH} element={<SearchPage />} />
+          <Route path={ROUTES.PRICING} element={<PricingPage />} />
+          <Route path={ROUTES.TRUST_SAFETY} element={<TrustSafetyPage />} />
+          <Route path={ROUTES.TRADER_PROFILE} element={<TraderProfilePage />} />
+          <Route path={`${ROUTES.TRADER_PROFILE}/:id`} element={<TraderProfilePage />} />
 
-        {/* Auth */}
-        <Route path={ROUTES.LOGIN} element={<LoginPage />} />
-        <Route path={ROUTES.SIGNUP} element={<SignupPage />} />
-        <Route path={ROUTES.FORGOT_PASSWORD} element={<ForgotPasswordPage />} />
-        <Route path={ROUTES.JOIN} element={<JoinTeamPage />} />
+          {/* Auth */}
+          <Route path={ROUTES.LOGIN} element={<LoginPage />} />
+          <Route path={ROUTES.SIGNUP} element={<SignupPage />} />
+          <Route path={ROUTES.FORGOT_PASSWORD} element={<ForgotPasswordPage />} />
+          <Route path={ROUTES.JOIN} element={<JoinTeamPage />} />
 
-        {/* Customer portal (free) */}
-        <Route element={guard('customer')}>
-          <Route path="/customer" element={<CustomerOverview />} />
-          <Route path="/customer/jobs" element={<CustomerJobs />} />
-          <Route path="/customer/jobs/:id" element={<CustomerJobRoom />} />
-          <Route path="/customer/payments" element={<CustomerPayments />} />
-          <Route path="/customer/settings" element={<CustomerSettings />} />
-          <Route path="/customer/notifications" element={<NotificationsPage />} />
-          <Route path={ROUTES.REQUEST_QUOTE} element={<RequestQuotePage />} />
-        </Route>
+          {/* Customer portal (free) */}
+          <Route element={guard('customer')}>
+            <Route path="/customer" element={<CustomerOverview />} />
+            <Route path="/customer/jobs" element={<CustomerJobs />} />
+            <Route path="/customer/jobs/:id" element={<CustomerJobRoom />} />
+            <Route path="/customer/payments" element={<CustomerPayments />} />
+            <Route path="/customer/settings" element={<CustomerSettings />} />
+            <Route path="/customer/notifications" element={<NotificationsPage />} />
+            <Route path={ROUTES.REQUEST_QUOTE} element={<RequestQuotePage />} />
+          </Route>
 
-        {/* Trader portal (£50/month) */}
-        <Route
-          path="/trader/onboarding"
-          element={
-            <RequireRole role="trader">
-              <TraderOnboarding />
-            </RequireRole>
-          }
-        />
-        <Route element={guard('trader')}>
-          <Route path="/trader" element={<TraderDashboard />} />
-          <Route path="/trader/leads" element={<TraderLeads />} />
-          <Route path="/trader/jobs/:id" element={<TraderJobRoom />} />
-          <Route path="/trader/schedule" element={<TraderSchedule />} />
-          <Route path="/trader/storefront" element={<TraderStorefront />} />
-          <Route path="/trader/reviews" element={<TraderReviews />} />
-          <Route path="/trader/billing" element={<TraderBilling />} />
-          <Route path="/trader/team" element={<TraderTeam />} />
-          <Route path="/trader/settings" element={<TraderSettings />} />
-          <Route path="/trader/notifications" element={<NotificationsPage />} />
-        </Route>
+          {/* Trader portal (£50/month) */}
+          <Route
+            path="/trader/onboarding"
+            element={
+              <RequireRole role="trader">
+                <TraderOnboarding />
+              </RequireRole>
+            }
+          />
+          <Route element={guard('trader')}>
+            <Route path="/trader" element={<TraderDashboard />} />
+            <Route path="/trader/leads" element={<TraderLeads />} />
+            <Route path="/trader/jobs/:id" element={<TraderJobRoom />} />
+            <Route path="/trader/schedule" element={<TraderSchedule />} />
+            <Route path="/trader/storefront" element={<TraderStorefront />} />
+            <Route path="/trader/reviews" element={<TraderReviews />} />
+            <Route path="/trader/billing" element={<TraderBilling />} />
+            <Route path="/trader/team" element={<TraderTeam />} />
+            <Route path="/trader/settings" element={<TraderSettings />} />
+            <Route path="/trader/notifications" element={<NotificationsPage />} />
+          </Route>
 
-        {/* Super Admin */}
-        <Route element={guard('admin')}>
-          <Route path="/admin" element={<AdminDashboard />} />
-          <Route path="/admin/reports" element={<AdminReports />} />
-          <Route path="/admin/customers" element={<AdminCustomers />} />
-          <Route path="/admin/customers/:id" element={<AdminCustomerDetail />} />
-          <Route path="/admin/traders" element={<AdminTraders />} />
-          <Route path="/admin/traders/:id" element={<AdminTraderDetail />} />
-          <Route path="/admin/jobs" element={<AdminJobs />} />
-          <Route path="/admin/jobs/:id" element={<AdminJobDetail />} />
-          <Route path="/admin/moderation" element={<AdminModeration />} />
-          <Route path="/admin/disputes" element={<AdminDisputes />} />
-          <Route path="/admin/categories" element={<AdminCategories />} />
-          <Route path="/admin/locations" element={<AdminLocations />} />
-          <Route path="/admin/languages" element={<AdminLanguages />} />
-          <Route path="/admin/settings" element={<AdminSettings />} />
-          <Route path="/admin/audit" element={<AdminAudit />} />
-          <Route path="/admin/notifications" element={<NotificationsPage />} />
-        </Route>
+          {/* Super Admin */}
+          <Route element={guard('admin')}>
+            <Route path="/admin" element={<AdminDashboard />} />
+            <Route path="/admin/reports" element={<AdminReports />} />
+            <Route path="/admin/customers" element={<AdminCustomers />} />
+            <Route path="/admin/customers/:id" element={<AdminCustomerDetail />} />
+            <Route path="/admin/traders" element={<AdminTraders />} />
+            <Route path="/admin/traders/:id" element={<AdminTraderDetail />} />
+            <Route path="/admin/jobs" element={<AdminJobs />} />
+            <Route path="/admin/jobs/:id" element={<AdminJobDetail />} />
+            <Route path="/admin/moderation" element={<AdminModeration />} />
+            <Route path="/admin/disputes" element={<AdminDisputes />} />
+            <Route path="/admin/categories" element={<AdminCategories />} />
+            <Route path="/admin/locations" element={<AdminLocations />} />
+            <Route path="/admin/languages" element={<AdminLanguages />} />
+            <Route path="/admin/settings" element={<AdminSettings />} />
+            <Route path="/admin/audit" element={<AdminAudit />} />
+            <Route path="/admin/notifications" element={<NotificationsPage />} />
+          </Route>
 
-        {/* Legacy static URLs */}
-        <Route path="/nearfind-homepage.html" element={<Navigate to={ROUTES.HOME} replace />} />
-        <Route path="/search.html" element={<Navigate to={ROUTES.SEARCH} replace />} />
-        <Route path="/pricing.html" element={<Navigate to={ROUTES.PRICING} replace />} />
-        <Route path="/trust-safety.html" element={<Navigate to={ROUTES.TRUST_SAFETY} replace />} />
-        <Route path="/trader-profile.html" element={<Navigate to={ROUTES.TRADER_PROFILE} replace />} />
+          {/* Legacy static URLs */}
+          <Route path="/nearfind-homepage.html" element={<Navigate to={ROUTES.HOME} replace />} />
+          <Route path="/search.html" element={<Navigate to={ROUTES.SEARCH} replace />} />
+          <Route path="/pricing.html" element={<Navigate to={ROUTES.PRICING} replace />} />
+          <Route path="/trust-safety.html" element={<Navigate to={ROUTES.TRUST_SAFETY} replace />} />
+          <Route path="/trader-profile.html" element={<Navigate to={ROUTES.TRADER_PROFILE} replace />} />
 
-        <Route path="*" element={<Navigate to={ROUTES.HOME} replace />} />
-      </Routes>
+          <Route path="*" element={<Navigate to={ROUTES.HOME} replace />} />
+        </Routes>
+      </Suspense>
     </BrowserRouter>
   );
 }

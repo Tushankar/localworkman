@@ -775,6 +775,7 @@
 }
 .uk-map {
   position: relative;
+  isolation: isolate;
   height: 520px;
   border-radius: var(--radius-card);
   border: var(--rule-hair) solid var(--color-rule);

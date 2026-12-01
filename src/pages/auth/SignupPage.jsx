@@ -20,15 +20,15 @@ export default function SignupPage() {
   const [f, setF] = useState({
     name: '',
     accountType: 'sole_trader',
-    businessName: '',
+    businessName: params.get('businessName') || '',
     legalName: '',
     companyNumber: '',
     vatNumber: '',
     registeredAddress: '',
     categoryId: categories[0]?.id || '',
     email: '',
-    phone: '',
-    postcode: '',
+    phone: params.get('phone') || '',
+    postcode: params.get('postcode') || '',
     password: '',
     agree: false,
   });

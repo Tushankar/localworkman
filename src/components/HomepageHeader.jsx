@@ -1,12 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import logoImg from '../assets/localworkman-logo.png';
 import { HERO_HEADLINES, SEARCH_PLACEHOLDERS } from '../constants/homepageData';
-import { ROUTES } from '../constants/routes';
 import { useClickOutside } from '../hooks/useClickOutside';
 import { useMarketplace } from '../hooks/useMarketplace';
 import { detectNearestUKHub } from '../utils/geolocation';
-import LanguageDropdown from './LanguageDropdown';
+import PublicTopbar from './PublicTopbar';
 
 export default function HomepageHeader({
   isScrolled,
@@ -20,23 +17,19 @@ export default function HomepageHeader({
   onOpenLogin,
   onOpenDirectoryModal,
 }) {
-  const navigate = useNavigate();
   const { state, dict, setCity, setRadius, showToast } = useMarketplace();
 
   const [hlIdx, setHlIdx] = useState(0);
   const [hlFading, setHlFading] = useState(false);
   const [phIdx, setPhIdx] = useState(0);
 
-  const [notifyOpen, setNotifyOpen] = useState(false);
   const [cityMenuOpen, setCityMenuOpen] = useState(false);
   const [queryMenuOpen, setQueryMenuOpen] = useState(false);
 
-  const notifyRef = useRef(null);
   const cityRef = useRef(null);
   const queryRef = useRef(null);
   const searchInputRef = useRef(null);
 
-  useClickOutside(notifyRef, () => setNotifyOpen(false), notifyOpen);
   useClickOutside(cityRef, () => setCityMenuOpen(false), cityMenuOpen);
   useClickOutside(queryRef, () => setQueryMenuOpen(false), queryMenuOpen);
 
@@ -99,137 +92,10 @@ export default function HomepageHeader({
   const activePlaceholder =
     state.lang === 'EN' ? SEARCH_PLACEHOLDERS[phIdx] : dict.searchPlaceholder;
 
-  const authBtnLabel = state.session.signedIn
-    ? state.session.name || 'Signed In'
-    : dict.btnLogin;
-
   return (
     <header className={`lw-header ${isScrolled ? 'is-scrolled' : ''}`}>
       <div className="lw-container">
-        <div className="lw-topbar">
-          <a
-            href="#top"
-            className="lw-logo"
-            aria-label="Local Workman UK Home"
-            onClick={(e) => {
-              e.preventDefault();
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
-          >
-            <img
-              src={logoImg}
-              alt="Local Workman"
-              style={{
-                height: '40px',
-                width: 'auto',
-                display: 'block',
-                objectFit: 'contain',
-              }}
-            />
-          </a>
-
-          <nav className="lw-nav" aria-label="Main Navigation">
-            <LanguageDropdown variant="homepage" />
-
-            <Link to={ROUTES.SEARCH} className="lw-nav-link">
-              {dict.navSearch}
-            </Link>
-            <Link to={ROUTES.PRICING} className="lw-nav-link">
-              {dict.navPricing}
-            </Link>
-            <Link to={ROUTES.TRUST_SAFETY} className="lw-nav-link">
-              {dict.navTrust}
-            </Link>
-
-            <div className="lw-dropdown-host" ref={notifyRef}>
-              <button
-                type="button"
-                className="lw-notify-btn"
-                aria-label="Notifications"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setNotifyOpen((o) => !o);
-                }}
-              >
-                <svg
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  aria-hidden="true"
-                >
-                  <path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0" />
-                </svg>
-                <span className="lw-notify-pip" />
-              </button>
-              <div
-                className={`lw-dropdown-menu is-right ${
-                  notifyOpen ? 'is-open' : ''
-                }`}
-                style={{ width: '315px' }}
-              >
-                <div
-                  style={{
-                    padding: '8px 14px',
-                    fontSize: '12px',
-                    fontWeight: 600,
-                    color: '#475569',
-                    borderBottom: '1px solid #e2e8f0',
-                  }}
-                >
-                  UK Alerts &amp; Live Quotes
-                </div>
-                <button
-                  type="button"
-                  className="lw-dd-item"
-                  onClick={() => {
-                    setNotifyOpen(false);
-                    navigate(`${ROUTES.TRADER_PROFILE}?id=t1`);
-                  }}
-                >
-                  <span>Thames &amp; Co. Plumbing • Camden NW1</span>
-                  <span className="lw-dd-tag">Verified</span>
-                </button>
-                <button
-                  type="button"
-                  className="lw-dd-item"
-                  onClick={() => {
-                    setNotifyOpen(false);
-                    navigate(ROUTES.PRICING);
-                  }}
-                >
-                  <span>Flat £50/mo Trader Plan (0% Fee)</span>
-                  <span className="lw-dd-tag">Pricing</span>
-                </button>
-                <button
-                  type="button"
-                  className="lw-dd-item"
-                  onClick={() => {
-                    setNotifyOpen(false);
-                    if (onOpenDirectoryModal) {
-                      onOpenDirectoryModal('Plumbers');
-                    } else {
-                      navigate(`${ROUTES.SEARCH}?q=Plumbers`);
-                    }
-                  }}
-                >
-                  <span>Boiler check from £65 in winter</span>
-                  <span className="lw-dd-tag">Search</span>
-                </button>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              className="lw-login-btn"
-              onClick={onOpenLogin}
-            >
-              {authBtnLabel}
-            </button>
-          </nav>
-        </div>
+        <PublicTopbar onOpenLogin={onOpenLogin} />
 
         <div className="lw-search-header">
           <div className="lw-search-left">
@@ -270,8 +136,15 @@ export default function HomepageHeader({
                   onFocus={() => setCityMenuOpen(true)}
                   onChange={(e) => {
                     onCityInputChange(e.target.value);
-                    setCity(e.target.value);
                     setCityMenuOpen(true);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && filteredCities[0]) {
+                      e.preventDefault();
+                      onCityInputChange(filteredCities[0].city);
+                      setCity(filteredCities[0].city);
+                      setCityMenuOpen(false);
+                    }
                   }}
                 />
                 <div

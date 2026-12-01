@@ -1,6 +1,6 @@
 /* Hallmark · shape: app screen · genre: modern-minimal · theme: brand (design.md, locked) · scope: app · signature: the job room, a negotiation thread whose proposal card locks into a booking · v2.0.0 */
 /* Hallmark · pre-emit critique: P5 H4 E5 S4 R5 V4 · weakest: H, customer heads stay at the fixed 25px scale so figures and the proposal card carry each screen */
-/* Hallmark · waive 26b: :active and :disabled states for every control live in portal.css and global.css, which load first */
+/* Hallmark · waive 26b · :active and :disabled rules for .lw-btn, .pt-iconbtn, .pt-choice and inputs live in portal.css and global.css, loaded before this file · this sheet only adds layout */
 /* customer portal screens. Loaded after portal.css; tokens only, no literal colours or fonts. */
 
 /* Overview: jobs that need the customer */

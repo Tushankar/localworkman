@@ -59,11 +59,6 @@ export default function TrustSafetyPage() {
       stripText="Every Trade Pro member passes a six-point verification check before receiving enquiries."
       stripLinkText="Membership pricing"
       stripLinkTo={ROUTES.PRICING}
-      footerLinks={[
-        { to: ROUTES.HOME, label: 'Directory Home' },
-        { to: ROUTES.SEARCH, label: 'Browse Trades' },
-        { to: ROUTES.PRICING, label: 'Pricing' },
-      ]}
     >
       <section className="lw-page-hero">
         <div className="lw-hero-grid-lines" aria-hidden="true">
