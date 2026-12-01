@@ -1,20 +1,26 @@
-// The job room thread (spec §4.2 Real-Time Quote Negotiation Chat).
-// Shared by customer, trader and admin. Proposal and counter messages render
-// as structured cards; role-specific actions are injected by the caller.
+// The job conversation (spec §4.2 Real-Time Quote Negotiation Chat, §4.4 AI Moderator).
+// Shared by the customer and trader job rooms, the Messages inbox and admin views.
+// Proposal, counter and visit-time messages render as structured cards; role
+// actions are injected by the caller.
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AlertIcon, CheckIcon, LockIcon, SendIcon, ShieldIcon } from '../../components/Icons';
+import { AlertIcon, CalendarIcon, CheckIcon, FileIcon, FlagIcon, ImageIcon, LockIcon, SendIcon, ShieldIcon, XIcon } from '../../components/Icons';
 import { useMarketplace } from '../../hooks/useMarketplace';
-import { formatGBP } from '../../utils/formatters';
+import { moderateText } from '../../services/moderationService';
+import { formatGBP, initials } from '../../utils/formatters';
 import { fmtDate, fmtTime } from '../../utils/time';
-import { Spinner } from '../ui';
+import { broadcastTyping, fileToAttachment, useTyping } from '../messages/typing';
+import { Dialog, Field, Spinner } from '../ui';
 
 const dayKey = (iso) => new Date(iso).toDateString();
+const fmtSlot = (iso) =>
+  new Date(iso).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
-/**
- * Pair each proposal/counter message with its quoteHistory entry, by order.
- */
+const contactAllowed = (settings, job) =>
+  settings?.moderation?.allowContactAfterBooking && ['SCHEDULED', 'WORK COMPLETED', 'PAID & CLOSED'].includes(job?.stage);
+
+/** Pair each proposal/counter message with its quoteHistory entry, by order */
 function useThreadItems(job) {
   return useMemo(() => {
     const quotes = (job.quoteHistory || []).filter((q) => q.type === 'quote');
@@ -37,19 +43,19 @@ export function ProposalCard({ job, entry, viewer, actions }) {
   let status;
   let cls = '';
   if (!isCurrent) {
-    status = `Superseded by v${p?.version}`;
+    status = `Replaced by v${p?.version}`;
     cls = 'is-stale';
   } else if (p.status === 'LOCKED') {
     status = 'Accepted and locked';
     cls = 'is-locked';
-  } else if (p.status === 'COUNTERED') status = 'Counter-offer received';
+  } else if (p.status === 'COUNTERED') status = 'Counter-offer made';
   else if (p.status === 'DECLINED') {
     status = 'Declined';
     cls = 'is-stale';
   } else status = viewer === 'customer' ? 'Awaiting your answer' : 'Awaiting customer';
 
   return (
-    <article className={`pt-proposal ${cls} ${viewer === 'trader' ? 'is-mine' : ''}`} aria-label={`Proposal version ${entry?.version}`}>
+    <article className={`pt-proposal ${cls}`} aria-label={`Proposal version ${entry?.version}`}>
       <div className="pt-proposal-head">
         <span>
           {cls === 'is-locked' ? <LockIcon size={14} /> : <ShieldIcon size={14} />}
@@ -102,6 +108,129 @@ function CounterCard({ job, entry, viewer, actions }) {
   );
 }
 
+/** Site-visit times offered by one side; the other side picks one */
+function TimesCard({ job, msg, viewer }) {
+  const { acceptVisitTime } = useMarketplace();
+  const canPick = msg.status === 'open' && viewer !== 'admin' && msg.sender !== viewer;
+  const statusLabel =
+    msg.status === 'accepted' ? 'Time agreed' : msg.status === 'superseded' ? 'Replaced by newer times' : msg.sender === viewer ? 'Waiting for a reply' : 'Pick a time that suits you';
+  return (
+    <article className={`pt-proposal ${msg.status === 'accepted' ? 'is-locked' : msg.status === 'superseded' ? 'is-stale' : ''}`} aria-label="Suggested visit times">
+      <div className="pt-proposal-head">
+        <span>
+          <CalendarIcon size={14} /> Site visit times
+        </span>
+        <span>{statusLabel}</span>
+      </div>
+      <div className="pt-proposal-body">
+        {msg.text && <p className="pt-proposal-note" style={{ margin: 0 }}>{msg.text}</p>}
+        <div className="pt-slots">
+          {msg.slots.map((slot) => {
+            const chosen = msg.chosen === slot;
+            return canPick ? (
+              <button key={slot} type="button" className="pt-slot" onClick={() => acceptVisitTime(job.id, msg.id, slot)}>
+                {fmtSlot(slot)}
+              </button>
+            ) : (
+              <span key={slot} className={`pt-slot is-static ${chosen ? 'is-chosen' : ''}`}>
+                {chosen && <CheckIcon size={14} />} {fmtSlot(slot)}
+              </span>
+            );
+          })}
+        </div>
+      </div>
+    </article>
+  );
+}
+
+function Attachments({ files }) {
+  return (
+    <div className="pt-attachments">
+      {files.map((f, i) =>
+        f.type?.startsWith('image/') ? (
+          <a key={i} className="pt-att-img" href={f.dataUrl} target="_blank" rel="noreferrer" aria-label={`Open photo ${f.name}`}>
+            <img src={f.dataUrl} alt="" width={f.width || 160} height={f.height || 120} loading="lazy" />
+          </a>
+        ) : (
+          <a key={i} className="pt-att-file" href={f.dataUrl} download={f.name}>
+            <FileIcon size={16} />
+            <span>{f.name}</span>
+            <small>{Math.max(1, Math.round((f.size || 0) / 1024))} KB</small>
+          </a>
+        )
+      )}
+    </div>
+  );
+}
+
+const REPORT_REASONS = ['Asking to pay or talk outside Local Workman', 'Abusive or threatening', 'Spam or a scam', 'Something else'];
+
+function ReportDialog({ open, onClose, job, msg }) {
+  const { reportMessage } = useMarketplace();
+  const [reason, setReason] = useState(REPORT_REASONS[0]);
+  const [done, setDone] = useState(false);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    if (open) {
+      setDone(false);
+      setError('');
+      setReason(REPORT_REASONS[0]);
+    }
+  }, [open]);
+  return (
+    <Dialog
+      open={open}
+      onClose={onClose}
+      title={done ? 'Report sent' : 'Report this message'}
+      description={done ? 'Our safety team reviews reports within 24 hours. The other person is not told who reported them.' : 'Tell us what is wrong. The message stays visible while we review it.'}
+      footer={
+        done ? (
+          <button type="button" className="lw-btn lw-btn-primary" onClick={onClose}>
+            Done
+          </button>
+        ) : (
+          <>
+            <button type="button" className="lw-btn lw-btn-outline" onClick={onClose}>
+              Cancel
+            </button>
+            <button
+              type="button"
+              className="lw-btn lw-btn-primary"
+              onClick={() => {
+                const res = reportMessage.silent(job.id, msg.id, reason);
+                if (res.ok) setDone(true);
+                else setError(res.error);
+              }}
+            >
+              Send report
+            </button>
+          </>
+        )
+      }
+    >
+      {!done && msg && (
+        <div className="pt-stack">
+          <blockquote className="pt-quote">{msg.text || 'Attachment'}</blockquote>
+          <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
+            <legend className="pt-label" style={{ marginBottom: 'var(--space-xs)' }}>Reason</legend>
+            <div className="pt-choices">
+              {REPORT_REASONS.map((r) => (
+                <label key={r} className="pt-choice">
+                  <input type="radio" name="report-reason" checked={reason === r} onChange={() => setReason(r)} />
+                  <span className="pt-choice-body">
+                    <strong>{r}</strong>
+                  </span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          {error && <p className="pt-help is-error" role="alert">{error}</p>}
+        </div>
+      )}
+    </Dialog>
+  );
+}
+
 /**
  * viewer: 'customer' | 'trader' | 'admin'
  * proposalActions / counterActions: nodes rendered on the live card only
@@ -109,32 +238,46 @@ function CounterCard({ job, entry, viewer, actions }) {
 export function ChatThread({ job, viewer, proposalActions, counterActions }) {
   const items = useThreadItems(job);
   const endRef = useRef(null);
+  const other = viewer === 'customer' ? 'trader' : 'customer';
+  const otherTyping = useTyping(job.id, other);
+  const [reporting, setReporting] = useState(null);
 
   useLayoutEffect(() => {
     endRef.current?.scrollIntoView({ block: 'end' });
-  }, [job.messages.length]);
+  }, [job.messages.length, otherTyping]);
+
+  // Read receipt on my latest message
+  const lastMine = viewer !== 'admin' ? [...job.messages].reverse().find((m) => m.sender === viewer && m.kind !== 'system') : null;
+  const otherReadAt = job.reads?.[other] ? new Date(job.reads[other]).getTime() : 0;
+  const seen = lastMine && otherReadAt >= new Date(lastMine.at).getTime();
 
   let lastDay = null;
+  let prevSender = null;
   return (
     <div className="pt-thread" role="log" aria-live="polite" aria-label="Conversation" tabIndex={0}>
       {items.map(({ msg, quote, counter }) => {
         const day = dayKey(msg.at);
         const showDay = day !== lastDay;
         lastDay = day;
+        const isSystem = msg.kind === 'system' || msg.sender === 'system';
+        const grouped = !showDay && prevSender === msg.sender && !isSystem;
+        prevSender = isSystem ? null : msg.sender;
         const mine = msg.sender === viewer;
         let body;
-        if (msg.kind === 'proposal') {
-          body = <ProposalCard job={job} entry={quote} viewer={viewer} actions={proposalActions} />;
-        } else if (msg.kind === 'counter') {
-          body = <CounterCard job={job} entry={counter} viewer={viewer} actions={counterActions} />;
-        } else if (msg.kind === 'system' || msg.sender === 'system') {
-          body = null;
-        } else {
-          body = <div className="pt-bubble">{msg.text}</div>;
-        }
+        if (msg.kind === 'proposal') body = <ProposalCard job={job} entry={quote} viewer={viewer} actions={proposalActions} />;
+        else if (msg.kind === 'counter') body = <CounterCard job={job} entry={counter} viewer={viewer} actions={counterActions} />;
+        else if (msg.kind === 'times') body = <TimesCard job={job} msg={msg} viewer={viewer} />;
+        else if (!isSystem)
+          body = (
+            <>
+              {msg.text && <div className={`pt-bubble ${msg.sender === 'admin' ? 'is-support' : ''}`}>{msg.text}</div>}
+              {msg.attachments?.length > 0 && <Attachments files={msg.attachments} />}
+            </>
+          );
+        const card = ['proposal', 'counter', 'times'].includes(msg.kind);
         return (
           <FragmentWithDay key={msg.id} showDay={showDay} at={msg.at}>
-            {body === null ? (
+            {isSystem ? (
               <div className="pt-sysmsg">
                 <CheckIcon size={14} />
                 <span>
@@ -142,18 +285,54 @@ export function ChatThread({ job, viewer, proposalActions, counterActions }) {
                 </span>
               </div>
             ) : (
-              <div className={`pt-msg ${mine ? 'is-mine' : ''}`} style={msg.kind !== 'text' ? { maxWidth: 'min(100%, 560px)', width: '100%' } : undefined}>
-                <div className="pt-msg-meta">
-                  <b>{mine ? 'You' : msg.author}</b>
-                  <time dateTime={msg.at}>{fmtTime(msg.at)}</time>
+              <div className={`pt-msgrow ${mine ? 'is-mine' : ''} ${grouped ? 'is-grouped' : ''}`}>
+                {!mine && (
+                  <span className={`pt-avatar pt-avatar--sm ${grouped ? 'is-hidden' : ''}`} aria-hidden="true">
+                    {msg.sender === 'admin' ? 'LW' : initials(msg.author)}
+                  </span>
+                )}
+                <div className={`pt-msg ${mine ? 'is-mine' : ''}`} style={card ? { maxWidth: 'min(100%, 560px)', width: '100%' } : undefined}>
+                  {!grouped && (
+                    <div className="pt-msg-meta">
+                      <b>{mine ? 'You' : msg.sender === 'admin' ? 'Local Workman Support' : msg.author}</b>
+                      <time dateTime={msg.at}>{fmtTime(msg.at)}</time>
+                    </div>
+                  )}
+                  {body}
+                  {msg === lastMine && (
+                    <span className="pt-receipt">
+                      {seen ? (
+                        <>
+                          <CheckIcon size={12} /> Seen
+                        </>
+                      ) : (
+                        'Delivered'
+                      )}
+                    </span>
+                  )}
                 </div>
-                {body}
+                {!mine && viewer !== 'admin' && msg.sender !== 'admin' && msg.kind === 'text' && (
+                  <button type="button" className="pt-iconbtn pt-report-btn" aria-label={`Report message from ${msg.author}`} title="Report" onClick={() => setReporting(msg)}>
+                    <FlagIcon size={14} />
+                  </button>
+                )}
               </div>
             )}
           </FragmentWithDay>
         );
       })}
+      {otherTyping && (
+        <div className="pt-typing" aria-live="polite">
+          <span className="pt-typing-dots" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+          </span>
+          {other === 'trader' ? job.traderName : job.customer} is typing
+        </div>
+      )}
       <div ref={endRef} />
+      <ReportDialog open={!!reporting} onClose={() => setReporting(null)} job={job} msg={reporting} />
     </div>
   );
 }
@@ -167,14 +346,83 @@ function FragmentWithDay({ showDay, at, children }) {
   );
 }
 
-/** Composer with inline AI-moderation feedback (spec §4.4) */
-export function Composer({ job, disabled, disabledReason }) {
-  const { t } = useTranslation();
-  const { sendJobMessage } = useMarketplace();
-  const [text, setText] = useState('');
+const QUICK_REPLIES = {
+  customer: ['Is there a call-out charge?', 'When is your earliest availability?', 'Can you send a fixed quote?', 'Do you need photos of the problem?'],
+  trader: ['Could you send a photo of the problem?', 'I can visit to survey first.', 'Is there parking near the property?', 'I will send a fixed quote shortly.'],
+};
+
+function VisitTimesDialog({ open, onClose, job }) {
+  const { proposeVisitTimes } = useMarketplace();
+  const [slots, setSlots] = useState(['', '', '']);
+  const [note, setNote] = useState('');
   const [error, setError] = useState('');
+  useEffect(() => {
+    if (open) {
+      setSlots(['', '', '']);
+      setNote('');
+      setError('');
+    }
+  }, [open]);
+  const min = new Date(Date.now() + 3600000).toISOString().slice(0, 16);
+  const submit = () => {
+    const iso = slots.filter(Boolean).map((s) => new Date(s).toISOString());
+    const res = proposeVisitTimes.silent(job.id, { slots: iso, note });
+    if (res.ok) onClose();
+    else setError(res.error);
+  };
+  return (
+    <Dialog
+      open={open}
+      onClose={onClose}
+      title="Suggest visit times"
+      description="Offer up to three times for a site visit or survey. The other side picks one and it is confirmed in the chat."
+      footer={
+        <>
+          <button type="button" className="lw-btn lw-btn-outline" onClick={onClose}>
+            Cancel
+          </button>
+          <button type="button" className="lw-btn lw-btn-primary" onClick={submit}>
+            Send times
+          </button>
+        </>
+      }
+    >
+      <div className="pt-form">
+        {slots.map((v, i) => (
+          <Field key={i} label={`Option ${i + 1}`} optional={i > 0} htmlFor={`slot-${i}`}>
+            {(a) => (
+              <input
+                {...a}
+                className="lw-input"
+                type="datetime-local"
+                min={min}
+                value={v}
+                onChange={(e) => setSlots((s) => s.map((x, j) => (j === i ? e.target.value : x)))}
+              />
+            )}
+          </Field>
+        ))}
+        <Field label="Note" optional htmlFor="slot-note" error={error}>
+          {(a) => <textarea {...a} className="lw-textarea" rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder="About 30 minutes to measure up" />}
+        </Field>
+      </div>
+    </Dialog>
+  );
+}
+
+/** Composer with live AI-moderation preview (spec §4.4), attachments and quick replies */
+export function Composer({ job, disabled, disabledReason, viewer }) {
+  const { t } = useTranslation();
+  const { sendJobMessage, rawState, currentUser } = useMarketplace();
+  const party = viewer || (currentUser?.role === 'admin' ? 'admin' : currentUser?.role);
+  const [text, setText] = useState('');
+  const [files, setFiles] = useState([]);
+  const [error, setError] = useState('');
+  const [strikes, setStrikes] = useState(null);
   const [sending, setSending] = useState(false);
+  const [timesOpen, setTimesOpen] = useState(false);
   const taRef = useRef(null);
+  const fileRef = useRef(null);
 
   useEffect(() => {
     const ta = taRef.current;
@@ -183,17 +431,40 @@ export function Composer({ job, disabled, disabledReason }) {
     ta.style.height = `${Math.min(160, ta.scrollHeight + 2)}px`;
   }, [text]);
 
+  // Live check, before sending: the same rules the server applies
+  const preview = useMemo(() => {
+    if (party === 'admin' || text.trim().length < 6) return null;
+    const res = moderateText(text, { rules: rawState.settings.moderation, contactAllowed: contactAllowed(rawState.settings, job) });
+    return res.allowed ? null : res;
+  }, [text, party, rawState.settings, job]);
+
+  const addFiles = async (list) => {
+    setError('');
+    const room = 4 - files.length;
+    const picked = Array.from(list || []).slice(0, room);
+    try {
+      const next = await Promise.all(picked.filter((f) => f.type.startsWith('image/') || f.type === 'application/pdf').map((f) => fileToAttachment(f)));
+      if (next.length < picked.length) setError('Only photos and PDF files can be attached.');
+      setFiles((f) => [...f, ...next]);
+    } catch (e) {
+      setError(e.message);
+    }
+  };
+
   const submit = (e) => {
     e?.preventDefault();
-    if (!text.trim() || sending) return;
+    if ((!text.trim() && !files.length) || sending) return;
     setSending(true);
-    const res = sendJobMessage.silent(job.id, text);
+    const res = sendJobMessage.silent(job.id, text, files);
     setSending(false);
     if (res.ok) {
       setText('');
+      setFiles([]);
       setError('');
+      setStrikes(null);
     } else {
       setError(res.error);
+      setStrikes(res.moderation?.strikes ? res.moderation : null);
     }
   };
 
@@ -207,9 +478,44 @@ export function Composer({ job, disabled, disabledReason }) {
     );
   }
 
+  const canPropose = party !== 'admin' && ['NEW INQUIRY', 'IN NEGOTIATION'].includes(job.stage);
+  const quick = QUICK_REPLIES[party] || [];
+  const showQuick = quick.length > 0 && job.messages.filter((m) => m.sender === party).length < 3 && !text;
+
   return (
     <form className="pt-composer" onSubmit={submit}>
+      {showQuick && (
+        <div className="pt-quick" role="group" aria-label="Quick replies">
+          {quick.map((q) => (
+            <button key={q} type="button" className="pt-quick-chip" onClick={() => setText(q)}>
+              {q}
+            </button>
+          ))}
+        </div>
+      )}
+      {files.length > 0 && (
+        <div className="pt-att-tray">
+          {files.map((f, i) => (
+            <span key={i} className="pt-att-chip">
+              {f.type.startsWith('image/') ? <img src={f.dataUrl} alt="" width="28" height="28" /> : <FileIcon size={16} />}
+              <span>{f.name}</span>
+              <button type="button" className="pt-iconbtn" aria-label={`Remove ${f.name}`} onClick={() => setFiles((x) => x.filter((_, j) => j !== i))}>
+                <XIcon size={14} />
+              </button>
+            </span>
+          ))}
+        </div>
+      )}
       <div className="pt-composer-row">
+        <input ref={fileRef} type="file" accept="image/*,application/pdf" multiple hidden onChange={(e) => { addFiles(e.target.files); e.target.value = ''; }} />
+        <button type="button" className="pt-iconbtn" aria-label="Attach photos or a PDF" title="Attach photos or a PDF" disabled={files.length >= 4} onClick={() => fileRef.current?.click()}>
+          <ImageIcon size={18} />
+        </button>
+        {canPropose && (
+          <button type="button" className="pt-iconbtn" aria-label="Suggest visit times" title="Suggest visit times" onClick={() => setTimesOpen(true)}>
+            <CalendarIcon size={18} />
+          </button>
+        )}
         <label htmlFor={`composer-${job.id}`} className="visually-hidden">
           {t('chat.placeholder')}
         </label>
@@ -220,32 +526,57 @@ export function Composer({ job, disabled, disabledReason }) {
           placeholder={t('chat.placeholder')}
           value={text}
           rows={1}
+          maxLength={2000}
           aria-invalid={error ? 'true' : undefined}
           aria-describedby={`composer-note-${job.id}`}
           onChange={(e) => {
             setText(e.target.value);
             if (error) setError('');
+            if (party !== 'admin') broadcastTyping(job.id, party);
+          }}
+          onPaste={(e) => {
+            if (e.clipboardData?.files?.length) {
+              e.preventDefault();
+              addFiles(e.clipboardData.files);
+            }
           }}
           onKeyDown={(e) => {
             if (e.key === 'Enter' && !e.shiftKey) submit(e);
           }}
         />
-        <button type="submit" className="lw-btn lw-btn-primary" aria-busy={sending || undefined} disabled={!text.trim()}>
+        <button type="submit" className="lw-btn lw-btn-outline pt-send" aria-busy={sending || undefined} disabled={!text.trim() && !files.length}>
           {sending ? <Spinner /> : <SendIcon size={16} />}
           <span className="pt-hide-sm">{t('action.send')}</span>
         </button>
       </div>
-      <div id={`composer-note-${job.id}`} className={`pt-composer-note ${error ? 'is-error' : ''}`} role={error ? 'alert' : undefined}>
+      <div id={`composer-note-${job.id}`} className={`pt-composer-note ${error ? 'is-error' : preview ? 'is-warn' : ''}`} role={error ? 'alert' : undefined}>
         {error ? (
           <>
-            <AlertIcon size={14} /> {error} A copy has gone to our safety team.
+            <AlertIcon size={14} />
+            <span>
+              {error}
+              {strikes && ` This is warning ${Math.min(strikes.strikes, strikes.maxStrikes)} of ${strikes.maxStrikes}; a third sends your account to our safety team.`}
+            </span>
+          </>
+        ) : preview ? (
+          <>
+            <AlertIcon size={14} />
+            <span>This looks like {preview.category === 'Contact Leakage' ? 'contact details' : preview.category === 'Anti-Circumvention' ? 'a link or an off-platform payment' : 'abusive language'} and will be blocked if sent.</span>
           </>
         ) : (
           <>
-            <ShieldIcon size={14} /> Chat is moderated. Phone numbers, emails and links stay hidden until the booking is locked.
+            <ShieldIcon size={14} />
+            <span>
+              {contactAllowed(rawState.settings, job)
+                ? 'Booking confirmed: contact details can now be shared. Keep payment on Local Workman.'
+                : 'Moderated chat. Phone numbers, emails and links unlock once the booking is locked.'}
+            </span>
+            {text.length > 1700 && <span className="pt-spacer" />}
+            {text.length > 1700 && <span className="pt-num">{2000 - text.length} left</span>}
           </>
         )}
       </div>
+      <VisitTimesDialog open={timesOpen} onClose={() => setTimesOpen(false)} job={job} />
     </form>
   );
 }

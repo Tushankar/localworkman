@@ -7,6 +7,7 @@ import { ACCOUNT_TYPES, REQUIRED_DOCS, TEAM_ROLES, teamMembers, teamRoleOf } fro
 import { fmtDate, timeAgo } from '../../utils/time';
 import { Badge, EmptyState, Panel } from '../../portal/ui';
 import { ConfirmDialog, DOC_TONE, KYC_TONE } from './adminKit';
+import Strikes from './Strikes';
 
 const COMPANIES_HOUSE = 'https://find-and-update.company-information.service.gov.uk/company/';
 const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
@@ -233,6 +234,7 @@ export function TeamPanel({ trader }) {
               <th>Member</th>
               <th>Role</th>
               <th>Status</th>
+              <th>Strikes</th>
               <th>
                 <span className="visually-hidden">Actions</span>
               </th>
@@ -254,6 +256,9 @@ export function TeamPanel({ trader }) {
                   <td data-label="Role">{TEAM_ROLES[role] || role}</td>
                   <td data-label="Status">
                     <Badge tone={m.status === 'active' ? 'ok' : m.status === 'suspended' ? 'danger' : 'off'}>{cap(m.status)}</Badge>
+                  </td>
+                  <td data-label="Strikes">
+                    <Strikes user={m} compact />
                   </td>
                   <td data-label="">
                     {m.status !== 'removed' && (
@@ -283,6 +288,7 @@ export function TeamPanel({ trader }) {
                 <td data-label="Status">
                   <Badge tone="warn">Invite pending</Badge>
                 </td>
+                <td data-label="" />
                 <td data-label="" />
               </tr>
             ))}

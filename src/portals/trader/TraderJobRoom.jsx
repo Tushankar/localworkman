@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { isCompany, useTeam } from './common';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router-dom';
-import { AlertIcon, DownloadIcon, ReceiptIcon } from '../../components/Icons';
+import { AlertIcon, ChatIcon, DownloadIcon, ReceiptIcon } from '../../components/Icons';
 import { ARRIVAL_WINDOWS, CLOSED_STAGES } from '../../constants/defaultState';
 import { useMarketplace } from '../../hooks/useMarketplace';
 import { downloadInvoicePDF, downloadJobDossierPDF } from '../../utils/exporters';
@@ -88,6 +88,9 @@ export default function TraderJobRoom() {
         actions={
           <>
             <StageBadge stage={job.stage} />
+            <Link to={`/trader/messages/${job.id}`} className="lw-btn lw-btn-outline">
+              <ChatIcon size={16} /> {t('trader.openInMessages')}
+            </Link>
             <button type="button" className="lw-btn lw-btn-outline" onClick={() => downloadJobDossierPDF(job)}>
               <DownloadIcon size={16} /> {t('trader.dossier')}
             </button>

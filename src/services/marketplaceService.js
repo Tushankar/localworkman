@@ -117,13 +117,14 @@ const patchJob = (state, jobId, fn) => ({
   jobs: state.jobs.map((j) => (j.id === jobId ? { ...fn(j), updatedAt: nowIso() } : j)),
 });
 
-const message = (sender, author, text, kind = 'text') => ({
+const message = (sender, author, text, kind = 'text', extra = {}) => ({
   id: `m-${rand()}`,
   sender,
   author,
   at: nowIso(),
   text,
   kind,
+  ...extra,
 });
 
 const withEvent = (job, { msg, timeline }) => ({
@@ -148,7 +149,7 @@ const contactAllowedFor = (state, job) =>
 const moderateOrFlag = (state, actor, text, { jobId = null, context = 'chat', contactAllowed = false } = {}) => {
   const res = moderateText(text, { rules: state.settings.moderation, contactAllowed });
   if (res.allowed) return null;
-  const s = addFlag(state, {
+  let s = addFlag(state, {
     jobId,
     userId: actor?.id || null,
     user: actor?.name || 'Unknown',
@@ -158,7 +159,33 @@ const moderateOrFlag = (state, actor, text, { jobId = null, context = 'chat', co
     trigger: res.trigger,
     snippet: String(text).slice(0, 120),
   });
-  return fail(s, `AI Moderation blocked this ${context === 'chat' ? 'message' : context}: ${res.category} (${res.trigger}).`, { moderation: res });
+  // Strike system: each block is a strike; the 3rd escalates to the Super Admin queue
+  const strikes = (findUser(s, actor?.id)?.moderationStrikes || 0) + 1;
+  if (actor?.id) {
+    s = { ...s, users: s.users.map((u) => (u.id === actor.id ? { ...u, moderationStrikes: strikes } : u)) };
+    s = notify(s, actor.id, `System warning ${Math.min(strikes, MAX_STRIKES)} of ${MAX_STRIKES}: a ${context === 'chat' ? 'message' : context} was blocked (${res.category}). Keep contact and payment on Local Workman.`, actor.role === 'trader' ? '/trader' : '/customer');
+  }
+  if (actor?.id && strikes === MAX_STRIKES) {
+    s = addFlag(s, {
+      jobId,
+      userId: actor.id,
+      user: actor.name,
+      role: actor.role,
+      context: 'behaviour',
+      category: 'Repeat offender',
+      trigger: `${strikes} blocked messages`,
+      snippet: 'Escalated automatically after the third moderation strike.',
+    });
+  }
+  return fail(s, `Not sent: ${MOD_REASON[res.category] || res.category}.`, { moderation: { ...res, strikes, maxStrikes: MAX_STRIKES } });
+};
+
+export const MAX_STRIKES = 3;
+// Plain-language reasons shown to the sender
+const MOD_REASON = {
+  'Contact Leakage': 'phone numbers and email addresses are shared automatically once a booking is locked',
+  'Anti-Circumvention': 'links, other apps and off-platform payment are not allowed, so you stay covered by Local Workman',
+  'Profanity / Harassment': 'it contains abusive language',
 };
 
 // ---------- auth ----------
@@ -332,22 +359,30 @@ export const createJobRequest = (state, actor, data) => {
   return ok(s, job);
 };
 
-export const sendJobMessage = (state, actor, jobId, text) => {
+export const sendJobMessage = (state, actor, jobId, text, attachments = []) => {
   const job = findJob(state, jobId);
   const party = actorParty(state, job, actor);
   if (!job || !party) return fail(state, 'You do not have access to this job.');
+  if (['CANCELLED', 'DECLINED'].includes(job.stage) && party !== 'admin') return fail(state, 'This conversation is closed.');
   const trimmed = String(text || '').trim();
-  if (!trimmed) return fail(state, 'Message is empty.');
-  if (party !== 'admin') {
+  const files = (attachments || []).slice(0, 4);
+  if (!trimmed && !files.length) return fail(state, 'Message is empty.');
+  if (trimmed.length > 2000) return fail(state, 'Messages can be up to 2,000 characters.');
+  if (party !== 'admin' && trimmed) {
     const blocked = moderateOrFlag(state, actor, trimmed, { jobId, context: 'chat', contactAllowed: contactAllowedFor(state, job) });
     if (blocked) return blocked;
   }
   const author = party === 'trader' ? job.traderName : party === 'admin' ? 'Local Workman Support' : actor.name;
-  let s = patchJob(state, jobId, (j) => withEvent(j, { msg: message(party, author, trimmed) }));
+  const extra = { authorId: actor.id, ...(files.length ? { attachments: files } : {}) };
+  let s = patchJob(state, jobId, (j) => ({
+    ...withEvent(j, { msg: message(party, author, trimmed, 'text', extra) }),
+    reads: { ...(j.reads || {}), [party]: nowIso() },
+  }));
   const recipient = party === 'customer' ? traderRecipients(s, job) : party === 'trader' ? job.customerId : [job.customerId, ...traderRecipients(s, job)];
   const link = (role) => `/${role}/jobs/${jobId}`;
-  if (party === 'customer') s = notify(s, recipient, `${actor.name}: “${trimmed.slice(0, 60)}”`, link('trader'));
-  else if (party === 'trader') s = notify(s, recipient, `${job.traderName}: “${trimmed.slice(0, 60)}”`, link('customer'));
+  const preview = trimmed ? `“${trimmed.slice(0, 60)}”` : `sent ${files.length} attachment${files.length === 1 ? '' : 's'}`;
+  if (party === 'customer') s = notify(s, recipient, `${actor.name}: ${preview}`, link('trader'));
+  else if (party === 'trader') s = notify(s, recipient, `${job.traderName}: ${preview}`, link('customer'));
   else {
     s = notify(s, job.customerId, `Support message on ${jobId}`, link('customer'));
     s = notify(s, traderRecipients(s, job), `Support message on ${jobId}`, link('trader'));
@@ -788,6 +823,98 @@ export const simulateFailedRenewal = (state, actor) => {
     invoices: [{ id: `in_${rand()}`, date: nowIso(), amount: price, vat: Math.round((price / 6) * 100) / 100, status: 'failed' }, ...(sub.invoices || [])],
   }));
   s = notify(s, actor.id, `Renewal payment failed — ${state.settings.graceDays}-day grace period started. Update your card to stay visible.`, '/trader/billing');
+  return ok(s);
+};
+
+// ---------- messaging: read receipts, reports, site-visit slots ----------
+
+/** Unread messages in a job for one party (anything from the other side after their last read) */
+export const unreadCountFor = (job, party) => {
+  const since = job?.reads?.[party] ? new Date(job.reads[party]).getTime() : 0;
+  return (job?.messages || []).filter((m) => m.sender !== party && new Date(m.at).getTime() > since).length;
+};
+
+export const partyFor = (state, job, user) => actorParty(state, job, user);
+
+export const markJobRead = (state, actor, jobId) => {
+  const job = findJob(state, jobId);
+  const party = actorParty(state, job, actor);
+  if (!job || !party || party === 'admin') return ok(state);
+  if (unreadCountFor(job, party) === 0 && job.reads?.[party]) return ok(state);
+  // Not patchJob: reading must not move the conversation up the inbox
+  return ok({ ...state, jobs: state.jobs.map((j) => (j.id === jobId ? { ...j, reads: { ...(j.reads || {}), [party]: nowIso() } } : j)) });
+};
+
+export const reportMessage = (state, actor, jobId, messageId, reason) => {
+  const job = findJob(state, jobId);
+  const party = actorParty(state, job, actor);
+  if (!job || !party) return fail(state, 'You do not have access to this job.');
+  const msg = job.messages.find((m) => m.id === messageId);
+  if (!msg) return fail(state, 'Message not found.');
+  if (msg.sender === party) return fail(state, 'You cannot report your own message.');
+  if ((job.reports || []).some((r) => r.messageId === messageId && r.by === actor.id)) return fail(state, 'You already reported this message.');
+  let s = patchJob(state, jobId, (j) => ({ ...j, reports: [...(j.reports || []), { messageId, by: actor.id, reason, at: nowIso() }] }));
+  const offender = msg.authorId ? findUser(s, msg.authorId) : msg.sender === 'customer' ? findUser(s, job.customerId) : findUser(s, findTrader(s, job.traderId)?.ownerId);
+  s = addFlag(s, {
+    jobId,
+    userId: offender?.id || null,
+    user: msg.author,
+    role: msg.sender,
+    context: 'reported message',
+    category: 'User report',
+    trigger: `Reported by ${actor.name}: ${reason}`,
+    snippet: String(msg.text).slice(0, 120),
+  });
+  return ok(s);
+};
+
+/** Either side offers up to 3 times for a site visit or survey before a fixed quote */
+export const proposeVisitTimes = (state, actor, jobId, { slots, note }) => {
+  const job = findJob(state, jobId);
+  const party = actorParty(state, job, actor);
+  if (!job || !party || party === 'admin') return fail(state, 'You do not have access to this job.');
+  if (!['NEW INQUIRY', 'IN NEGOTIATION'].includes(job.stage)) return fail(state, 'Visit times can be arranged before the booking is locked.');
+  const clean = (slots || []).filter(Boolean).filter((x) => new Date(x).getTime() > Date.now());
+  if (!clean.length) return fail(state, 'Add at least one future date and time.');
+  if (note?.trim()) {
+    const blocked = moderateOrFlag(state, actor, note, { jobId, context: 'chat' });
+    if (blocked) return blocked;
+  }
+  const author = party === 'trader' ? job.traderName : actor.name;
+  let s = patchJob(state, jobId, (j) => ({
+    ...withEvent(j, {
+      msg: message(party, author, note?.trim() || '', 'times', { authorId: actor.id, slots: clean.slice(0, 3), status: 'open' }),
+      timeline: `${party === 'trader' ? 'Trader' : 'Customer'} proposed visit times`,
+    }),
+    reads: { ...(j.reads || {}), [party]: nowIso() },
+  }));
+  const other = party === 'customer' ? traderRecipients(s, job) : job.customerId;
+  s = notify(s, other, `${author} suggested ${clean.length} visit time${clean.length === 1 ? '' : 's'} for ${job.title}`, `/${party === 'customer' ? 'trader' : 'customer'}/messages/${jobId}`);
+  return ok(s);
+};
+
+export const acceptVisitTime = (state, actor, jobId, messageId, slot) => {
+  const job = findJob(state, jobId);
+  const party = actorParty(state, job, actor);
+  if (!job || !party || party === 'admin') return fail(state, 'You do not have access to this job.');
+  const msg = job.messages.find((m) => m.id === messageId && m.kind === 'times');
+  if (!msg || msg.status !== 'open') return fail(state, 'These times are no longer available.');
+  if (msg.sender === party) return fail(state, 'The other side needs to pick one of your times.');
+  if (!msg.slots.includes(slot)) return fail(state, 'Pick one of the suggested times.');
+  const when = new Date(slot).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  let s = patchJob(state, jobId, (j) => ({
+    ...withEvent(
+      {
+        ...j,
+        siteVisit: { at: slot, agreedAt: nowIso() },
+        messages: j.messages.map((m) => (m.id === messageId ? { ...m, status: 'accepted', chosen: slot } : m.kind === 'times' && m.status === 'open' ? { ...m, status: 'superseded' } : m)),
+      },
+      { msg: message('system', 'Local Workman', `Site visit agreed for ${when}. Both sides have it in their schedule.`, 'system'), timeline: `Site visit agreed for ${when}` }
+    ),
+    reads: { ...(j.reads || {}), [party]: nowIso() },
+  }));
+  const other = party === 'customer' ? traderRecipients(s, job) : job.customerId;
+  s = notify(s, other, `Site visit confirmed for ${when} (${job.title})`, `/${party === 'customer' ? 'trader' : 'customer'}/messages/${jobId}`);
   return ok(s);
 };
 

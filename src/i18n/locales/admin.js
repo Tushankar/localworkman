@@ -3,10 +3,10 @@
 export const ADMIN = {
   EN: {
     'admin.dashboard': "Platform overview",
-    'admin.subscribedTraders': "Active subscribed traders",
-    'admin.mrr': "Monthly recurring revenue",
+    'admin.subscribedTraders': "Subscribed traders",
+    'admin.mrr': "MRR",
     'admin.activeCustomers': "Active customers",
-    'admin.gmv': "Klarna GMV, last 30 days",
+    'admin.gmv': "Klarna GMV, 30 days",
     'admin.openFlags': "Open AI flags",
     'admin.openDisputes': "Open disputes",
     'admin.funnel': "Conversion funnel",

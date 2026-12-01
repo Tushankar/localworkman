@@ -196,6 +196,11 @@ export function useMarketplace() {
       setCancelAtPeriodEnd: bind(svc.setCancelAtPeriodEnd),
       retryPayment: bind(svc.retrySubscriptionPayment),
       simulateFailedRenewal: bind(svc.simulateFailedRenewal),
+      // messaging
+      markJobRead: bind(svc.markJobRead),
+      reportMessage: bind(svc.reportMessage),
+      proposeVisitTimes: bind(svc.proposeVisitTimes),
+      acceptVisitTime: bind(svc.acceptVisitTime),
       // company teams
       inviteTeamMember: bind(svc.inviteTeamMember),
       revokeInvite: bind(svc.revokeInvite),

@@ -15,6 +15,8 @@ export const FLAG_TONE = {
   'Profanity / Harassment': 'danger',
   'Price Anomaly': 'info',
   'Fraud / Anomaly': 'danger',
+  'Repeat offender': 'danger',
+  'User report': 'info',
 };
 
 export function useSubLabel() {

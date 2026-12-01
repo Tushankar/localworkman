@@ -7,6 +7,7 @@ import { fmtDate, timeAgo } from '../../utils/time';
 import { Badge, EmptyState, PageHead, Panel, SkeletonRows, StatRow, useLoad } from '../../portal/ui';
 import { FLAG_TONE, NotFound, sum } from './adminKit';
 import JobsTable, { jobValue } from './JobsTable';
+import Strikes from './Strikes';
 import UserActions from './UserActions';
 
 export default function AdminCustomerDetail() {
@@ -44,6 +45,7 @@ export default function AdminCustomerDetail() {
           { label: 'Paid through Klarna', value: `£${spent.toLocaleString('en-GB')}` },
           { label: 'Warnings', value: user.warnings || 0 },
           { label: 'AI flags', value: flags.length },
+          { label: 'Moderation strikes', value: `${user.moderationStrikes || 0} of 3` },
         ]}
       />
       <div className="pt-grid pt-grid--main">
@@ -96,6 +98,10 @@ export default function AdminCustomerDetail() {
               <dd>{user.email}</dd>
               <dt>Phone</dt>
               <dd>{user.phone || 'Not given'}</dd>
+              <dt>Strikes</dt>
+              <dd>
+                <Strikes user={user} />
+              </dd>
               <dt>Language</dt>
               <dd>{user.lang || 'EN'}</dd>
               <dt>{t('admin.statusCol')}</dt>

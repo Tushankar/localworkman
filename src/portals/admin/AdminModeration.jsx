@@ -9,7 +9,7 @@ import { fmtDateTime, timeAgo } from '../../utils/time';
 import { Badge, Dialog, EmptyState, PageHead, Panel, SkeletonRows, Tabs, useLoad, useUrlState } from '../../portal/ui';
 import { ConfirmDialog, ExportButtons, FLAG_TONE, Pager, usePaged } from './adminKit';
 
-const CATEGORIES = ['Contact Leakage', 'Anti-Circumvention', 'Profanity / Harassment', 'Price Anomaly', 'Fraud / Anomaly'];
+const CATEGORIES = ['Contact Leakage', 'Anti-Circumvention', 'Profanity / Harassment', 'Price Anomaly', 'Fraud / Anomaly', 'Repeat offender', 'User report'];
 const RULES = [
   ['abuse', 'Abuse, profanity and harassment'],
   ['contactLeak', 'Phone numbers and emails, including spelled-out digits'],
@@ -129,6 +129,11 @@ export default function AdminModeration() {
                         Trigger: <b>{f.trigger}</b>
                       </span>
                       <span>{f.id}</span>
+                      {f.userId && (
+                        <span>
+                          Strikes: <b>{s.users.find((u) => u.id === f.userId)?.moderationStrikes || 0} of 3</b>
+                        </span>
+                      )}
                       {f.jobId && (job ? <Link className="pt-link" to={`/admin/jobs/${f.jobId}`}>{f.jobId}</Link> : <span>{f.jobId} (archived)</span>)}
                       {f.status !== 'Open' && (
                         <span>
