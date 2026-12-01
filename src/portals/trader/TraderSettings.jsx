@@ -2,13 +2,14 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LANGUAGE_OPTIONS } from '../../constants/i18n';
 import { useMarketplace } from '../../hooks/useMarketplace';
-import { Field, PageHead, Panel, Switch } from '../../portal/ui';
+import { ACCOUNT_TYPES, TEAM_ROLES } from '../../services/marketplaceService';
+import { Badge, Field, PageHead, Panel, Switch } from '../../portal/ui';
 
 const DEFAULT_PREFS = { email: true, sms: true, push: true };
 
 export default function TraderSettings() {
   const { t } = useTranslation();
-  const { currentUser, rawState, langCode, setLanguage, updateProfile, showToast } = useMarketplace();
+  const { currentUser, myTrader, teamRole, rawState, langCode, setLanguage, updateProfile, showToast } = useMarketplace();
   const [name, setName] = useState(currentUser.name);
   const [phone, setPhone] = useState(currentUser.phone || '');
   const [prefs, setPrefs] = useState({ ...DEFAULT_PREFS, ...(currentUser.notifyPrefs || {}) });
@@ -47,6 +48,25 @@ export default function TraderSettings() {
   return (
     <div className="pt-container--narrow">
       <PageHead title={t('nav.settings')} description="Your login, how we reach you and the language of your portal." />
+      <Panel title="Your business" actions={<Badge tone="info">{TEAM_ROLES[teamRole] || 'Owner'}</Badge>}>
+        <dl className="pt-dl">
+          <dt>Trading name</dt>
+          <dd>{myTrader?.name}</dd>
+          {myTrader?.company?.legalName && (
+            <>
+              <dt>Company</dt>
+              <dd>{myTrader.company.legalName}</dd>
+            </>
+          )}
+          <dt>Account type</dt>
+          <dd>{ACCOUNT_TYPES[myTrader?.accountType] || ACCOUNT_TYPES.sole_trader}</dd>
+          <dt>Your role</dt>
+          <dd>
+            {TEAM_ROLES[teamRole] || 'Owner'}
+            {teamRole === 'engineer' ? ', assigned jobs only' : teamRole === 'admin' ? ', full access to the business' : ''}
+          </dd>
+        </dl>
+      </Panel>
       <Panel
         title={t('trader.account')}
         footer={

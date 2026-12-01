@@ -1,5 +1,6 @@
 // Compact jobs table reused on customer, trader and jobs screens.
 import { Link, useNavigate } from 'react-router-dom';
+import { useMarketplace } from '../../hooks/useMarketplace';
 import { formatGBP, KLARNA_LABELS } from '../../utils/formatters';
 import { timeAgo } from '../../utils/time';
 import { Badge, StageBadge } from '../../portal/ui';
@@ -23,8 +24,11 @@ export function PayoutBadge({ job }) {
   return p ? <Badge tone={p[1]}>{p[0]}</Badge> : <span className="pt-muted">None</span>;
 }
 
-export default function JobsTable({ jobs, show = { customer: true, trader: true, payout: true } }) {
+export const assigneeName = (users, job) => (job.assignedTo ? users.find((u) => u.id === job.assignedTo)?.name || 'Former member' : null);
+
+export default function JobsTable({ jobs, show = { customer: true, trader: true, payout: true, assigned: true } }) {
   const navigate = useNavigate();
+  const { rawState } = useMarketplace();
   return (
     <div className="pt-table-wrap">
       <table className="pt-table pt-table--stack">
@@ -33,6 +37,7 @@ export default function JobsTable({ jobs, show = { customer: true, trader: true,
             <th>Job</th>
             {show.customer && <th>Customer</th>}
             {show.trader && <th>Trader</th>}
+            {show.assigned && <th>Assigned to</th>}
             <th>Stage</th>
             <th className="num">Value</th>
             <th>Klarna</th>
@@ -55,6 +60,7 @@ export default function JobsTable({ jobs, show = { customer: true, trader: true,
               </td>
               {show.customer && <td data-label="Customer">{j.customer}</td>}
               {show.trader && <td data-label="Trader">{j.traderName}</td>}
+              {show.assigned && <td data-label="Assigned to">{assigneeName(rawState.users, j) || <span className="pt-muted">Unassigned</span>}</td>}
               <td data-label="Stage">
                 <StageBadge stage={j.stage} />
                 {j.dispute?.status === 'open' && (

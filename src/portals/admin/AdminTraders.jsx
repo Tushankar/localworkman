@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router-dom';
 import { StoreIcon } from '../../components/Icons';
 import { useMarketplace } from '../../hooks/useMarketplace';
-import { effectiveSubscription, isTraderListed } from '../../services/marketplaceService';
+import { ACCOUNT_TYPES, effectiveSubscription, isTraderListed, teamMembers } from '../../services/marketplaceService';
 import { downloadCSV } from '../../utils/exporters';
 import { Badge, EmptyState, PageHead, Panel, Segmented, SkeletonRows, useLoad, useUrlState } from '../../portal/ui';
 import { ExportButtons, KYC_TONE, Pager, SearchBox, SUB_TONE, usePaged, useSubLabel } from './adminKit';
@@ -15,6 +15,7 @@ export default function AdminTraders() {
   const subLabel = useSubLabel();
   const [q, setQ] = useUrlState('q', '');
   const [filter, setFilter] = useUrlState('filter', 'all');
+  const [type, setType] = useUrlState('type', 'all');
   const loading = useLoad('admin-traders');
 
   const all = useMemo(
@@ -24,6 +25,7 @@ export default function AdminTraders() {
         owner: s.users.find((u) => u.id === tr.ownerId),
         sub: effectiveSubscription(tr, s.settings),
         listed: isTraderListed(s, tr),
+        team: teamMembers(s, tr.id).filter((u) => u.status !== 'removed').length,
       })),
     [s]
   );
@@ -40,10 +42,11 @@ export default function AdminTraders() {
     return all.filter(
       (tr) =>
         (tests[filter] || tests.all)(tr) &&
-        (!needle || tr.name.toLowerCase().includes(needle) || (tr.owner?.name || '').toLowerCase().includes(needle) || tr.category.toLowerCase().includes(needle) || (tr.postcodes || []).join(' ').toLowerCase().includes(needle))
+        (type === 'all' || (tr.accountType || 'sole_trader') === type) &&
+        (!needle || tr.name.toLowerCase().includes(needle) || (tr.owner?.name || '').toLowerCase().includes(needle) || tr.category.toLowerCase().includes(needle) || (tr.postcodes || []).join(' ').toLowerCase().includes(needle) || (tr.company?.companyNumber || '').toLowerCase().includes(needle) || (tr.company?.legalName || '').toLowerCase().includes(needle))
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [all, q, filter]);
+  }, [all, q, filter, type]);
   const paged = usePaged(list, 20);
 
   const exportCsv = () =>
@@ -54,6 +57,10 @@ export default function AdminTraders() {
         { key: 'name', label: 'Business' },
         { label: 'Owner', value: (r) => r.owner?.name },
         { label: 'Owner email', value: (r) => r.owner?.email },
+        { label: 'Account type', value: (r) => ACCOUNT_TYPES[r.accountType] || 'Sole trader' },
+        { label: 'Company number', value: (r) => r.company?.companyNumber || '' },
+        { label: 'VAT number', value: (r) => r.company?.vatNumber || '' },
+        { key: 'team', label: 'Team seats' },
         { key: 'category', label: 'Main trade' },
         { label: 'Postcodes', value: (r) => (r.postcodes || []).join(' ') },
         { key: 'kyc', label: 'KYC' },
@@ -70,7 +77,15 @@ export default function AdminTraders() {
       <PageHead title={t('admin.traders')} description="Verification, subscriptions and visibility for every trader account." actions={<ExportButtons onCsv={exportCsv} />} />
       <Panel flush>
         <div className="pt-toolbar">
-          <SearchBox label="Search traders" placeholder="Business, owner, trade or postcode" value={q} onChange={setQ} />
+          <SearchBox label="Search traders" placeholder="Business, owner, company number or postcode" value={q} onChange={setQ} />
+          <label className="visually-hidden" htmlFor="tr-type">
+            Account type
+          </label>
+          <select id="tr-type" className="lw-select" style={{ width: 'auto' }} value={type} onChange={(e) => setType(e.target.value)}>
+            <option value="all">All account types</option>
+            <option value="sole_trader">{ACCOUNT_TYPES.sole_trader} ({all.filter((x) => (x.accountType || 'sole_trader') === 'sole_trader').length})</option>
+            <option value="company">{ACCOUNT_TYPES.company} ({all.filter((x) => x.accountType === 'company').length})</option>
+          </select>
           <div className="pt-spacer" />
           <Segmented
             label="Filter traders"
@@ -87,13 +102,15 @@ export default function AdminTraders() {
         {loading ? (
           <SkeletonRows rows={5} />
         ) : list.length === 0 ? (
-          <EmptyState icon={StoreIcon} title="No traders match" text="Nothing fits this search and filter." action={<button type="button" className="lw-btn lw-btn-outline" onClick={() => { setQ(''); setFilter('all'); }}>Clear filters</button>} />
+          <EmptyState icon={StoreIcon} title="No traders match" text="Nothing fits this search and filter." action={<button type="button" className="lw-btn lw-btn-outline" onClick={() => { setQ(''); setFilter('all'); setType('all'); }}>Clear filters</button>} />
         ) : (
           <div className="pt-table-wrap">
             <table className="pt-table pt-table--stack">
               <thead>
                 <tr>
                   <th>Business</th>
+                  <th>Account</th>
+                  <th className="num">Team</th>
                   <th>Main trade</th>
                   <th>KYC</th>
                   <th>Subscription</th>
@@ -110,10 +127,13 @@ export default function AdminTraders() {
                           {tr.name}
                         </Link>
                         <span>
+                          {tr.accountType === 'company' && tr.company?.companyNumber ? `Co. no. ${tr.company.companyNumber}, ` : ''}
                           {tr.owner?.name}, {tr.area}
                         </span>
                       </div>
                     </td>
+                    <td data-label="Account">{ACCOUNT_TYPES[tr.accountType] || 'Sole trader'}</td>
+                    <td data-label="Team" className="num">{tr.team}</td>
                     <td data-label="Trade">{tr.category}</td>
                     <td data-label="KYC">
                       <Badge tone={KYC_TONE[tr.kyc]}>{t(`admin.kyc.${tr.kyc}`)}</Badge>

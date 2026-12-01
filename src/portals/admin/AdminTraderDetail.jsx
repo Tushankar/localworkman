@@ -1,23 +1,23 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router-dom';
-import { BriefcaseIcon, FileIcon, StoreIcon } from '../../components/Icons';
+import { BriefcaseIcon, StoreIcon } from '../../components/Icons';
 import { useMarketplace } from '../../hooks/useMarketplace';
-import { effectiveSubscription, graceDaysLeft, isTraderListed } from '../../services/marketplaceService';
+import { ACCOUNT_TYPES, effectiveSubscription, graceDaysLeft, isTraderListed } from '../../services/marketplaceService';
 import { formatGBP } from '../../utils/formatters';
 import { fmtDate } from '../../utils/time';
 import { Badge, Banner, EmptyState, Field, PageHead, Panel, SkeletonRows, StatRow, useLoad } from '../../portal/ui';
-import { ConfirmDialog, DOC_TONE, KYC_TONE, NotFound, SUB_TONE, useSubLabel } from './adminKit';
+import { ConfirmDialog, NotFound, SUB_TONE, useSubLabel } from './adminKit';
 import JobsTable from './JobsTable';
+import { BusinessPanel, kycChecklist, KycPanel, TeamPanel } from './TraderPanels';
 import UserActions from './UserActions';
 
 export default function AdminTraderDetail() {
   const { id } = useParams();
   const { t } = useTranslation();
-  const { rawState: s, setKyc, reviewDocument, setSubscription, showToast } = useMarketplace();
+  const { rawState: s, setSubscription, showToast } = useMarketplace();
   const subLabel = useSubLabel();
   const loading = useLoad(`admin-trader-${id}`);
-  const [kycDialog, setKycDialog] = useState(null);
   const [subDraft, setSubDraft] = useState('');
   const [subOpen, setSubOpen] = useState(false);
 
@@ -31,20 +31,14 @@ export default function AdminTraderDetail() {
   const grace = graceDaysLeft(tr, s.settings);
   const listed = isTraderListed(s, tr);
   const cats = s.categories.filter((c) => (tr.categoryIds || []).includes(c.id));
-  const pendingDocs = tr.documents.filter((d) => d.status === 'pending');
-
-  const doKyc = (k) => {
-    const res = setKyc(tr.id, k);
-    if (res.ok) showToast(`KYC set to ${t(`admin.kyc.${k}`).toLowerCase()} for ${tr.name}`);
-    setKycDialog(null);
-  };
+  const outstanding = kycChecklist(tr).filter((x) => x.status !== 'approved').length;
 
   return (
     <>
       <PageHead
         crumbs={[{ label: t('admin.traders'), to: '/admin/traders' }, { label: tr.name }]}
         title={tr.name}
-        description={`${tr.category}, ${tr.area}. Owner ${owner?.name || 'unknown'}, joined ${fmtDate(owner?.joined)}.`}
+        description={`${ACCOUNT_TYPES[tr.accountType] || 'Sole trader'}, ${tr.category}, ${tr.area}. Owner ${owner?.name || 'unknown'}, joined ${fmtDate(owner?.joined)}.`}
         actions={
           <>
             <Link to={`/trader-profile?id=${tr.id}`} className="lw-btn lw-btn-outline">
@@ -56,24 +50,11 @@ export default function AdminTraderDetail() {
       />
 
       {tr.kyc === 'pending' && (
-        <Banner
-          tone="warn"
-          title={`Verification waiting: ${pendingDocs.length} document${pendingDocs.length === 1 ? '' : 's'} to check`}
-          actions={
-            <>
-              <button type="button" className="lw-btn lw-btn-outline lw-btn-sm" onClick={() => setKycDialog('rejected')}>
-                {t('admin.reject')}
-              </button>
-              <button type="button" className="lw-btn lw-btn-primary lw-btn-sm" onClick={() => setKycDialog('verified')}>
-                {t('admin.verify')}
-              </button>
-            </>
-          }
-        >
-          Verifying approves every pending document and shows the Verified badge on the storefront.
+        <Banner tone="warn" title="Verification waiting">
+          {outstanding ? `${outstanding} required document${outstanding === 1 ? '' : 's'} still to approve. Review them in the verification checklist below.` : 'Every required document is approved. Verify to show the badge.'}
         </Banner>
       )}
-      {!listed && <Banner tone="danger" title="Hidden from customer search">{tr.suspended || owner?.status === 'suspended' ? 'The account is suspended.' : `Subscription is ${subLabel(sub).toLowerCase()}.`}</Banner>}
+      {!listed && <Banner tone="danger" title="Hidden from customer search">{tr.suspended || owner?.status === 'suspended' ? 'The owner account is suspended.' : `Subscription is ${subLabel(sub).toLowerCase()}.`}</Banner>}
 
       <StatRow
         items={[
@@ -86,77 +67,11 @@ export default function AdminTraderDetail() {
 
       <div className="pt-grid pt-grid--main">
         <div className="pt-stack">
-          <Panel
-            title="Documents"
-            description="Trade certifications and insurance uploaded for KYC."
-            flush
-            actions={
-              tr.kyc !== 'pending' && (
-                <button type="button" className="lw-btn lw-btn-outline lw-btn-sm" onClick={() => setKycDialog('pending')}>
-                  Set KYC to pending
-                </button>
-              )
-            }
-          >
-            {loading ? (
-              <SkeletonRows rows={2} />
-            ) : tr.documents.length === 0 ? (
-              <EmptyState icon={FileIcon} title="No documents uploaded" text="The trader has not uploaded certifications or insurance yet." />
-            ) : (
-              <div className="pt-table-wrap">
-                <table className="pt-table pt-table--stack">
-                  <thead>
-                    <tr>
-                      <th>Document</th>
-                      <th>Type</th>
-                      <th>Uploaded</th>
-                      <th>Status</th>
-                      <th>
-                        <span className="visually-hidden">Actions</span>
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {tr.documents.map((d) => (
-                      <tr key={d.id}>
-                        <td data-label="" className="pt-strong">
-                          <span className="pt-row" style={{ flexWrap: 'nowrap' }}>
-                            <FileIcon size={16} /> {d.name}
-                          </span>
-                        </td>
-                        <td data-label="Type">{d.type}</td>
-                        <td data-label="Uploaded">{fmtDate(d.uploaded)}</td>
-                        <td data-label="Status">
-                          <Badge tone={DOC_TONE[d.status]}>{d.status[0].toUpperCase() + d.status.slice(1)}</Badge>
-                        </td>
-                        <td data-label="">
-                          <div className="pt-row" style={{ justifyContent: 'flex-end' }}>
-                            {d.status !== 'approved' && (
-                              <button type="button" className="lw-btn lw-btn-outline lw-btn-sm" onClick={() => reviewDocument(tr.id, d.id, 'approved')}>
-                                {t('admin.approve')}
-                              </button>
-                            )}
-                            {d.status !== 'rejected' && (
-                              <button type="button" className="lw-btn pt-btn-danger lw-btn-sm" onClick={() => reviewDocument(tr.id, d.id, 'rejected')}>
-                                {t('admin.reject')}
-                              </button>
-                            )}
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </Panel>
+          <KycPanel trader={tr} />
+          <TeamPanel trader={tr} />
 
           <Panel title="Storefront">
             <dl className="pt-dl">
-              <dt>KYC</dt>
-              <dd>
-                <Badge tone={KYC_TONE[tr.kyc]}>{t(`admin.kyc.${tr.kyc}`)}</Badge>
-              </dd>
               <dt>Certification</dt>
               <dd>{tr.cert || 'Not given'}</dd>
               <dt>Insurance</dt>
@@ -195,11 +110,12 @@ export default function AdminTraderDetail() {
           </Panel>
 
           <Panel title="Jobs" flush>
-            {loading ? <SkeletonRows rows={3} /> : jobs.length === 0 ? <EmptyState icon={BriefcaseIcon} title="No jobs yet" text="Leads sent to this trader will appear here." /> : <JobsTable jobs={jobs} show={{ customer: true, trader: false, payout: true }} />}
+            {loading ? <SkeletonRows rows={3} /> : jobs.length === 0 ? <EmptyState icon={BriefcaseIcon} title="No jobs yet" text="Leads sent to this trader will appear here." /> : <JobsTable jobs={jobs} show={{ customer: true, trader: false, payout: true, assigned: tr.accountType === 'company' }} />}
           </Panel>
         </div>
 
         <div className="pt-stack">
+          <BusinessPanel trader={tr} />
           <Panel
             title="Subscription"
             description={`Stripe Billing, ${formatGBP(s.settings.subscriptionPrice)} a month`}
@@ -273,22 +189,6 @@ export default function AdminTraderDetail() {
           </Panel>
         </div>
       </div>
-
-      <ConfirmDialog
-        open={!!kycDialog}
-        onClose={() => setKycDialog(null)}
-        danger={kycDialog === 'rejected'}
-        title={kycDialog === 'verified' ? `Verify ${tr.name}?` : kycDialog === 'rejected' ? `Reject verification for ${tr.name}?` : 'Set KYC back to pending?'}
-        description={
-          kycDialog === 'verified'
-            ? 'All pending documents are approved and the Verified badge goes live.'
-            : kycDialog === 'rejected'
-              ? 'The trader is told to re-upload valid documents. The Verified badge is removed.'
-              : 'The Verified badge is removed until you review again.'
-        }
-        confirmLabel={kycDialog === 'verified' ? t('admin.verify') : kycDialog === 'rejected' ? t('admin.reject') : t('action.confirm')}
-        onConfirm={() => doKyc(kycDialog)}
-      />
 
       <ConfirmDialog
         open={subOpen}

@@ -8,14 +8,18 @@ import { downloadCSV, downloadTablePDF, JOB_CSV_COLUMNS } from '../../utils/expo
 import { formatGBP } from '../../utils/formatters';
 import { fmtDate, timeAgo } from '../../utils/time';
 import { EmptyState, PageHead, Panel, Segmented, Skeleton, SkeletonRows, StageBadge, useLoad, useUrlState } from '../../portal/ui';
-import { useTraderJobs } from './common';
+import { isCompany, useTeam, useTraderJobs } from './common';
 
 const value = (j) => (j.proposal ? formatGBP(j.proposal.total) : null);
 
 export default function TraderLeads() {
   const { t } = useTranslation();
-  const { myTrader } = useMarketplace();
+  const { myTrader, currentUser, canManageBusiness, assignJob } = useMarketplace();
   const jobs = useTraderJobs();
+  const team = useTeam();
+  const showAssign = canManageBusiness && isCompany(myTrader);
+  const [who, setWho] = useUrlState('who', 'all');
+  const nameOf = (id) => team.find((m) => m.id === id)?.name;
   const [view, setView] = useUrlState('view', 'board');
   const [stage, setStage] = useUrlState('stage', 'all');
   const [q, setQ] = useUrlState('q', '');
@@ -27,10 +31,12 @@ export default function TraderLeads() {
     const s = q.trim().toLowerCase();
     let list = jobs.filter((j) => !s || [j.id, j.title, j.customer, j.postcode, j.category].some((x) => String(x || '').toLowerCase().includes(s)));
     if (view === 'table' && stage !== 'all') list = list.filter((j) => j.stage === stage);
+    if (showAssign && who === 'unassigned') list = list.filter((j) => !j.assignedTo && !['PAID & CLOSED', 'CANCELLED', 'DECLINED'].includes(j.stage));
+    if (showAssign && who === 'mine') list = list.filter((j) => j.assignedTo === currentUser.id);
     if (sort === 'value') list = [...list].sort((a, b) => (b.proposal?.total || 0) - (a.proposal?.total || 0));
     if (sort === 'created') list = [...list].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
     return list;
-  }, [jobs, q, stage, sort, view]);
+  }, [jobs, q, stage, sort, view, who, showAssign, currentUser.id]);
 
   const countBy = (s) => jobs.filter((j) => j.stage === s).length;
   const exportName = `${myTrader.name.replace(/\W+/g, '-').toLowerCase()}-jobs`;
@@ -38,8 +44,8 @@ export default function TraderLeads() {
   return (
     <>
       <PageHead
-        title={t('nav.leads')}
-        description="Every enquiry from first message to payment. Stages move as you quote, the customer locks, you invoice and Klarna pays."
+        title={canManageBusiness ? t('nav.leads') : t('nav.myJobs')}
+        description={canManageBusiness ? 'Every enquiry from first message to payment. Stages move as you quote, the customer locks, you invoice and Klarna pays.' : 'Jobs assigned to you. Chat with the customer, send quotes and mark work complete.'}
         actions={
           <>
             <button type="button" className="lw-btn lw-btn-outline" onClick={() => downloadCSV(filtered, JOB_CSV_COLUMNS, `${exportName}.csv`)}>
@@ -80,6 +86,18 @@ export default function TraderLeads() {
           </label>
           <input id="lead-q" className="lw-input" type="search" placeholder="Customer, postcode or job" value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
+        {showAssign && (
+          <Segmented
+            label="Filter by assignee"
+            value={who}
+            onChange={setWho}
+            options={[
+              { value: 'all', label: 'Everyone' },
+              { value: 'unassigned', label: 'Unassigned', count: jobs.filter((j) => !j.assignedTo && !['PAID & CLOSED', 'CANCELLED', 'DECLINED'].includes(j.stage)).length },
+              { value: 'mine', label: 'Mine' },
+            ]}
+          />
+        )}
         <span className="pt-muted pt-small tr-hint">Open a job to quote, lock, invoice or decline. The stage follows.</span>
       </div>
 
@@ -114,6 +132,7 @@ export default function TraderLeads() {
                         <b>{value(j) || 'No quote yet'}</b>
                         <span>{timeAgo(j.updatedAt)}</span>
                       </span>
+                      {showAssign && <span className="pt-small tr-assignee">{j.assignedTo ? `Assigned to ${nameOf(j.assignedTo) || 'former member'}` : 'Unassigned'}</span>}
                       {j.proposal?.status === 'COUNTERED' && <span className="pt-badge pt-badge--warn">Counter-offer to answer</span>}
                       {j.dispute?.status === 'open' && <span className="pt-badge pt-badge--danger">Dispute open</span>}
                     </Link>
@@ -153,7 +172,7 @@ export default function TraderLeads() {
             <EmptyState
               icon={InboxIcon}
               title={jobs.length ? 'No jobs match these filters' : 'No leads yet'}
-              text={jobs.length ? 'Clear the search or choose another stage.' : 'Customers who request a quote from your storefront appear here.'}
+              text={jobs.length ? 'Clear the search or choose another stage.' : canManageBusiness ? 'Customers who request a quote from your storefront appear here.' : 'Jobs your manager assigns to you appear here, with a notification.'}
               action={
                 jobs.length ? (
                   <button
@@ -162,11 +181,12 @@ export default function TraderLeads() {
                     onClick={() => {
                       setQ('');
                       setStage('all');
+                      setWho('all');
                     }}
                   >
                     Clear filters
                   </button>
-                ) : (
+                ) : canManageBusiness && (
                   <Link className="lw-btn lw-btn-outline" to="/trader/storefront">
                     Improve your storefront
                   </Link>
@@ -182,13 +202,14 @@ export default function TraderLeads() {
                     <th scope="col">Customer</th>
                     <th scope="col">Stage</th>
                     <th scope="col" className="num">Value</th>
+                    {showAssign && <th scope="col">Assigned to</th>}
                     <th scope="col">Invoice</th>
                     <th scope="col" className="num">Last activity</th>
                   </tr>
                 </thead>
                 <tbody>
                   {filtered.map((j) => (
-                    <tr key={j.id} className="is-clickable" onClick={(e) => e.target.tagName !== 'A' && navigate(`/trader/jobs/${j.id}`)}>
+                    <tr key={j.id} className="is-clickable" onClick={(e) => !['A', 'SELECT', 'OPTION'].includes(e.target.tagName) && navigate(`/trader/jobs/${j.id}`)}>
                       <td data-label="">
                         <div className="pt-cell-title">
                           <Link to={`/trader/jobs/${j.id}`}>{j.title}</Link>
@@ -207,6 +228,19 @@ export default function TraderLeads() {
                       <td data-label="Value" className="num">
                         {value(j) || <span className="pt-muted">None</span>}
                       </td>
+                      {showAssign && (
+                        <td data-label="Assigned to" onClick={(e) => e.stopPropagation()}>
+                          <label htmlFor={`as-${j.id}`} className="visually-hidden">Assign {j.id}</label>
+                          <select id={`as-${j.id}`} className="lw-select tr-assign" value={j.assignedTo || ''} onChange={(e) => assignJob(j.id, e.target.value || null)}>
+                            <option value="">Unassigned</option>
+                            {team.map((m) => (
+                              <option key={m.id} value={m.id}>
+                                {m.name}
+                              </option>
+                            ))}
+                          </select>
+                        </td>
+                      )}
                       <td data-label="Invoice">{j.invoice ? `${j.invoice.number}, ${j.invoice.status.toLowerCase()}` : <span className="pt-muted">None</span>}</td>
                       <td data-label="Last activity" className="num">
                         {timeAgo(j.updatedAt)}

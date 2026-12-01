@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { isCompany, useTeam } from './common';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router-dom';
 import { AlertIcon, DownloadIcon, ReceiptIcon } from '../../components/Icons';
@@ -37,8 +38,8 @@ const composeArrival = (date, time) => {
 export default function TraderJobRoom() {
   const { id } = useParams();
   const { t } = useTranslation();
-  const { rawState, myTrader, respondToCounter } = useMarketplace();
-  const job = rawState.jobs.find((j) => j.id === id && j.traderId === myTrader?.id);
+  const { myJobs, canManageBusiness, respondToCounter } = useMarketplace();
+  const job = myJobs.find((j) => j.id === id);
   const loading = useLoad(`job-${id}`);
 
   if (loading) {
@@ -56,10 +57,10 @@ export default function TraderJobRoom() {
   if (!job) {
     return (
       <Panel>
-        <ErrorState title="We could not find that job." text="It may belong to another trader, or the link is out of date." />
+        <ErrorState title="We could not find that job." text={canManageBusiness ? 'It may belong to another trader, or the link is out of date.' : 'It may have been reassigned to someone else on your team.'} />
         <div style={{ textAlign: 'center' }}>
           <Link to="/trader/leads" className="lw-btn lw-btn-outline">
-            {t('nav.leads')}
+            {canManageBusiness ? t('nav.leads') : t('nav.myJobs')}
           </Link>
         </div>
       </Panel>
@@ -81,7 +82,7 @@ export default function TraderJobRoom() {
   return (
     <>
       <PageHead
-        crumbs={[{ label: t('nav.leads'), to: '/trader/leads' }, { label: job.id }]}
+        crumbs={[{ label: canManageBusiness ? t('nav.leads') : t('nav.myJobs'), to: '/trader/leads' }, { label: job.id }]}
         title={job.title}
         description={`${job.customer}, ${job.postcode}. Requested ${fmtDateTime(job.createdAt)}.`}
         actions={
@@ -115,6 +116,7 @@ export default function TraderJobRoom() {
         </section>
         <div className="pt-stack">
           <ActionPanel job={job} />
+          <AssignPanel job={job} />
           <Panel title="Job details">
             <dl className="pt-dl">
               <dt>Customer</dt>
@@ -500,5 +502,34 @@ function DisputeButton({ job }) {
         </Field>
       </Dialog>
     </>
+  );
+}
+
+function AssignPanel({ job }) {
+  const { myTrader, canManageBusiness, currentUser, assignJob } = useMarketplace();
+  const team = useTeam();
+  if (!isCompany(myTrader)) return null;
+  const assignee = team.find((m) => m.id === job.assignedTo);
+  if (!canManageBusiness) {
+    return (
+      <Panel title="Assigned to">
+        <p style={{ margin: 0 }}>{job.assignedTo === currentUser.id ? 'You' : assignee?.name || 'Unassigned'}</p>
+      </Panel>
+    );
+  }
+  const closed = CLOSED_STAGES.includes(job.stage);
+  return (
+    <Panel title="Assigned to" description={closed ? undefined : 'The engineer sees this job, its chat and its quotes, and gets its notifications.'}>
+      <label htmlFor={`assign-${job.id}`} className="visually-hidden">Assign this job</label>
+      <select id={`assign-${job.id}`} className="lw-select" value={job.assignedTo || ''} disabled={closed} onChange={(e) => assignJob(job.id, e.target.value || null)}>
+        <option value="">Unassigned</option>
+        {team.map((m) => (
+          <option key={m.id} value={m.id}>
+            {m.name}
+            {m.id === currentUser.id ? ' (you)' : ''}
+          </option>
+        ))}
+      </select>
+    </Panel>
   );
 }

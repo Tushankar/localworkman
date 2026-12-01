@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FileIcon } from '../../components/Icons';
 import { useMarketplace } from '../../hooks/useMarketplace';
-import { effectiveSubscription } from '../../services/marketplaceService';
+import { ACCOUNT_TYPES, effectiveSubscription } from '../../services/marketplaceService';
 import { downloadCSV, downloadTablePDF } from '../../utils/exporters';
 import { formatGBP, KLARNA_LABELS } from '../../utils/formatters';
 import { fmtDate, fmtDateTime } from '../../utils/time';
@@ -88,6 +88,8 @@ export default function AdminReports() {
     id: k,
     status: k,
     count: s.traders.filter((tr) => effectiveSubscription(tr, s.settings) === k).length,
+    sole: s.traders.filter((tr) => effectiveSubscription(tr, s.settings) === k && (tr.accountType || 'sole_trader') === 'sole_trader').length,
+    company: s.traders.filter((tr) => effectiveSubscription(tr, s.settings) === k && tr.accountType === 'company').length,
   }));
 
   const ledgerCols = [
@@ -207,7 +209,9 @@ export default function AdminReports() {
           <StatRow
             items={[
               { label: 'Customer accounts', value: s.users.filter((u) => u.role === 'customer').length },
-              { label: 'Trader accounts', value: s.users.filter((u) => u.role === 'trader').length },
+              { label: ACCOUNT_TYPES.sole_trader, value: s.traders.filter((tr) => (tr.accountType || 'sole_trader') === 'sole_trader').length },
+              { label: ACCOUNT_TYPES.company, value: s.traders.filter((tr) => tr.accountType === 'company').length },
+              { label: 'Trader team seats', value: s.users.filter((u) => u.role === 'trader' && u.status !== 'removed').length },
               { label: 'Suspended', value: s.users.filter((u) => u.status === 'suspended').length },
               { label: 'Warned at least once', value: s.users.filter((u) => u.warnings > 0).length },
             ]}
@@ -220,7 +224,9 @@ export default function AdminReports() {
               <Table
                 columns={[
                   { label: 'Status', render: (r) => <Badge tone={SUB_TONE[r.status]}>{subLabel(r.status)}</Badge> },
-                  { key: 'count', label: 'Traders', num: true },
+                  { key: 'sole', label: 'Sole traders', num: true },
+                  { key: 'company', label: 'Companies', num: true },
+                  { key: 'count', label: 'Total', num: true },
                 ]}
                 rows={traderStatus}
                 empty="No traders"

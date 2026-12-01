@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import { AlertIcon, ChevronRightIcon, FlagIcon, ScaleIcon, StoreIcon } from '../../components/Icons';
 import { JOB_STAGES } from '../../constants/defaultState';
 import { useMarketplace } from '../../hooks/useMarketplace';
-import { effectiveSubscription, isTraderListed } from '../../services/marketplaceService';
+import { ACCOUNT_TYPES, effectiveSubscription, isTraderListed } from '../../services/marketplaceService';
 import { formatGBP, formatNumberGB } from '../../utils/formatters';
 import { daysBetween } from '../../utils/time';
 import { Badge, EmptyState, PageHead, Panel, SkeletonRows, StatRow, useLoad } from '../../portal/ui';
@@ -64,7 +64,10 @@ export default function AdminDashboard() {
       ...subs.filter((x) => x.sub === 'past_due' || x.sub === 'paused').map((x) => ({ icon: AlertIcon, text: `${x.tr.name} subscription is ${subLabel(x.sub).toLowerCase()}`, to: `/admin/traders/${x.tr.id}`, tone: 'warn', tag: 'Billing' })),
     ];
 
-    return { subscribed, inGrace: subs.filter((x) => x.sub === 'past_due').length, customers, gmv, openFlags, openDisputes, counts, regional, health, attention };
+    const byType = Object.keys(ACCOUNT_TYPES).map((k) => ({ k, n: s.traders.filter((tr) => (tr.accountType || 'sole_trader') === k).length }));
+    const seats = s.users.filter((u) => u.role === 'trader' && u.status !== 'removed').length;
+
+    return { byType, seats, subscribed, inGrace: subs.filter((x) => x.sub === 'past_due').length, customers, gmv, openFlags, openDisputes, counts, regional, health, attention };
   }, [s, subLabel]);
 
   const maxArea = Math.max(1, ...m.regional.map((r) => r.jobs));
@@ -187,6 +190,19 @@ export default function AdminDashboard() {
                 ))}
               </dl>
             )}
+          </Panel>
+
+          <Panel title="Trader accounts" description="Business type, and every login across trader teams.">
+            <dl className="pt-dl">
+              {m.byType.map((x) => (
+                <div key={x.k} style={{ display: 'contents' }}>
+                  <dt>{ACCOUNT_TYPES[x.k]}</dt>
+                  <dd className="pt-num">{x.n}</dd>
+                </div>
+              ))}
+              <dt>Team seats</dt>
+              <dd className="pt-num">{m.seats}</dd>
+            </dl>
           </Panel>
         </div>
       </div>

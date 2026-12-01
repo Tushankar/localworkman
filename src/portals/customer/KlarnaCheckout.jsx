@@ -122,7 +122,7 @@ export default function KlarnaCheckout({ job, open, onClose }) {
             </p>
           )}
           <p className="pt-muted pt-small" style={{ margin: 0 }}>
-            Paying through Local Workman confirms the work is complete and unlocks your verified review. Klarna may run a soft credit check for Pay in 30 days and Pay in 3.
+            Paying through Local Workman confirms the work is complete and lets you leave a verified review. Klarna may run a soft credit check for Pay in 30 days and Pay in 3.
           </p>
         </div>
       )}

@@ -6,9 +6,10 @@ import OpenStreetMapView from '../../components/OpenStreetMapView';
 import { useMarketplace } from '../../hooks/useMarketplace';
 import { fmtDate } from '../../utils/time';
 import { Badge, Banner, EmptyState, Field, MoneyInput, PageHead, Panel, SkeletonRows, Tabs, useLoad, useUrlState } from '../../portal/ui';
-import { CategoryChecklist, DOC_TONE, downscaleImage, KYC_TONE, PostcodeChips } from './common';
+import { CategoryChecklist, CompanyFields, DOC_TONE, downscaleImage, emptyCompany, isCompany, KYC_TONE, normaliseCompany, PostcodeChips, RequiredDocsChecklist, useRequiredDocs, validateCompany } from './common';
+import { ACCOUNT_TYPES, REQUIRED_DOCS } from '../../services/marketplaceService';
 
-const TABS = ['profile', 'services', 'trades', 'area', 'portfolio', 'credentials'];
+const TABS = ['profile', 'business', 'services', 'trades', 'area', 'portfolio', 'credentials'];
 const MAX_PHOTOS = 8;
 
 /** Local editable copy of the trader record; save sends only the tab's fields */
@@ -86,6 +87,7 @@ export default function TraderStorefront() {
               }
             />
           )}
+          {current === 'business' && <BusinessTab trader={myTrader} onSave={(fields) => save(fields, 'Business details')} />}
           {current === 'services' && (
             <ServicesTab
               draft={draft}
@@ -333,92 +335,114 @@ function PortfolioTab({ draft, set, onSave }) {
   );
 }
 
-const DOC_TYPES = ['Trade certification', 'Insurance', 'Photo ID'];
-
-function CredentialsTab({ trader }) {
+function BusinessTab({ trader, onSave }) {
   const { t } = useTranslation();
-  const { uploadDocument, updateStorefront, showToast } = useMarketplace();
-  const [docType, setDocType] = useState(DOC_TYPES[0]);
-  const [cert, setCert] = useState(trader.cert || '');
-  const [insurance, setInsurance] = useState(trader.insurance || '');
+  const company = isCompany(trader);
+  const [co, setCo] = useState({ ...emptyCompany(), ...(trader.company || {}) });
+  const [errors, setErrors] = useState({});
+  const submit = () => {
+    const e = validateCompany(co);
+    setErrors(e);
+    const first = Object.keys(e)[0];
+    if (first) {
+      document.getElementById(`bd-${first}`)?.focus();
+      return;
+    }
+    onSave({ company: normaliseCompany(co) });
+  };
   return (
     <Panel
-      flush
-      title={t('trader.tab.credentials')}
-      description="Checked by our verification team. Approved documents earn the Verified badge."
-      actions={<Badge tone={KYC_TONE[trader.kyc] || 'neutral'}>{t(`trader.kyc.${trader.kyc}`, trader.kyc)}</Badge>}
-      footer={
-        <>
-          <label htmlFor="cr-type" className="visually-hidden">Document type</label>
-          <select id="cr-type" className="lw-select" style={{ width: 'auto' }} value={docType} onChange={(e) => setDocType(e.target.value)}>
-            {DOC_TYPES.map((d) => (
-              <option key={d}>{d}</option>
-            ))}
-          </select>
-          <label className="lw-btn lw-btn-outline tr-file">
-            <UploadIcon size={16} /> {t('trader.upload')}
-            <input
-              type="file"
-              accept=".pdf,image/*"
-              className="visually-hidden"
-              onChange={(e) => {
-                const f = e.target.files?.[0];
-                e.target.value = '';
-                if (f) uploadDocument({ name: f.name, type: docType });
-              }}
-            />
-          </label>
-          <button
-            type="button"
-            className="lw-btn lw-btn-primary"
-            onClick={() => {
-              const res = updateStorefront({ cert: cert.trim(), insurance: insurance.trim() });
-              if (res.ok) showToast('Credentials saved');
-            }}
-          >
-            {t('action.save')}
-          </button>
-        </>
-      }
+      title="Business details"
+      description="Legal details printed on your VAT invoices. Customers see your trading name."
+      actions={<Badge tone="info">{ACCOUNT_TYPES[trader.accountType] || ACCOUNT_TYPES.sole_trader}</Badge>}
+      footer={company && <button type="button" className="lw-btn lw-btn-primary" onClick={submit}>{t('action.save')}</button>}
     >
-      <div className="pt-panel-body pt-form-row">
-        <Field label={t('trader.cert')} htmlFor="cr-cert">
-          {(a) => <input {...a} className="lw-input" value={cert} onChange={(e) => setCert(e.target.value)} />}
-        </Field>
-        <Field label={t('trader.insurance')} htmlFor="cr-ins">
-          {(a) => <input {...a} className="lw-input" value={insurance} onChange={(e) => setInsurance(e.target.value)} />}
-        </Field>
-      </div>
-      {trader.documents.length === 0 ? (
-        <EmptyState icon={FileIcon} title="No documents uploaded" text="Upload your trade certificate and insurance schedule to get verified." />
+      {company ? (
+        <div className="pt-form">
+          <CompanyFields value={co} onChange={setCo} errors={errors} prefix="bd" />
+        </div>
       ) : (
-        <table className="pt-table pt-table--stack">
-          <thead>
-            <tr>
-              <th scope="col">Document</th>
-              <th scope="col">Type</th>
-              <th scope="col">Uploaded</th>
-              <th scope="col">Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            {trader.documents.map((d) => (
-              <tr key={d.id}>
-                <td data-label="">
-                  <span className="pt-row" style={{ flexWrap: 'nowrap' }}>
-                    <FileIcon size={16} /> <span className="pt-strong">{d.name}</span>
-                  </span>
-                </td>
-                <td data-label="Type">{d.type}</td>
-                <td data-label="Uploaded">{fmtDate(d.uploaded)}</td>
-                <td data-label="Status">
-                  <Badge tone={DOC_TONE[d.status]}>{t(`trader.doc.${d.status}`, d.status)}</Badge>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <>
+          <dl className="pt-dl">
+            <dt>Account type</dt>
+            <dd>{ACCOUNT_TYPES.sole_trader}</dd>
+            <dt>Trading name</dt>
+            <dd>{trader.name}</dd>
+          </dl>
+          <p className="pt-muted" style={{ margin: 'var(--space-md) 0 0', maxWidth: '64ch' }}>
+            Sole traders invoice in their own name, so there is nothing more to add here. If you incorporate as a limited company, contact support to switch account type and add admins and engineers to your team.
+          </p>
+        </>
       )}
     </Panel>
   );
 }
+
+function CredentialsTab({ trader }) {
+  const { t } = useTranslation();
+  const { uploadDocument, updateStorefront, showToast } = useMarketplace();
+  const { missing } = useRequiredDocs(trader);
+  const [cert, setCert] = useState(trader.cert || '');
+  const [insurance, setInsurance] = useState(trader.insurance || '');
+  const extra = trader.documents.filter((d) => !requiredTypes(trader).includes(d.type));
+  return (
+    <Panel
+      title={t('trader.tab.credentials')}
+      description="Checked by our verification team. Approved documents earn the Verified badge."
+      actions={<Badge tone={KYC_TONE[trader.kyc] || 'neutral'}>{t(`trader.kyc.${trader.kyc}`, trader.kyc)}</Badge>}
+      footer={
+        <button
+          type="button"
+          className="lw-btn lw-btn-primary"
+          onClick={() => {
+            const res = updateStorefront({ cert: cert.trim(), insurance: insurance.trim() });
+            if (res.ok) showToast('Credentials saved');
+          }}
+        >
+          {t('action.save')}
+        </button>
+      }
+    >
+      <div className="pt-form">
+        <div className="pt-form-row">
+          <Field label={t('trader.cert')} htmlFor="cr-cert">
+            {(a) => <input {...a} className="lw-input" value={cert} onChange={(e) => setCert(e.target.value)} />}
+          </Field>
+          <Field label={t('trader.insurance')} htmlFor="cr-ins">
+            {(a) => <input {...a} className="lw-input" value={insurance} onChange={(e) => setInsurance(e.target.value)} />}
+          </Field>
+        </div>
+        <div className="pt-field">
+          <span className="pt-label">Required for a {isCompany(trader) ? 'limited company' : 'sole trader'}</span>
+          {missing.length > 0 && (
+            <p className="pt-help is-error" style={{ margin: 0 }}>
+              Still needed: {missing.join(', ')}.
+            </p>
+          )}
+          <RequiredDocsChecklist trader={trader} onUpload={(doc) => uploadDocument(doc)} />
+        </div>
+        {extra.length > 0 && (
+          <div className="pt-field">
+            <span className="pt-label">Other documents</span>
+            <ul className="tr-doclist">
+              {extra.map((d) => (
+                <li key={d.id}>
+                  <FileIcon size={16} />
+                  <span className="pt-cell-title">
+                    <strong>{d.name}</strong>
+                    <span>
+                      {d.type}, uploaded {fmtDate(d.uploaded)}
+                    </span>
+                  </span>
+                  <Badge tone={DOC_TONE[d.status]}>{t(`trader.doc.${d.status}`, d.status)}</Badge>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
+    </Panel>
+  );
+}
+
+const requiredTypes = (trader) => REQUIRED_DOCS[trader.accountType] || REQUIRED_DOCS.sole_trader;

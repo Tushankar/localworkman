@@ -1,19 +1,21 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import { CalendarIcon, CardIcon, InboxIcon } from '../../components/Icons';
+import { CalendarIcon, CardIcon, InboxIcon, UsersIcon } from '../../components/Icons';
 import { useMarketplace } from '../../hooks/useMarketplace';
 import { formatGBP } from '../../utils/formatters';
 import { fmtDate, timeAgo } from '../../utils/time';
 import { Badge, EmptyState, PageHead, Panel, SkeletonRows, StageBadge, StatRow, useLoad } from '../../portal/ui';
-import { parseArrival, TraderStatusBanners, useTraderJobs } from './common';
+import { isCompany, parseArrival, TraderStatusBanners, useTeam, useTraderJobs } from './common';
 
 const PAYOUT_TONE = { processing: 'warn', paid_out: 'ok', reversed: 'danger' };
 
 export default function TraderDashboard() {
   const { t } = useTranslation();
-  const { myTrader, currentUser } = useMarketplace();
+  const { myTrader, currentUser, canManageBusiness } = useMarketplace();
   const jobs = useTraderJobs();
+  const team = useTeam();
+  const company = isCompany(myTrader);
   const loading = useLoad('trader-dashboard');
 
   const data = useMemo(() => {
@@ -42,6 +44,8 @@ export default function TraderDashboard() {
       upcoming,
       payouts,
       awaitingPay: by('WORK COMPLETED'),
+      unassigned: jobs.filter((j) => !j.assignedTo && ['NEW INQUIRY', 'IN NEGOTIATION', 'SCHEDULED'].includes(j.stage)).length,
+      openCount: jobs.filter((j) => ['NEW INQUIRY', 'IN NEGOTIATION', 'SCHEDULED', 'WORK COMPLETED'].includes(j.stage)).length,
     };
   }, [jobs]);
 
@@ -50,31 +54,41 @@ export default function TraderDashboard() {
   return (
     <>
       <PageHead
-        title={myTrader.name}
-        description={`Signed in as ${first}. Leads, bookings and payouts for your business.`}
+        title={canManageBusiness ? myTrader.name : `Hello, ${first}`}
+        description={canManageBusiness ? `Signed in as ${first}. Leads, bookings and payouts for your business.` : `Jobs assigned to you at ${myTrader.name}.`}
         actions={
           <>
-            <Link to={`/trader-profile?id=${myTrader.id}`} className="lw-btn lw-btn-outline">
-              {t('trader.viewPublic')}
-            </Link>
+            {canManageBusiness && (
+              <Link to={`/trader-profile?id=${myTrader.id}`} className="lw-btn lw-btn-outline">
+                {t('trader.viewPublic')}
+              </Link>
+            )}
             <Link to="/trader/leads" className="lw-btn lw-btn-primary">
-              {t('trader.openPipeline')}
+              {canManageBusiness ? t('trader.openPipeline') : t('nav.myJobs')}
             </Link>
           </>
         }
       />
       <TraderStatusBanners />
       <StatRow
-        items={[
-          { label: t('trader.newLeads'), value: data.newCount },
-          { label: t('trader.inNegotiation'), value: data.negCount },
-          { label: t('trader.scheduled'), value: data.schCount },
-          { label: t('trader.earnedMonth'), value: formatGBP(data.earned) },
-          { label: t('trader.rating'), value: myTrader.reviews ? Number(myTrader.rating).toFixed(2) : 'None yet', sub: myTrader.reviews ? `${myTrader.reviews} reviews` : '' },
-        ]}
+        items={
+          canManageBusiness
+            ? [
+                { label: t('trader.newLeads'), value: data.newCount },
+                { label: t('trader.inNegotiation'), value: data.negCount },
+                { label: t('trader.scheduled'), value: data.schCount },
+                { label: t('trader.earnedMonth'), value: formatGBP(data.earned) },
+                { label: t('trader.rating'), value: myTrader.reviews ? Number(myTrader.rating).toFixed(2) : 'None yet', sub: myTrader.reviews ? `${myTrader.reviews} reviews` : '' },
+              ]
+            : [
+                { label: 'Open jobs assigned to you', value: data.openCount },
+                { label: t('trader.inNegotiation'), value: data.negCount },
+                { label: t('trader.scheduled'), value: data.schCount },
+              ]
+        }
       />
 
-      <div className="pt-grid pt-grid--main">
+      <div className={`pt-grid ${canManageBusiness ? 'pt-grid--main' : ''}`}>
         <div className="pt-stack">
           <Panel
             flush
@@ -157,7 +171,28 @@ export default function TraderDashboard() {
           </Panel>
         </div>
 
+        {canManageBusiness && (
         <div className="pt-stack">
+          {company && (
+            <Panel
+              title={t('nav.team')}
+              actions={<Link to="/trader/team" className="pt-link">{t('trader.manageTeam')}</Link>}
+            >
+              <dl className="pt-dl">
+                <dt>Members</dt>
+                <dd className="pt-num">{team.length}</dd>
+                <dt>Engineers</dt>
+                <dd className="pt-num">{team.filter((m) => m.teamRole === 'engineer').length}</dd>
+                <dt>Unassigned open jobs</dt>
+                <dd className="pt-num">{data.unassigned}</dd>
+              </dl>
+              {data.unassigned > 0 && (
+                <Link to="/trader/leads?view=table&who=unassigned" className="lw-btn lw-btn-outline lw-btn-sm" style={{ marginTop: 'var(--space-md)' }}>
+                  <UsersIcon size={14} /> Assign jobs
+                </Link>
+              )}
+            </Panel>
+          )}
           <Panel flush title={t('trader.recentPayouts')} description="Klarna settles invoices, then pays out to your bank.">
             {loading ? (
               <SkeletonRows rows={3} />
@@ -200,6 +235,7 @@ export default function TraderDashboard() {
             </Panel>
           )}
         </div>
+        )}
       </div>
     </>
   );

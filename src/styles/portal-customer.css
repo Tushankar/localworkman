@@ -1,3 +1,6 @@
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: brand (design.md, locked) · scope: app · signature: the job room, a negotiation thread whose proposal card locks into a booking · v2.0.0 */
+/* Hallmark · pre-emit critique: P5 H4 E5 S4 R5 V4 · weakest: H, customer heads stay at the fixed 25px scale so figures and the proposal card carry each screen */
+/* Hallmark · waive 26b: :active and :disabled states for every control live in portal.css and global.css, which load first */
 /* customer portal screens. Loaded after portal.css; tokens only, no literal colours or fonts. */
 
 /* Overview: jobs that need the customer */
@@ -32,6 +35,7 @@
   font-size: var(--text-xl);
   line-height: 1.2;
   letter-spacing: var(--tracking-tight);
+  text-wrap: balance;
 }
 .cu-progress {
   padding: var(--space-md) var(--space-lg);
@@ -58,6 +62,9 @@
   border-radius: var(--radius-sm);
   background: var(--color-paper-2);
 }
+
+/* Fieldset legends sit flush with the labels around them */
+.pt-app fieldset > legend { padding: 0; }
 
 /* Settings: notification preferences */
 .cu-pref-list { list-style: none; margin: 0; padding: 0; }
@@ -91,7 +98,7 @@
 
 @media (max-width: 60rem) {
   .cu-needs li { grid-template-columns: minmax(0, 1fr); gap: var(--space-xs); padding: var(--space-sm) var(--space-md); }
-  .cu-needs li .lw-btn { justify-self: start; }
+  .cu-needs li .lw-btn, .cu-needs li .pt-badge { justify-self: start; }
   .cu-traders { padding: var(--space-sm); }
   .cu-progress { padding: var(--space-sm) var(--space-md); overflow-x: auto; }
   .cu-progress .pt-progress { min-width: 520px; }

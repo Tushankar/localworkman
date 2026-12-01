@@ -10,7 +10,7 @@ import { formatGBP, KLARNA_LABELS } from '../../utils/formatters';
 import { fmtDateTime } from '../../utils/time';
 import { Badge, Banner, Field, PageHead, Panel, StageProgress, Timeline } from '../../portal/ui';
 import { ConfirmDialog, NotFound } from './adminKit';
-import { KlarnaBadge, PayoutBadge } from './JobsTable';
+import { assigneeName, KlarnaBadge, PayoutBadge } from './JobsTable';
 
 const ALL_STAGES = [...JOB_STAGES, ...CLOSED_STAGES.filter((x) => !JOB_STAGES.includes(x))];
 
@@ -95,6 +95,8 @@ export default function AdminJobDetail() {
                   {job.traderName}
                 </Link>
               </dd>
+              <dt>Assigned to</dt>
+              <dd>{assigneeName(s.users, job) ? <Link className="pt-link" to={`/admin/traders/${job.traderId}`}>{assigneeName(s.users, job)}</Link> : 'Not assigned'}</dd>
               <dt>Address</dt>
               <dd>
                 {job.address}, {job.postcode}
