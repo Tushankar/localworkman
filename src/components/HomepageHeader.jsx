@@ -3,7 +3,18 @@ import { HERO_HEADLINES, SEARCH_PLACEHOLDERS } from '../constants/homepageData';
 import { useClickOutside } from '../hooks/useClickOutside';
 import { useMarketplace } from '../hooks/useMarketplace';
 import { detectNearestUKHub } from '../utils/geolocation';
+import CustomSelect from './CustomSelect';
+import { LocateFixedIcon } from './Icons';
 import PublicTopbar from './PublicTopbar';
+
+const RADIUS_OPTIONS = [
+  { value: 1, label: 'Within 1 mile', tag: 'Immediate' },
+  { value: 3, label: 'Within 3 miles', tag: 'Local' },
+  { value: 5, label: 'Within 5 miles', tag: 'Town' },
+  { value: 10, label: 'Within 10 miles', tag: 'Standard' },
+  { value: 25, label: 'Within 25 miles', tag: 'County' },
+  { value: 50, label: 'Within 50 miles', tag: 'Regional' },
+];
 
 export default function HomepageHeader({
   isScrolled,
@@ -191,37 +202,19 @@ export default function HomepageHeader({
               </div>
 
               <div className="lw-radius-wrap">
-                <svg
-                  width="15"
-                  height="15"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="#0F3C78"
-                  strokeWidth="2"
-                  aria-hidden="true"
-                >
-                  <circle cx="12" cy="12" r="9" />
-                  <circle cx="12" cy="12" r="4" />
-                </svg>
-                <select
+                <CustomSelect
                   id="radius-filter"
                   name="radius"
-                  className="lw-radius-select"
-                  aria-label="Search Distance Radius"
+                  ariaLabel="Search Distance Radius"
+                  leadingIcon={<LocateFixedIcon size={17} />}
                   value={state.radius}
-                  onChange={(e) => {
-                    const r = Number(e.target.value) || 10;
+                  onChange={(val) => {
+                    const r = Number(val) || 10;
                     setRadius(r);
                     showToast(`Geospatial search radius set to ${r} miles`);
                   }}
-                >
-                  <option value={1}>Within 1 mile</option>
-                  <option value={3}>Within 3 miles</option>
-                  <option value={5}>Within 5 miles</option>
-                  <option value={10}>Within 10 miles</option>
-                  <option value={25}>Within 25 miles</option>
-                  <option value={50}>Within 50 miles</option>
-                </select>
+                  options={RADIUS_OPTIONS}
+                />
               </div>
 
               <div className="lw-query-wrap lw-dropdown-host" ref={queryRef}>

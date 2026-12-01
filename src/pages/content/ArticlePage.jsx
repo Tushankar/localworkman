@@ -16,9 +16,9 @@ function Sidebar({ a }) {
     return (
       <aside className="ct-aside" aria-label="Find a trader">
         <h2>Need a hand with this?</h2>
-        <p>Compare verified {a.trade.toLowerCase()} near {city}, chat in the platform and get a fixed written price.</p>
+        <p>Compare verified {a.trade} near {city}, chat in the platform and get a fixed written price.</p>
         <Link to={`${ROUTES.SEARCH}?${q}`} className="lw-btn lw-btn-primary">
-          Find {a.trade.toLowerCase()}
+          Find {a.trade}
         </Link>
         <Link to={ROUTES.REQUEST_QUOTE} className="lw-btn lw-btn-outline">
           Request a quote
@@ -125,7 +125,7 @@ export default function ArticlePage() {
         {related.length > 0 && (
           <section className="lw-container ct-related" aria-labelledby="related-h">
             <div className="ct-related-head">
-              <h2 id="related-h">More {CONTENT_KINDS[a.kind].label.toLowerCase()}</h2>
+              <h2 id="related-h">More in {CONTENT_KINDS[a.kind].label}</h2>
               <Link to={`/guides?tab=${a.kind}`} className="pt-link">
                 View all
               </Link>

@@ -180,27 +180,45 @@
 }
 .lw-radius-wrap {
   position: relative;
-  width: 158px;
+  width: 176px;
   height: 48px;
+  flex-shrink: 0;
+}
+.lw-radius-wrap .lw-cselect-trigger {
+  height: 48px;
+  padding: 0 12px;
+  gap: 8px;
   border: 1px solid #94a3b8;
   border-radius: 7px;
   background: #ffffff;
   box-shadow: 0 2px 6px rgba(15, 60, 120, 0.06);
-  display: flex;
-  align-items: center;
-  padding: 0 10px;
-  gap: 6px;
-}
-.lw-radius-select {
-  width: 100%;
-  height: 100%;
-  border: 0;
-  outline: none;
-  background: transparent;
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 600;
   color: var(--lw-navy);
-  cursor: pointer;
+}
+.lw-radius-wrap .lw-cselect-trigger:hover {
+  border-color: #64748b;
+  background: #f8fafc;
+}
+.lw-radius-wrap .lw-cselect-trigger.is-open,
+.lw-radius-wrap .lw-cselect-trigger:focus-visible {
+  outline: none;
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px var(--color-accent-tint);
+  background: #ffffff;
+}
+.lw-radius-wrap .lw-cselect-leading {
+  color: var(--lw-navy);
+}
+.lw-radius-wrap .lw-cselect-chevron {
+  color: #475569;
+}
+.lw-radius-wrap .lw-cselect-menu {
+  min-width: 224px;
+  padding: 6px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
 }
 .lw-query-wrap {
   position: relative;
@@ -306,6 +324,7 @@ button.lw-download-cta { font-family: inherit; cursor: pointer; }
 .lw-header.is-scrolled .lw-loc-wrap,
 .lw-header.is-scrolled .lw-query-wrap,
 .lw-header.is-scrolled .lw-radius-wrap { height: 40px; }
+.lw-header.is-scrolled .lw-radius-wrap .lw-cselect-trigger { height: 40px; font-size: 13px; }
 .lw-header.is-scrolled .lw-loc-wrap { width: 210px; }
 .lw-header.is-scrolled .lw-query-wrap { width: 350px; }
 .lw-header.is-scrolled .lw-search-btn { width: 30px; height: 30px; }
@@ -1169,6 +1188,8 @@ button.lw-store-badge { border: 0; font: inherit; cursor: pointer; text-align: l
 .lw-link-block { padding: 14px 0; border-top: 1px solid #e2e8f0; }
 .lw-link-block h3 { margin: 0 0 10px; font-size: 15px; font-weight: 500; color: #1f2937; }
 .lw-inline-links { font-size: 12px; line-height: 2; color: var(--lw-muted); }
+/* Pipe-separated link rows: wrap between items (single-word items like city names have no break points) */
+.lw-inline-links, .lw-tab-panel { display: flex; flex-wrap: wrap; align-items: center; }
 .lw-inline-links a:hover { color: var(--lw-navy); text-decoration: underline; }
 
 .lw-ftr-bottom-cols {
@@ -1436,6 +1457,8 @@ html[dir="rtl"] .lw-dd-item { text-align: right; }
   .lw-search-left { width: 100%; }
   .lw-hero-headline { font-size: 19px; }
   .lw-loc-wrap, .lw-radius-wrap, .lw-query-wrap { width: 100%; height: 44px; }
+  .lw-radius-wrap .lw-cselect-trigger { height: 44px; }
+  .lw-radius-wrap .lw-cselect-menu { width: 100%; max-width: 100%; }
   .lw-download-cta { align-self: flex-start; margin-bottom: 0; }
   .lw-carousel { height: 220px; }
   .lw-slide-overlay {

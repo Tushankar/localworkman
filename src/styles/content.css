@@ -200,6 +200,7 @@
 .ct-option-points { list-style: none; margin: var(--space-2xs) 0 0; padding: 0; display: grid; gap: var(--space-3xs); font-size: var(--text-xs); color: var(--color-ink-2); }
 .ct-option-points li { display: flex; align-items: flex-start; gap: var(--space-2xs); line-height: 1.45; }
 .ct-option-points svg { flex: none; margin-top: 2px; color: var(--color-verified); }
+.ct-option-actions .pt-link { font-size: var(--text-sm); font-weight: 600; }
 .ct-option-actions { margin-top: auto; padding-top: var(--space-xs); display: flex; align-items: center; gap: var(--space-sm); flex-wrap: wrap; }
 
 /* Form footer and confirmation */
@@ -283,7 +284,7 @@
 .ct-draft { margin: 0; }
 
 /* ---- Help centre ---- */
-.ct-search { max-width: 520px; }
+.ct-search { flex: none; width: 100%; max-width: 520px; }
 .ct-faq-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-md); align-items: start; }
 .ct-faq h2 { margin-bottom: var(--space-xs); }
 .ct-faq details { border-top: var(--rule-hair) solid var(--color-rule); }

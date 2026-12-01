@@ -200,7 +200,16 @@
   border-color: var(--color-accent);
   box-shadow: 0 0 0 3px var(--color-accent-tint);
 }
+.lw-cselect-leading {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--color-ink);
+}
 .lw-cselect-value {
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -251,9 +260,11 @@
   text-align: left;
   transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
 }
-.lw-cselect-opt:hover {
+.lw-cselect-opt:hover,
+.lw-cselect-opt:focus-visible {
   background: var(--color-paper-2);
   color: var(--color-ink);
+  outline: none;
 }
 .lw-cselect-opt.is-selected {
   background: var(--color-accent-tint);
@@ -264,6 +275,12 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.lw-cselect-opt-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  flex-shrink: 0;
 }
 
 /* Dropdown Host and Popover */

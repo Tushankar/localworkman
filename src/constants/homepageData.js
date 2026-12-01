@@ -446,8 +446,9 @@ export const FOOTER_LINK_GROUPS = [
     links: [
       { label: 'Find a tradesperson', to: '/search' },
       { label: 'Request a quote', to: '/request-quote' },
-      { label: 'Create a free account', to: '/signup' },
-      { label: 'Sign in', to: '/login' },
+      { label: 'Create a free account', to: '/signup', guestOnly: true },
+      { label: 'Sign in', to: '/login', guestOnly: true },
+      { label: 'My account', to: 'ACCOUNT', memberOnly: true },
       { label: 'Guides and ideas', to: '/guides' },
     ],
   },

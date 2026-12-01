@@ -10,7 +10,7 @@ import {
   VERTICAL_LINKS,
 } from '../../constants/homepageData';
 import { SITE } from '../../constants/site';
-import { useMarketplace } from '../../hooks/useMarketplace';
+import { portalPathFor, useMarketplace } from '../../hooks/useMarketplace';
 import { useSearchPath } from '../../hooks/useSearchPath';
 import { groupCategories } from '../../services/categoryService';
 
@@ -32,7 +32,12 @@ function PipeLinkRow({ title, items }) {
 }
 
 export default function FooterDirectoryLinks() {
-  const { rawState } = useMarketplace();
+  const { rawState, currentUser } = useMarketplace();
+  // Signed-in visitors see My account instead of Sign in / Create account
+  const visibleLinks = (links) =>
+    links
+      .filter((l) => (currentUser ? !l.guestOnly : !l.memberOnly))
+      .map((l) => (l.to === 'ACCOUNT' ? { ...l, to: portalPathFor(currentUser.role) } : l));
   // Tabs are the admin's category groups (Admin > Categories), in admin order
   const tabs = groupCategories(rawState);
   const [activeTab, setActiveTab] = useState(null);
@@ -80,7 +85,7 @@ export default function FooterDirectoryLinks() {
           <nav key={group.title} aria-label={group.title}>
             <h3>{group.title}</h3>
             <ul>
-              {group.links.map((lnk) => (
+              {visibleLinks(group.links).map((lnk) => (
                 <li key={lnk.label}>
                   <Link to={lnk.to}>{lnk.label}</Link>
                 </li>

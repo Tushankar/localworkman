@@ -188,8 +188,12 @@ export function HelpPage() {
     setSent(true);
   };
 
-  const jobsLink =
-    currentUser?.role === 'customer' ? '/customer/jobs' : currentUser?.role === 'trader' ? '/trader/leads' : `/login?next=${encodeURIComponent('/customer/jobs')}`;
+  const role = currentUser?.role;
+  const jobs = {
+    customer: { to: '/customer/jobs', label: 'Go to my jobs' },
+    trader: { to: '/trader/leads', label: 'Go to my jobs' },
+    admin: { to: '/admin/disputes', label: 'Open disputes' },
+  }[role] || { to: `/login?next=${encodeURIComponent('/customer/jobs')}`, label: 'Sign in to my jobs' };
 
   return (
     <ContentShell
@@ -199,8 +203,8 @@ export function HelpPage() {
         <>
           <SideCard title="Problem with a booked job?" tone="accent">
             <p>Open the job and choose <strong>Raise a dispute</strong>. It keeps the chat, quote and invoice together, and our team replies within 48 hours.</p>
-            <Link to={jobsLink} className="lw-btn lw-btn-primary lw-btn-sm">
-              {currentUser ? 'Go to my jobs' : 'Sign in to my jobs'}
+            <Link to={jobs.to} className="lw-btn lw-btn-primary lw-btn-sm">
+              {jobs.label}
             </Link>
           </SideCard>
           <SideCard title="Email us">
