@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { CalendarIcon, CardIcon, InboxIcon, UsersIcon } from '../../components/Icons';
 import { useMarketplace } from '../../hooks/useMarketplace';
+import { hasTraderPermission } from '../../services/marketplaceService';
 import { formatGBP } from '../../utils/formatters';
 import { fmtDate, timeAgo } from '../../utils/time';
 import { Badge, EmptyState, PageHead, Panel, SkeletonRows, StageBadge, StatRow, useLoad } from '../../portal/ui';
@@ -13,6 +14,10 @@ const PAYOUT_TONE = { processing: 'warn', paid_out: 'ok', reversed: 'danger' };
 export default function TraderDashboard() {
   const { t } = useTranslation();
   const { myTrader, currentUser, canManageBusiness } = useMarketplace();
+  const canLeads = hasTraderPermission(currentUser, 'leads');
+  const canAssign = hasTraderPermission(currentUser, 'assign');
+  const canTeam = hasTraderPermission(currentUser, 'team');
+  const canStorefront = hasTraderPermission(currentUser, 'storefront');
   const jobs = useTraderJobs();
   const team = useTeam();
   const company = isCompany(myTrader);
@@ -58,13 +63,13 @@ export default function TraderDashboard() {
         description={canManageBusiness ? `Signed in as ${first}. Leads, bookings and payouts for your business.` : `Jobs assigned to you at ${myTrader.name}.`}
         actions={
           <>
-            {canManageBusiness && (
+            {canStorefront && (
               <Link to={`/trader-profile?id=${myTrader.id}`} className="lw-btn lw-btn-outline">
                 {t('trader.viewPublic')}
               </Link>
             )}
             <Link to="/trader/leads" className="lw-btn lw-btn-primary">
-              {canManageBusiness ? t('trader.openPipeline') : t('nav.myJobs')}
+              {canLeads ? t('trader.openPipeline') : t('nav.myJobs')}
             </Link>
           </>
         }
@@ -175,13 +180,14 @@ export default function TraderDashboard() {
           </Panel>
         </div>
 
-        {canManageBusiness && (
+        {(canManageBusiness || canLeads || canTeam || canAssign) && (
         <div className="pt-stack">
-          {company && (
+          {company && (canTeam || canAssign) && (
             <Panel
               title={t('nav.team')}
-              actions={<Link to="/trader/team" className="pt-link">{t('trader.manageTeam')}</Link>}
+              actions={canTeam && <Link to="/trader/team" className="pt-link">{t('trader.manageTeam')}</Link>}
               footer={
+                canAssign &&
                 data.unassigned > 0 && (
                   <Link to="/trader/leads?view=table&who=unassigned" className="lw-btn lw-btn-outline lw-btn-sm">
                     <UsersIcon size={14} /> Assign jobs
