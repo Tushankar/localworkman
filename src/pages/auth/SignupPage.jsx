@@ -39,18 +39,19 @@ export default function SignupPage() {
 
   const validate = () => {
     const e = {};
+    // Same order as the fields on screen, so the first error gets focus.
     if (!f.name.trim()) e.name = 'Enter your full name.';
-    if (role === 'trader' && !isCompany && !f.businessName.trim()) e.businessName = 'Enter your trading name, as customers will see it.';
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.email.trim())) e.email = 'Enter a valid email, like name@example.co.uk.';
+    if (role === 'trader' && f.phone.replace(/\D/g, '').length < 10) e.phone = 'Enter a UK phone number so customers can reach you once booked.';
+    if (!UK_POSTCODE.test(f.postcode.trim())) e.postcode = 'Enter a full UK postcode, like NW1 7HU.';
+    if (f.password.length < 8) e.password = 'Use at least 8 characters.';
     if (isCompany) {
       if (!f.legalName.trim()) e.legalName = 'Enter the name exactly as registered at Companies House.';
       if (!COMPANY_NUMBER_RE.test(f.companyNumber.replace(/\s/g, ''))) e.companyNumber = 'Companies House numbers have 8 characters, like 09481276 or SC123456.';
       if (f.vatNumber.trim() && !VAT_NUMBER_RE.test(f.vatNumber.replace(/\s/g, ''))) e.vatNumber = 'VAT numbers look like GB123456789. Leave blank if not VAT registered.';
       if (!f.registeredAddress.trim()) e.registeredAddress = 'Enter the registered office address.';
     }
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.email.trim())) e.email = 'Enter a valid email, like name@example.co.uk.';
-    if (role === 'trader' && f.phone.replace(/\D/g, '').length < 10) e.phone = 'Enter a UK phone number so customers can reach you once booked.';
-    if (!UK_POSTCODE.test(f.postcode.trim())) e.postcode = 'Enter a full UK postcode, like NW1 7HU.';
-    if (f.password.length < 8) e.password = 'Use at least 8 characters.';
+    if (role === 'trader' && !isCompany && !f.businessName.trim()) e.businessName = 'Enter your trading name, as customers will see it.';
     if (!f.agree) e.agree = 'Accept the terms to continue.';
     return e;
   };
@@ -87,9 +88,9 @@ export default function SignupPage() {
         </Link>
       </p>
 
-      <fieldset style={{ border: 0, padding: 0, margin: '0 0 var(--space-lg)' }}>
-        <legend className="pt-label" style={{ marginBottom: 6 }}>Join as</legend>
-        <div className="pt-choices pt-choices--row">
+      <fieldset style={{ border: 0, padding: 0, margin: '0 0 var(--space-md)' }}>
+        <legend className="pt-label" style={{ marginBottom: 5 }}>Join as</legend>
+        <div className="pt-choices pt-choices--row pt-choices--compact">
           {[
             { v: 'customer', title: t('auth.iAmCustomer'), sub: 'Hire local trades, free' },
             { v: 'trader', title: t('auth.iAmTrader'), sub: '£50 a month, no lead fees' },
@@ -126,73 +127,14 @@ export default function SignupPage() {
       )}
 
       <form className="pt-form" onSubmit={submit} noValidate>
-        <Field label={t('auth.fullName')} error={errors.name} htmlFor="su-name">
-          {input('name', { autoComplete: 'name', 'aria-required': 'true' })}
-        </Field>
-        {role === 'trader' && (
-          <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
-            <legend className="pt-label" style={{ marginBottom: 'var(--space-xs)' }}>How do you trade?</legend>
-            <div className="pt-choices pt-choices--row">
-              {[
-                { v: 'sole_trader', title: 'Sole trader', sub: 'Just you, one login' },
-                { v: 'company', title: 'Limited company', sub: 'Registered company, add your team' },
-              ].map((o) => (
-                <label key={o.v} className="pt-choice">
-                  <input type="radio" name="accountType" value={o.v} checked={f.accountType === o.v} onChange={set('accountType')} />
-                  <span className="pt-choice-body">
-                    <strong>{o.title}</strong>
-                    <span>{o.sub}</span>
-                  </span>
-                </label>
-              ))}
-            </div>
-          </fieldset>
-        )}
-        {isCompany && (
-          <>
-            <Field label="Registered company name" error={errors.legalName} htmlFor="su-legalName" help="As shown at Companies House.">
-              {input('legalName', { autoComplete: 'organization', 'aria-required': 'true' })}
-            </Field>
-            <div className="pt-form-row">
-              <Field label="Companies House number" error={errors.companyNumber} htmlFor="su-companyNumber">
-                {input('companyNumber', { placeholder: '09481276', autoCapitalize: 'characters', maxLength: 10, 'aria-required': 'true' })}
-              </Field>
-              <Field label="VAT number" optional error={errors.vatNumber} htmlFor="su-vatNumber">
-                {input('vatNumber', { placeholder: 'GB123456789', autoCapitalize: 'characters' })}
-              </Field>
-            </div>
-            <Field label="Registered office address" error={errors.registeredAddress} htmlFor="su-registeredAddress">
-              {input('registeredAddress', { autoComplete: 'street-address', 'aria-required': 'true' })}
-            </Field>
-          </>
-        )}
-        {role === 'trader' && (
-          <div className="pt-form-row">
-            <Field
-              label="Trading name"
-              optional={isCompany}
-              error={errors.businessName}
-              htmlFor="su-businessName"
-              help={isCompany ? 'If customers know you by another name.' : 'As customers will see it.'}
-            >
-              {input('businessName', { autoComplete: 'organization' })}
-            </Field>
-            <Field label="Main trade" htmlFor="su-categoryId" help="Add more trades later in your storefront.">
-              {(a) => (
-                <select {...a} id="su-categoryId" className="lw-select" value={f.categoryId} onChange={set('categoryId')}>
-                  {categories.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-              )}
-            </Field>
-          </div>
-        )}
-        <Field label={t('auth.email')} error={errors.email} htmlFor="su-email">
-          {input('email', { type: 'email', autoComplete: 'email', inputMode: 'email', 'aria-required': 'true' })}
-        </Field>
+        <div className="pt-form-row">
+          <Field label={t('auth.fullName')} error={errors.name} htmlFor="su-name">
+            {input('name', { autoComplete: 'name', 'aria-required': 'true' })}
+          </Field>
+          <Field label={t('auth.email')} error={errors.email} htmlFor="su-email">
+            {input('email', { type: 'email', autoComplete: 'email', inputMode: 'email', placeholder: 'name@example.co.uk', 'aria-required': 'true' })}
+          </Field>
+        </div>
         <div className="pt-form-row">
           <Field label={t('auth.phone')} optional={role === 'customer'} error={errors.phone} htmlFor="su-phone" help={role === 'customer' ? 'For booking reminders by text.' : ''}>
             {input('phone', { type: 'tel', autoComplete: 'tel', inputMode: 'tel', placeholder: '07700 900123' })}
@@ -204,6 +146,69 @@ export default function SignupPage() {
         <Field label={t('auth.password')} error={errors.password} help="At least 8 characters." htmlFor="su-password">
           {input('password', { type: 'password', autoComplete: 'new-password', 'aria-required': 'true' })}
         </Field>
+
+        {role === 'trader' && (
+          <>
+            <p className="pt-auth-section">Your business</p>
+            <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
+              <legend className="pt-label" style={{ marginBottom: 5 }}>How do you trade?</legend>
+              <div className="pt-choices pt-choices--row pt-choices--compact">
+                {[
+                  { v: 'sole_trader', title: 'Sole trader', sub: 'Just you, one login' },
+                  { v: 'company', title: 'Limited company', sub: 'Registered, add your team' },
+                ].map((o) => (
+                  <label key={o.v} className="pt-choice">
+                    <input type="radio" name="accountType" value={o.v} checked={f.accountType === o.v} onChange={set('accountType')} />
+                    <span className="pt-choice-body">
+                      <strong>{o.title}</strong>
+                      <span>{o.sub}</span>
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            {isCompany && (
+              <>
+                <Field label="Registered company name" error={errors.legalName} htmlFor="su-legalName" help="As shown at Companies House.">
+                  {input('legalName', { autoComplete: 'organization', 'aria-required': 'true' })}
+                </Field>
+                <div className="pt-form-row">
+                  <Field label="Companies House number" error={errors.companyNumber} htmlFor="su-companyNumber">
+                    {input('companyNumber', { placeholder: '09481276', autoCapitalize: 'characters', maxLength: 10, 'aria-required': 'true' })}
+                  </Field>
+                  <Field label="VAT number" optional error={errors.vatNumber} htmlFor="su-vatNumber">
+                    {input('vatNumber', { placeholder: 'GB123456789', autoCapitalize: 'characters' })}
+                  </Field>
+                </div>
+                <Field label="Registered office address" error={errors.registeredAddress} htmlFor="su-registeredAddress">
+                  {input('registeredAddress', { autoComplete: 'street-address', 'aria-required': 'true' })}
+                </Field>
+              </>
+            )}
+            <div className="pt-form-row">
+              <Field
+                label="Trading name"
+                optional={isCompany}
+                error={errors.businessName}
+                htmlFor="su-businessName"
+                help={isCompany ? 'If customers know you by another name.' : 'As customers will see it.'}
+              >
+                {input('businessName', { autoComplete: 'organization' })}
+              </Field>
+              <Field label="Main trade" htmlFor="su-categoryId" help="Add more trades later.">
+                {(a) => (
+                  <select {...a} id="su-categoryId" className="lw-select" value={f.categoryId} onChange={set('categoryId')}>
+                    {categories.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </Field>
+            </div>
+          </>
+        )}
         <div className="pt-field">
           <label className="pt-check">
             <input id="su-agree" type="checkbox" checked={f.agree} onChange={set('agree')} aria-invalid={errors.agree ? 'true' : undefined} aria-describedby="su-agree-help" />

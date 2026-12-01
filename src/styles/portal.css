@@ -831,7 +831,7 @@ html[dir="rtl"] .pt-switch input:checked::after { transform: translateX(-16px); 
   color: var(--color-ink);
   font-variant-numeric: tabular-nums;
 }
-.pt-proposal-lines { display: grid; grid-template-columns: 1fr auto; gap: 4px var(--space-md); margin: 0; font-size: var(--text-xs); }
+.pt-proposal-lines { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px var(--space-md); margin: 0; font-size: var(--text-xs); }
 .pt-proposal-lines dt { color: var(--color-muted); }
 .pt-proposal-lines dd { margin: 0; text-align: end; font-variant-numeric: tabular-nums; color: var(--color-ink-2); font-weight: 500; }
 .pt-proposal-note { margin: 0; color: var(--color-ink-2); font-size: var(--text-xs); }
@@ -942,42 +942,6 @@ html[dir="rtl"] .pt-switch input:checked::after { transform: translateX(-16px); 
 .pt-plan span { display: flex; flex-direction: column; gap: 2px; padding: var(--space-xs); border-radius: 6px; background: var(--color-paper-2); font-size: var(--text-xs); color: var(--color-muted); }
 .pt-plan b { color: var(--color-ink); font-variant-numeric: tabular-nums; }
 
-/* ============ Auth ============ */
-.pt-auth {
-  min-height: 100dvh;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
-  background: var(--color-paper);
-}
-.pt-auth-aside {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: var(--space-xl);
-  padding: var(--space-xl);
-  background: var(--color-topbar);
-  color: var(--color-paper);
-  overflow: hidden;
-}
-.pt-auth-aside h2 {
-  margin: 0;
-  font-size: var(--text-section);
-  line-height: 1.08;
-  color: var(--color-paper);
-  max-width: 14ch;
-}
-.pt-auth-aside p { margin: var(--space-sm) 0 0; color: color-mix(in oklab, var(--color-paper) 78%, transparent); max-width: 46ch; font-size: var(--text-md); }
-.pt-auth-aside .pt-brand img { filter: brightness(0) invert(1); }
-.pt-auth-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-md); max-width: 420px; }
-.pt-auth-steps li { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: var(--space-sm); color: color-mix(in oklab, var(--color-paper) 82%, transparent); }
-.pt-auth-steps b { display: block; color: var(--color-paper); font-weight: 600; }
-.pt-auth-steps svg { margin-top: 2px; color: var(--color-accent-rule); }
-.pt-auth-main { display: flex; flex-direction: column; padding: var(--space-lg) var(--space-xl); }
-.pt-auth-top { display: flex; justify-content: space-between; align-items: center; gap: var(--space-sm); }
-.pt-auth-form { width: 100%; max-width: 420px; margin: auto; padding: var(--space-xl) 0; }
-.pt-auth-form h1 { margin: 0 0 4px; font-size: var(--text-2xl); line-height: 1.1; }
-.pt-auth-form > p { margin: 0 0 var(--space-lg); color: var(--color-muted); }
 .pt-demo {
   margin-top: var(--space-lg);
   padding-top: var(--space-md);
@@ -1060,9 +1024,6 @@ html[dir="rtl"] .pt-bar-fill { transform-origin: right center; }
   .pt-main { padding: var(--space-md) var(--space-md) var(--space-xl); }
   .pt-grid--2, .pt-grid--3, .pt-form-row, .pt-form-row--3 { grid-template-columns: minmax(0, 1fr); }
   .pt-hide-sm { display: none !important; }
-  .pt-auth { grid-template-columns: minmax(0, 1fr); }
-  .pt-auth-aside { display: none; }
-  .pt-auth-main { padding: var(--space-md); }
   .pt-chat { height: 70dvh; min-height: 420px; }
   .pt-msg { max-width: 90%; }
   .pt-stat + .pt-stat { border-inline-start: 0; }
@@ -1215,4 +1176,12 @@ html[dir="rtl"] .pt-bar-fill { transform-origin: right center; }
 }
 @media (prefers-reduced-motion: reduce) {
   .pt-typing-dots i { animation: none; opacity: 0.6; }
+}
+
+/* Phone: the stage bar keeps all five segments but names only the current one */
+@media (max-width: 60rem) {
+  .pt-progress-step span { visibility: hidden; }
+  .pt-progress-step.is-current span { visibility: visible; overflow: visible; }
+  .pt-progress-step.is-current:nth-last-child(-n + 2) span { direction: rtl; text-align: end; }
+  .pt-proposal-head { flex-wrap: wrap; }
 }
