@@ -12,6 +12,7 @@ import './styles/portal-customer.css';
 import './styles/portal-trader.css';
 import './styles/portal-admin.css';
 import './styles/auth.css';
+import './styles/content.css';
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

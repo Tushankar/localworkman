@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import logoImg from '../assets/localworkman-logo.png';
 import { ROUTES } from '../constants/routes';
@@ -49,6 +49,8 @@ const navLinkClass = ({ isActive }) =>
  */
 export default function PublicTopbar({ onOpenLogin }) {
   const location = useLocation();
+  const [menuOpen, setMenuOpen] = useState(false);
+  useEffect(() => setMenuOpen(false), [location.pathname, location.search]);
   const navigate = useNavigate();
   const {
     dict,
@@ -115,6 +117,19 @@ export default function PublicTopbar({ onOpenLogin }) {
         </Link>
 
         <nav className="lw-nav" aria-label="Main Navigation">
+          <button
+            type="button"
+            className="lw-nav-toggle"
+            aria-expanded={menuOpen}
+            aria-controls="lw-nav-links"
+            aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+            onClick={() => setMenuOpen((o) => !o)}
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+              {menuOpen ? <path d="M18 6L6 18M6 6l12 12" /> : <path d="M3 6h18M3 12h18M3 18h18" />}
+            </svg>
+          </button>
+          <div id="lw-nav-links" className={`lw-nav-links ${menuOpen ? 'is-open' : ''}`}>
           <LanguageDropdown variant="homepage" />
 
           <NavLink to={ROUTES.SEARCH} className={navLinkClass}>
@@ -136,6 +151,7 @@ export default function PublicTopbar({ onOpenLogin }) {
           >
             {currentUser?.role === 'trader' ? 'My CRM' : 'For traders'}
           </NavLink>
+          </div>
 
           <div className="lw-dropdown-host" ref={notifyRef}>
             <button

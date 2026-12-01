@@ -1,3 +1,6 @@
+import { Link } from 'react-router-dom';
+import { useSearchPath } from '../hooks/useSearchPath';
+
 const CATEGORIES = [
   {
     id: 'restaurants',
@@ -333,43 +336,48 @@ const CATEGORIES = [
   },
 ];
 
-export default function CategoryIconsGrid({ onCategoryClick, onAllCategoriesClick }) {
+export default function CategoryIconsGrid({ onAllCategoriesClick }) {
+  const toSearch = useSearchPath();
   return (
     <section className="lw-cat-grid" aria-label="Popular UK Categories">
-      {CATEGORIES.map((cat) => (
-        <a
-          key={cat.id}
-          href={`#${cat.id}`}
-          className="lw-cat-item"
-          onClick={(e) => {
-            e.preventDefault();
-            if (cat.isMore) {
-              onAllCategoriesClick();
-            } else {
-              onCategoryClick(cat.searchTerm);
-            }
-          }}
-        >
-          <span
-            className={`lw-cat-box ${cat.isWedding ? 'is-wedding' : ''} ${
-              cat.isMore ? 'is-more' : ''
-            }`}
-            aria-hidden={cat.isMore ? 'true' : undefined}
+      {CATEGORIES.map((cat) => {
+        const content = (
+          <>
+            <span
+              className={`lw-cat-box ${cat.isWedding ? 'is-wedding' : ''} ${
+                cat.isMore ? 'is-more' : ''
+              }`}
+              aria-hidden={cat.isMore ? 'true' : undefined}
+            >
+              {cat.svg}
+              {cat.isWedding && <span className="lw-wedding-ribbon">WEDDING</span>}
+            </span>
+            <span className="lw-cat-label">
+              {cat.label}
+              {cat.urgent && (
+                <>
+                  <br />
+                  <span className="lw-urgent-pill">{cat.urgent}</span>
+                </>
+              )}
+            </span>
+          </>
+        );
+        return cat.isMore ? (
+          <button
+            key={cat.id}
+            type="button"
+            className="lw-cat-item"
+            onClick={onAllCategoriesClick}
           >
-            {cat.svg}
-            {cat.isWedding && <span className="lw-wedding-ribbon">WEDDING</span>}
-          </span>
-          <span className="lw-cat-label">
-            {cat.label}
-            {cat.urgent && (
-              <>
-                <br />
-                <span className="lw-urgent-pill">{cat.urgent}</span>
-              </>
-            )}
-          </span>
-        </a>
-      ))}
+            {content}
+          </button>
+        ) : (
+          <Link key={cat.id} to={toSearch(cat.searchTerm)} className="lw-cat-item">
+            {content}
+          </Link>
+        );
+      })}
     </section>
   );
 }

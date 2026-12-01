@@ -1,3 +1,4 @@
+import { ARTICLES, articleImage } from './content';
 import bannerHotels from '../assets/uk_banner_hotels.jpg';
 import bannerRemovals from '../assets/uk_banner_removals.jpg';
 import bannerCctv from '../assets/uk_banner_cctv.jpg';
@@ -384,78 +385,26 @@ export const EXTRA_REVIEWS = [
   },
 ];
 
-export const GUIDES_CARDS = [
-  {
-    title: 'Your 8-Step Checklist Before Hiring a Gas Safe Heating Engineer',
-    img: 'https://images.unsplash.com/photo-1749532125405-70950966b0e5?w=500&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D',
-    alt: 'Gas Safe Guide',
-  },
-  {
-    title: 'How UK Sole Traders Can List & Win Local Enquiries Free',
-    img: 'https://images.unsplash.com/photo-1517048676732-d65bc937f952?w=500&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D',
-    alt: 'UK Trades Growth Guide',
-  },
-  {
-    title: 'Planning a UK Kitchen Extension: Typical Costs in £ & Building Regs',
-    img: 'https://images.unsplash.com/photo-1618219908412-a29a1bb7b86e?w=500&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D',
-    alt: 'Terrace Renovation Costs',
-  },
-  {
-    title: 'Before Your Annual MOT: 10 Quick Checks That Save £150+',
-    img: 'https://images.unsplash.com/photo-1487754180451-c456f719a1fc?w=500&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D',
-    alt: 'MOT Preparation Guide',
-  },
-];
+export const GUIDES_CARDS = ARTICLES.filter((a) => a.kind === 'guide').map((a) => ({
+  slug: a.slug,
+  title: a.title,
+  img: articleImage(a, 500),
+  alt: a.alt,
+}));
 
-export const ARTICLES_CARDS = [
-  {
-    title: "Britain's Top Independent Ice Cream Parlours & Tearooms",
-    img: 'https://images.unsplash.com/photo-1567206563064-6f60f40a2b57?w=500&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D',
-    alt: 'UK Gelato and Parlours',
-  },
-  {
-    title: 'Weekend Farm Shops & Borough Markets Worth Visiting',
-    img: 'https://images.unsplash.com/photo-1550989460-0adf9ea622e2?w=500&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D',
-    alt: 'Farm Shops UK',
-  },
-  {
-    title: 'Restoring Georgian Sash Windows & Stonework in Bath and York',
-    img: 'https://images.unsplash.com/photo-1590739605350-da23691f9634?w=500&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D',
-    alt: 'Georgian Sash Windows',
-  },
-  {
-    title: 'Warming Up Your Home: British Wool Mill Throws & Draught-Proofing',
-    img: 'https://images.unsplash.com/photo-1637819976869-928427bd7380?w=500&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D',
-    alt: 'British Wool Throws',
-  },
-];
+export const ARTICLES_CARDS = ARTICLES.filter((a) => a.kind === 'idea').map((a) => ({
+  slug: a.slug,
+  title: a.title,
+  img: articleImage(a, 500),
+  alt: a.alt,
+}));
 
-export const NEWS_CARDS = [
-  {
-    title: 'UK Independent High Streets See Strong Autumn Footfall Across Regions',
-    source: 'UK Retail Briefing',
-    img: 'https://images.unsplash.com/photo-1594800083755-8fe31b2c99df?w=500&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D',
-    alt: 'High Street Footfall',
-  },
-  {
-    title: 'Winter Energy Report: How Boiler Servicing Cuts Bills by £240/Year',
-    source: 'Home & Energy UK',
-    img: 'https://images.unsplash.com/photo-1504711434969-e33886168f5c?w=500&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D',
-    alt: 'Boiler Energy Tips',
-  },
-  {
-    title: 'British Tradespeople Adopt Instant Digital Quotes in London & Leeds',
-    source: 'Small Business Today',
-    img: 'https://images.unsplash.com/photo-1758691737543-09a1b2b715fa?w=500&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D',
-    alt: 'Small Trades Digital Growth',
-  },
-  {
-    title: 'Artisan Makers & Craft Guilds Draw Weekend Crowds in York & Bath',
-    source: 'Northern Chronicle',
-    img: 'https://images.unsplash.com/photo-1623039405147-547794f92e9e?w=500&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D',
-    alt: 'Local Markets Surge',
-  },
-];
+export const NEWS_CARDS = ARTICLES.filter((a) => a.kind === 'update').map((a) => ({
+  slug: a.slug,
+  title: a.title,
+  img: articleImage(a, 500),
+  alt: a.alt, source: 'Local Workman update',
+}));
 
 export const FOOTER_CATEGORY_TABS = {
   Accommodation: ['Boutique Hotels', 'Country Inns', 'Bed & Breakfasts', 'Serviced Apartments', 'Coastal Cottages', 'Student Accommodation', 'Holiday Lets', 'Coach Houses'],
@@ -480,9 +429,17 @@ export const TRENDING_TEXT_LINKS = [
   'CCTV Installers', 'Roofers & Guttering', 'Private Dentists',
 ];
 
+// Footer guide row: each opens a real article page
 export const GUIDE_TEXT_LINKS = [
-  'Boiler & Heating', 'Home Extensions', 'MOT & Car Care', 'Hair & Beauty',
-  'Removals Checklist', 'UK Wedding Planning', 'Small Business Marketing', 'Energy Efficiency',
+  { label: 'Hiring a Gas Safe engineer', to: '/guides/gas-safe-engineer-checklist' },
+  { label: 'Planning a kitchen extension', to: '/guides/planning-a-kitchen-extension' },
+  { label: 'Before your MOT', to: '/guides/before-your-mot' },
+  { label: 'Restoring sash windows', to: '/guides/restoring-sash-windows' },
+  { label: 'Keeping your home warm', to: '/guides/warming-up-your-home' },
+  { label: 'Written fixed-price quotes', to: '/guides/written-quotes' },
+  { label: 'Paying with Klarna', to: '/guides/pay-with-klarna' },
+  { label: 'Winning local work as a trader', to: '/guides/sole-traders-win-local-enquiries' },
+  { label: 'All guides', to: '/guides' },
 ];
 
 export const COLLECTION_TEXT_LINKS = [
@@ -498,24 +455,51 @@ export const CITY_TEXT_LINKS = [
   'Reading', 'Southampton', 'Leicester', 'Aberdeen', 'Exeter', 'Norwich',
 ];
 
-export const QUICK_LINKS = [
-  { label: 'Sign in', href: '/login' },
-  { label: 'Create a customer account', href: '/signup' },
-  { label: 'Join as a trader', href: '/signup?role=trader' },
-  { label: 'Request a quote', href: '/request-quote' },
-  { label: 'Trader pricing', href: '/pricing' },
-  { label: 'Trust & Safety', href: '/trust-safety' },
-  { label: 'Verified Trade Badge', href: '/trust-safety' },
-  { label: 'UK Trades Directory', href: '/search' },
-  { label: 'Postcode Finder', href: '/search' },
-  { label: 'Advertise', href: '#advertise' },
-  { label: 'Free Listing', href: '#free-listing' },
-  { label: 'About Localworkman', href: '#about' },
-  { label: 'UK Customer Care', href: '#support' },
-  { label: 'Report an Issue', href: '#support' },
-  { label: 'Feedback', href: '#support' },
-  { label: "We're Hiring", href: '#hiring' },
-  { label: 'Investor Relations', href: '#investors' },
+// Footer link columns. Every entry is a real route.
+export const FOOTER_LINK_GROUPS = [
+  {
+    title: 'For customers',
+    links: [
+      { label: 'Find a tradesperson', to: '/search' },
+      { label: 'Request a quote', to: '/request-quote' },
+      { label: 'Create a free account', to: '/signup' },
+      { label: 'Sign in', to: '/login' },
+      { label: 'Guides and ideas', to: '/guides' },
+    ],
+  },
+  {
+    title: 'For traders',
+    links: [
+      { label: 'Join as a trader', to: '/signup?role=trader' },
+      { label: 'Trader pricing', to: '/pricing' },
+      { label: 'Verified trade badge', to: '/trust-safety' },
+      { label: 'Advertise with us', to: '/advertise' },
+    ],
+  },
+  {
+    title: 'Company',
+    links: [
+      { label: 'About Local Workman', to: '/about' },
+      { label: 'Trust & Safety', to: '/trust-safety' },
+      { label: 'Careers', to: '/careers' },
+      { label: 'Press and investors', to: '/about#investors' },
+    ],
+  },
+  {
+    title: 'Help',
+    links: [
+      { label: 'Help centre', to: '/help' },
+      { label: 'Report an issue', to: '/help' },
+      { label: 'Complaints', to: '/legal/complaints' },
+    ],
+  },
+];
+
+export const LEGAL_LINKS = [
+  { label: 'Terms of use', to: '/legal/terms' },
+  { label: 'Privacy policy', to: '/legal/privacy' },
+  { label: 'Cookie policy', to: '/legal/cookies' },
+  { label: 'Complaints', to: '/legal/complaints' },
 ];
 
 export const VERTICAL_LINKS = [

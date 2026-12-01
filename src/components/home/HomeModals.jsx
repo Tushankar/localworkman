@@ -81,8 +81,8 @@ export default function HomeModals({
       <Modal
         isOpen
         onClose={onClose}
-        title="Get the Localworkman UK App"
-        subtitle="Compare local trades, track quotes & message businesses across the UK"
+        title="The Local Workman app is coming"
+        subtitle="Leave your mobile number and we will text you a download link when it launches."
       >
         <form
           style={{ display: 'flex', gap: '8px', marginBottom: '14px' }}
@@ -90,7 +90,8 @@ export default function HomeModals({
             e.preventDefault();
             setAppSmsPhone('');
             onClose();
-            onShowToast('App download link sent via UK SMS!');
+            // API handoff: POST /app/notify-me
+            onShowToast('Thanks. We will text you when the app launches.');
           }}
         >
           <input
@@ -103,11 +104,11 @@ export default function HomeModals({
             style={{ ...modalInputStyle, flex: 1 }}
           />
           <button type="submit" className="lw-btn-navy" style={{ height: '42px' }}>
-            Send SMS Link
+            Notify me
           </button>
         </form>
         <p style={{ margin: 0, fontSize: '12px', color: '#4B5563' }}>
-          Available free for iOS and Android across the United Kingdom.
+          Until then, everything works in your browser on any phone.
         </p>
       </Modal>
     );

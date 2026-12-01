@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { useSearchPath } from '../hooks/useSearchPath';
 import { HERO_SLIDES, HOTKEY_TILES } from '../constants/homepageData';
 import { ChevronLeftIcon, ChevronRightIcon } from './Icons';
 
-export default function HeroCarousel({ onCategorySearch }) {
+export default function HeroCarousel() {
+  const toSearch = useSearchPath();
   const [heroIndex, setHeroIndex] = useState(0);
   const [paused, setPaused] = useState(false);
 
@@ -26,14 +29,10 @@ export default function HeroCarousel({ onCategorySearch }) {
           style={{ transform: `translateX(-${heroIndex * 100}%)` }}
         >
           {HERO_SLIDES.map((slide) => (
-            <a
+            <Link
               key={slide.id}
-              href={`#${slide.id}`}
+              to={toSearch(slide.category)}
               className="lw-carousel-slide"
-              onClick={(e) => {
-                e.preventDefault();
-                onCategorySearch(slide.category);
-              }}
             >
               <img src={slide.img} alt={slide.alt} />
               <div className="lw-slide-overlay">
@@ -42,7 +41,7 @@ export default function HeroCarousel({ onCategorySearch }) {
                 <p className="lw-slide-sub">{slide.sub}</p>
                 <span className="lw-slide-cta">{slide.cta}</span>
               </div>
-            </a>
+            </Link>
           ))}
         </div>
 
@@ -94,14 +93,10 @@ export default function HeroCarousel({ onCategorySearch }) {
       </div>
 
       {HOTKEY_TILES.map((tile) => (
-        <a
+        <Link
           key={tile.id}
-          href={`#${tile.id}`}
+          to={toSearch(tile.title)}
           className={`lw-hotkey-tile ${tile.className}`}
-          onClick={(e) => {
-            e.preventDefault();
-            onCategorySearch(tile.title);
-          }}
         >
           <div className="lw-hotkey-title">{tile.title}</div>
           <div className="lw-hotkey-sub">{tile.sub}</div>
@@ -109,7 +104,7 @@ export default function HeroCarousel({ onCategorySearch }) {
           <span className="lw-hotkey-arrow">
             <ChevronRightIcon size={16} strokeWidth={2.6} />
           </span>
-        </a>
+        </Link>
       ))}
     </section>
   );

@@ -1,8 +1,18 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { useMarketplace } from '../../hooks/useMarketplace';
+import { useSearchPath } from '../../hooks/useSearchPath';
 import { EXTRA_REVIEWS, INITIAL_REVIEWS } from '../../constants/homepageData';
 
-export default function RecentActivitySection({ onMessageTrader, onShowToast }) {
+export default function RecentActivitySection({ onShowToast }) {
   const [extraReviewsLoaded, setExtraReviewsLoaded] = useState(false);
+  const { state } = useMarketplace();
+  const toSearch = useSearchPath();
+  // Listed businesses open a quote request; others fall back to a search by name
+  const enquireHref = (biz) => {
+    const trader = (state.allTraders || state.traders || []).find((t) => t.name === biz);
+    return trader ? `/request-quote?trader=${trader.id}` : toSearch(biz);
+  };
 
   const reviewsToDisplay = extraReviewsLoaded
     ? [...INITIAL_REVIEWS, ...EXTRA_REVIEWS]
@@ -21,14 +31,7 @@ export default function RecentActivitySection({ onMessageTrader, onShowToast }) 
                 <h3>{rev.biz}</h3>
                 <p>{rev.loc}</p>
               </div>
-              <a
-                href="#message"
-                className="lw-wa-btn"
-                onClick={(e) => {
-                  e.preventDefault();
-                  onMessageTrader(rev.biz);
-                }}
-              >
+              <Link to={enquireHref(rev.biz)} className="lw-wa-btn">
                 <svg
                   width="16"
                   height="16"
@@ -40,8 +43,8 @@ export default function RecentActivitySection({ onMessageTrader, onShowToast }) 
                 >
                   <path d="M21 11.5a8.5 8.5 0 0 1-12.5 7.5L3 21l2-5.3A8.5 8.5 0 1 1 21 11.5z" />
                 </svg>
-                Message
-              </a>
+                Enquire
+              </Link>
             </div>
             <img
               className="lw-act-photo"

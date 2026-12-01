@@ -79,7 +79,7 @@ export default function SignupPage() {
   const input = (k, props = {}) => (a) => <input {...a} id={`su-${k}`} className="lw-input" value={f[k]} onChange={set(k)} {...props} />;
 
   return (
-    <AuthLayout audience={role}>
+    <AuthLayout audience={role} size="tall">
       <h1>{t('auth.signUp')}</h1>
       <p>
         {t('auth.haveAccount')}{' '}

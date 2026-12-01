@@ -33,7 +33,8 @@ export default function FooterModals({ footerModal, onClose, defaultCity, onNoti
             e.preventDefault();
             setAppSmsPhone('');
             onClose();
-            onNotify('App download link sent via UK SMS!');
+            // API handoff: POST /app/notify-me
+            onNotify('Thanks. We will text you when the app launches.');
           }}
         >
           <input
@@ -46,7 +47,7 @@ export default function FooterModals({ footerModal, onClose, defaultCity, onNoti
             style={{ ...inputStyle, flex: 1 }}
           />
           <button type="submit" className="lw-btn-navy" style={{ height: '42px' }}>
-            Send SMS Link
+            Notify me
           </button>
         </form>
         <p style={{ margin: 0, fontSize: '12px', color: '#4B5563' }}>

@@ -582,6 +582,13 @@
   gap: 8px;
   color: var(--lw-ink);
 }
+button.lw-cat-item {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  cursor: pointer;
+}
 .lw-cat-item:hover .lw-cat-box {
   box-shadow: 0 6px 16px rgba(15, 60, 120, 0.14);
   border-color: #93c5fd;
@@ -1425,4 +1432,57 @@ html[dir="rtl"] .lw-dd-item { text-align: right; }
   .lw-float-box { display: none; }
   .lw-backtop { right: 12px; bottom: 14px; width: 36px; height: 36px; }
   .lw-copyright { padding: 22px 0 64px; }
+}
+
+/* Public top bar: links collapse behind a menu button on phones */
+.lw-nav-links { display: contents; }
+.lw-nav-toggle { display: none; }
+@media (max-width: 768px) {
+  .lw-topbar,
+  .lw-header.is-compact .lw-topbar,
+  .lw-header.is-compact.is-scrolled .lw-topbar {
+    position: relative;
+    flex-direction: row;
+    align-items: center;
+    gap: var(--space-sm);
+    padding: var(--space-sm) 0;
+  }
+  .lw-nav {
+    width: auto;
+    margin-inline-start: auto;
+    padding-top: 0;
+    border-top: 0;
+    flex-wrap: nowrap;
+    gap: var(--space-xs);
+  }
+  .lw-nav-toggle {
+    display: inline-grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border: var(--rule-hair) solid var(--color-rule-strong);
+    border-radius: var(--radius-sm);
+    background: var(--color-paper);
+    color: var(--color-ink);
+    cursor: pointer;
+  }
+  .lw-nav-toggle:hover { background: var(--color-paper-2); }
+  .lw-nav-toggle:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+  .lw-nav-links { display: none; }
+  .lw-nav-links.is-open {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-2xs);
+    position: absolute;
+    top: 100%;
+    inset-inline: calc(var(--space-md) * -1);
+    z-index: var(--z-dropdown);
+    padding: var(--space-sm) var(--space-md) var(--space-md);
+    background: var(--color-paper);
+    border-bottom: var(--rule-hair) solid var(--color-rule);
+    box-shadow: var(--shadow-elevated);
+  }
+  .lw-nav-links.is-open .lw-nav-link { height: 44px; font-size: var(--text-md); }
+  .lw-login-btn { height: 40px; }
 }

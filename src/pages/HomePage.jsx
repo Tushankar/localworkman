@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import CategoryIconsGrid from '../components/CategoryIconsGrid';
 import HeroCarousel from '../components/HeroCarousel';
 import HomepageFooter from '../components/HomepageFooter';
@@ -39,6 +39,20 @@ export default function HomePage() {
   const [cityInput, setCityInput] = useState(state.city || 'London, NW1');
   const [searchTerm, setSearchTerm] = useState('');
   const [loginOpen, setLoginOpen] = useState(false);
+  // /login redirects here with ?signin=1 (plus optional next and method).
+  const [params, setParams] = useSearchParams();
+  const signinRequested = params.get('signin') === '1';
+  useEffect(() => {
+    if (signinRequested) setLoginOpen(true);
+  }, [signinRequested]);
+  const closeLogin = () => {
+    setLoginOpen(false);
+    if (params.has('signin')) {
+      const rest = new URLSearchParams(params);
+      ['signin', 'next', 'method'].forEach((k) => rest.delete(k));
+      setParams(rest, { replace: true });
+    }
+  };
   const [activeModal, setActiveModal] = useState(null);
   const [voiceStatus, setVoiceStatus] = useState('Listening... or tap a UK search:');
 
@@ -136,7 +150,7 @@ export default function HomePage() {
           className="lw-float-tab lw-float-advertise"
           onClick={(e) => {
             e.preventDefault();
-            setActiveModal({ type: 'business', mode: 'Advertise' });
+            navigate('/advertise');
           }}
         >
           Advertise
@@ -185,12 +199,7 @@ export default function HomePage() {
           onShowToast={showToast}
         />
 
-        <HomeEditorialSliders
-          onSearch={goToSearchPage}
-          onOpenArticle={(title, imgSrc, source) =>
-            setActiveModal({ type: 'article', title, imgSrc, source })
-          }
-        />
+        <HomeEditorialSliders />
 
         <HomeOverviewSection dict={dict} currentUser={currentUser} />
       </main>
@@ -213,7 +222,12 @@ export default function HomePage() {
       />
 
       {loginOpen && (
-        <LoginModal isOpen={loginOpen} onClose={() => setLoginOpen(false)} />
+        <LoginModal
+          isOpen={loginOpen}
+          onClose={closeLogin}
+          next={params.get('next')}
+          initialMethod={params.get('method')}
+        />
       )}
 
       <HomeModals

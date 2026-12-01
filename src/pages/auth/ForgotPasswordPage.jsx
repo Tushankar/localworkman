@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import { CheckIcon } from '../../components/Icons';
+import { CheckIcon, ChevronLeftIcon } from '../../components/Icons';
 import { Field } from '../../portal/ui';
 import AuthLayout from './AuthLayout';
 
@@ -26,6 +26,10 @@ export default function ForgotPasswordPage() {
 
   return (
     <AuthLayout>
+      <Link to="/login" className="pt-auth-backlink">
+        <ChevronLeftIcon size={14} />
+        Back to sign in
+      </Link>
       <h1>Reset your password</h1>
       {sent ? (
         <div className="pt-stack">
@@ -50,10 +54,16 @@ export default function ForgotPasswordPage() {
             <button type="submit" className="lw-btn lw-btn-primary pt-btn-block">
               {t('auth.resetLink')}
             </button>
-            <Link to="/login" className="pt-link" style={{ alignSelf: 'center' }}>
-              {t('action.back')}
-            </Link>
           </form>
+          <div className="pt-auth-note">
+            <p>
+              Signed up with your mobile number?{' '}
+              <Link className="pt-link" to="/login?method=sms">
+                Sign in with a text code
+              </Link>{' '}
+              instead, no password needed.
+            </p>
+          </div>
         </>
       )}
     </AuthLayout>

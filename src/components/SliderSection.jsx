@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { ChevronLeftIcon, ChevronRightIcon } from './Icons';
 
 export default function SliderSection({
@@ -6,7 +7,7 @@ export default function SliderSection({
   badge,
   subtitle,
   exploreLabel,
-  onExploreClick,
+  exploreTo,
   boxed = true,
   ariaLabel,
   children,
@@ -44,17 +45,10 @@ export default function SliderSection({
           <h2 className="lw-sec-title">{title}</h2>
           {badge && <span className="lw-red-badge">{badge}</span>}
         </div>
-        {exploreLabel && (
-          <a
-            href="#explore"
-            className="lw-explore-link"
-            onClick={(e) => {
-              e.preventDefault();
-              onExploreClick?.();
-            }}
-          >
+        {exploreLabel && exploreTo && (
+          <Link to={exploreTo} className="lw-explore-link">
             {exploreLabel} &rsaquo;
-          </a>
+          </Link>
         )}
       </div>
       {subtitle && <p className="lw-sec-sub">{subtitle}</p>}

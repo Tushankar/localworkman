@@ -142,9 +142,9 @@ export default function FooterDirectoryLinks({
       <div className="lw-copyright">
         &copy; 2026 Localworkman Ltd. Registered in England &amp; Wales.{' '}
         {[
-          { label: 'Privacy Policy', href: '#privacy' },
-          { label: 'Terms of Use', href: '#terms' },
-          { label: 'Complaints', href: '#complaints' },
+          { label: 'Privacy Policy', href: '/legal/privacy' },
+          { label: 'Terms of Use', href: '/legal/terms' },
+          { label: 'Complaints', href: '/legal/complaints' },
         ].map((doc, idx) => (
           <Fragment key={doc.label}>
             {idx > 0 && ' | '}
@@ -152,11 +152,7 @@ export default function FooterDirectoryLinks({
               href={doc.href}
               onClick={(e) => {
                 e.preventDefault();
-                onOpenInfoModal(
-                  doc.label,
-                  'Localworkman Ltd Legal & UK GDPR Compliance',
-                  `Localworkman Ltd operates in full compliance with UK GDPR and the Data Protection Act 2018. Contact our London DPO desk for enquiries regarding ${doc.label}.`
-                );
+                onQuickLink(e, doc);
               }}
             >
               {doc.label}

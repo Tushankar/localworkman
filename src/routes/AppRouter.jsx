@@ -1,5 +1,5 @@
 import { Suspense, lazy } from 'react';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { ROUTES } from '../constants/routes';
 import PortalShell, { RequireRole } from '../portal/shell/PortalShell';
 
@@ -11,9 +11,15 @@ const TrustSafetyPage = lazy(() => import('../pages/TrustSafetyPage'));
 const TraderProfilePage = lazy(() => import('../pages/TraderProfilePage'));
 
 // Auth pages
-const LoginPage = lazy(() => import('../pages/auth/LoginPage'));
 const SignupPage = lazy(() => import('../pages/auth/SignupPage'));
 const ForgotPasswordPage = lazy(() => import('../pages/auth/ForgotPasswordPage'));
+const GuidesPage = lazy(() => import('../pages/content/GuidesPage'));
+const ArticlePage = lazy(() => import('../pages/content/ArticlePage'));
+const AboutPage = lazy(() => import('../pages/content/InfoPages').then((m) => ({ default: m.AboutPage })));
+const HelpPage = lazy(() => import('../pages/content/InfoPages').then((m) => ({ default: m.HelpPage })));
+const AdvertisePage = lazy(() => import('../pages/content/InfoPages').then((m) => ({ default: m.AdvertisePage })));
+const CareersPage = lazy(() => import('../pages/content/InfoPages').then((m) => ({ default: m.CareersPage })));
+const LegalPage = lazy(() => import('../pages/content/InfoPages').then((m) => ({ default: m.LegalPage })));
 const JoinTeamPage = lazy(() => import('../pages/auth/JoinTeamPage'));
 
 // Shared portal pages
@@ -63,6 +69,15 @@ const guard = (role) => (
   </RequireRole>
 );
 
+// Sign-in is modal-only. /login (used by the portal guard, emails and old links)
+// opens the homepage with the sign-in modal, keeping ?next and ?method.
+function LoginRedirect() {
+  const { search } = useLocation();
+  const params = new URLSearchParams(search);
+  params.set('signin', '1');
+  return <Navigate to={`/?${params}`} replace />;
+}
+
 function RouteFallback() {
   return (
     <div
@@ -93,10 +108,17 @@ export default function AppRouter() {
           <Route path={ROUTES.PRICING} element={<PricingPage />} />
           <Route path={ROUTES.TRUST_SAFETY} element={<TrustSafetyPage />} />
           <Route path={ROUTES.TRADER_PROFILE} element={<TraderProfilePage />} />
+          <Route path="/guides" element={<GuidesPage />} />
+          <Route path="/guides/:slug" element={<ArticlePage />} />
+          <Route path="/about" element={<AboutPage />} />
+          <Route path="/help" element={<HelpPage />} />
+          <Route path="/advertise" element={<AdvertisePage />} />
+          <Route path="/careers" element={<CareersPage />} />
+          <Route path="/legal/:doc" element={<LegalPage />} />
           <Route path={`${ROUTES.TRADER_PROFILE}/:id`} element={<TraderProfilePage />} />
 
           {/* Auth */}
-          <Route path={ROUTES.LOGIN} element={<LoginPage />} />
+          <Route path={ROUTES.LOGIN} element={<LoginRedirect />} />
           <Route path={ROUTES.SIGNUP} element={<SignupPage />} />
           <Route path={ROUTES.FORGOT_PASSWORD} element={<ForgotPasswordPage />} />
           <Route path={ROUTES.JOIN} element={<JoinTeamPage />} />

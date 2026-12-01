@@ -7,9 +7,11 @@ import {
   TRENDING_SEARCHES,
   WINTER_ESSENTIALS,
 } from '../../constants/homepageData';
+import { Link } from 'react-router-dom';
+import { useSearchPath } from '../../hooks/useSearchPath';
 import SliderSection from '../SliderSection';
 
-function MiniCardSlider({ title, badge, subtitle, ariaLabel, items, onItemClick }) {
+function MiniCardSlider({ title, badge, subtitle, ariaLabel, items, hrefFor }) {
   return (
     <SliderSection
       title={title}
@@ -18,15 +20,7 @@ function MiniCardSlider({ title, badge, subtitle, ariaLabel, items, onItemClick 
       ariaLabel={ariaLabel}
     >
       {items.map((item) => (
-        <a
-          key={item.title}
-          href={`#${item.title.toLowerCase().replace(/\s+/g, '-')}`}
-          className="lw-mini-card"
-          onClick={(e) => {
-            e.preventDefault();
-            onItemClick(item.title);
-          }}
-        >
+        <Link key={item.title} to={hrefFor(item.title)} className="lw-mini-card">
           <img
             src={item.img}
             alt={item.title}
@@ -37,31 +31,23 @@ function MiniCardSlider({ title, badge, subtitle, ariaLabel, items, onItemClick 
             <h3 className="lw-mini-title">{item.title}</h3>
             <span className="lw-mini-explore">Explore &rsaquo;</span>
           </div>
-        </a>
+        </Link>
       ))}
     </SliderSection>
   );
 }
 
-function EditorialSlider({ title, ariaLabel, cards, defaultSource, showDocIcon, onExplore, onOpenArticle }) {
+function EditorialSlider({ title, ariaLabel, cards, showDocIcon, exploreTo }) {
   return (
     <SliderSection
       title={title}
       exploreLabel="Explore more"
-      onExploreClick={onExplore}
+      exploreTo={exploreTo}
       boxed={false}
       ariaLabel={ariaLabel}
     >
       {cards.map((card) => (
-        <a
-          key={card.title}
-          href="#editorial"
-          className="lw-editorial-card"
-          onClick={(e) => {
-            e.preventDefault();
-            onOpenArticle(card.title, card.img, card.source || defaultSource);
-          }}
-        >
+        <Link key={card.slug} to={`/guides/${card.slug}`} className="lw-editorial-card">
           <img
             src={card.img}
             alt={card.alt}
@@ -90,13 +76,15 @@ function EditorialSlider({ title, ariaLabel, cards, defaultSource, showDocIcon, 
               <span className="lw-mini-explore">Explore</span>
             )}
           </div>
-        </a>
+        </Link>
       ))}
     </SliderSection>
   );
 }
 
-export function HomeMidSliders({ onSearch, onSelectCity }) {
+export function HomeMidSliders() {
+  const toSearch = useSearchPath();
+  const inCity = (city) => toSearch('', { city });
   return (
     <>
       <MiniCardSlider
@@ -105,7 +93,7 @@ export function HomeMidSliders({ onSearch, onSelectCity }) {
         subtitle="Stay updated with the most requested UK trades and local services."
         ariaLabel="Trending Searches Near You"
         items={TRENDING_SEARCHES}
-        onItemClick={onSearch}
+        hrefFor={toSearch}
       />
 
       <MiniCardSlider
@@ -113,7 +101,7 @@ export function HomeMidSliders({ onSearch, onSelectCity }) {
         badge="NEW"
         ariaLabel="Explore Top UK Cities"
         items={TOP_UK_CITIES}
-        onItemClick={onSelectCity}
+        hrefFor={inCity}
       />
 
       <SliderSection
@@ -131,16 +119,9 @@ export function HomeMidSliders({ onSearch, onSelectCity }) {
             />
             <div className="lw-pop-body">
               <h3>{item.title}</h3>
-              <a
-                href="#enquire"
-                className="lw-enquire-btn"
-                onClick={(e) => {
-                  e.preventDefault();
-                  onSearch(item.title);
-                }}
-              >
+              <Link to={toSearch(item.title)} className="lw-enquire-btn">
                 {item.cta}
-              </a>
+              </Link>
             </div>
           </div>
         ))}
@@ -152,40 +133,36 @@ export function HomeMidSliders({ onSearch, onSelectCity }) {
         subtitle="Browse local British suppliers for cold-weather comfort and outdoor kit."
         ariaLabel="Winter Essentials"
         items={WINTER_ESSENTIALS}
-        onItemClick={onSearch}
+        hrefFor={toSearch}
       />
     </>
   );
 }
 
-export function HomeEditorialSliders({ onSearch, onOpenArticle }) {
+// Cards open real article pages; "Explore more" opens the matching tab of the Guides hub
+export function HomeEditorialSliders() {
   return (
     <>
       <EditorialSlider
-        title="Localworkman Guides"
-        ariaLabel="Localworkman Guides"
+        title="Local Workman Guides"
+        ariaLabel="Local Workman guides"
         cards={GUIDES_CARDS}
-        defaultSource="Localworkman UK Guide"
-        onExplore={() => onSearch('Localworkman Guides')}
-        onOpenArticle={onOpenArticle}
+        exploreTo="/guides?tab=guide"
       />
 
       <EditorialSlider
-        title="Related Articles"
-        ariaLabel="Related Articles"
+        title="Local Ideas"
+        ariaLabel="Local ideas"
         cards={ARTICLES_CARDS}
-        defaultSource="Localworkman UK Guide"
-        onExplore={() => onSearch('Related Articles')}
-        onOpenArticle={onOpenArticle}
+        exploreTo="/guides?tab=idea"
       />
 
       <EditorialSlider
-        title="UK News & Insights"
-        ariaLabel="UK Local Business News"
+        title="Local Workman Updates"
+        ariaLabel="Local Workman updates"
         cards={NEWS_CARDS}
         showDocIcon
-        onExplore={() => onSearch('UK News & Insights')}
-        onOpenArticle={onOpenArticle}
+        exploreTo="/guides?tab=update"
       />
     </>
   );
