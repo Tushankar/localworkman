@@ -46,7 +46,7 @@ export default function TraderSettings() {
   };
 
   return (
-    <div className="pt-container--narrow">
+    <>
       <PageHead title={t('nav.settings')} description="Your login, how we reach you and the language of your portal." />
       <Panel title="Your business" actions={<Badge tone="info">{TEAM_ROLES[teamRole] || 'Owner'}</Badge>}>
         <dl className="pt-dl">
@@ -85,22 +85,41 @@ export default function TraderSettings() {
             </Field>
           </div>
           <Field label={t('auth.email')} help="Contact support to change your login email." htmlFor="ts-email">
-            {(a) => <input {...a} className="lw-input" value={currentUser.email} disabled />}
+            {(a) => <input {...a} className="lw-input" value={currentUser.email} readOnly />}
           </Field>
           <fieldset className="tr-fieldset">
             <legend className="pt-label">{t('trader.notifyPrefs')}</legend>
-            <p className="pt-muted pt-small" style={{ margin: '0 0 var(--space-xs)' }}>New leads, counter-offers, payments and billing alerts.</p>
-            <div className="pt-stack" style={{ gap: 0 }}>
-              <Switch label="Email" checked={prefs.email} onChange={(v) => setPrefs({ ...prefs, email: v })} />
-              <Switch label="Text message" checked={prefs.sms} onChange={(v) => setPrefs({ ...prefs, sms: v })} />
-              <Switch label="Mobile push" checked={prefs.push} onChange={(v) => setPrefs({ ...prefs, push: v })} />
-            </div>
+            <p className="pt-muted pt-small" style={{ margin: 0 }}>New leads, counter-offers, payments and billing alerts.</p>
+            <ul className="tr-pref-list">
+              <li>
+                <div>
+                  <span className="pt-strong">Email</span>
+                  <span className="pt-muted pt-small">Quotes, counter-offers and billing alerts.</span>
+                </div>
+                <Switch label={<span className="visually-hidden">Email notifications</span>} checked={prefs.email} onChange={(v) => setPrefs({ ...prefs, email: v })} />
+              </li>
+              <li>
+                <div>
+                  <span className="pt-strong">Text message</span>
+                  <span className="pt-muted pt-small">Urgent new leads and booking confirmations.</span>
+                </div>
+                <Switch label={<span className="visually-hidden">Text message notifications</span>} checked={prefs.sms} onChange={(v) => setPrefs({ ...prefs, sms: v })} />
+              </li>
+              <li>
+                <div>
+                  <span className="pt-strong">Mobile push</span>
+                  <span className="pt-muted pt-small">Live messages while signed in.</span>
+                </div>
+                <Switch label={<span className="visually-hidden">Mobile push notifications</span>} checked={prefs.push} onChange={(v) => setPrefs({ ...prefs, push: v })} />
+              </li>
+            </ul>
           </fieldset>
         </div>
       </Panel>
 
       <Panel title={t('shell.language')} description="Applies straight away and is saved to your profile.">
-        <div className="pt-choices pt-choices--row">
+        <fieldset className="pt-choices pt-choices--row pt-fieldset">
+          <legend className="visually-hidden">{t('shell.language')}</legend>
           {LANGUAGE_OPTIONS.filter((o) => enabled[o.code] !== false || o.code === 'EN').map((o) => (
             <label key={o.code} className="pt-choice">
               <input type="radio" name="lang" checked={langCode === o.code} onChange={() => setLanguage(o.code)} />
@@ -109,7 +128,7 @@ export default function TraderSettings() {
               </span>
             </label>
           ))}
-        </div>
+        </fieldset>
       </Panel>
 
       <Panel
@@ -134,6 +153,6 @@ export default function TraderSettings() {
           </div>
         </div>
       </Panel>
-    </div>
+    </>
   );
 }

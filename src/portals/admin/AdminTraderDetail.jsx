@@ -108,10 +108,6 @@ export default function AdminTraderDetail() {
               </div>
             )}
           </Panel>
-
-          <Panel title="Jobs" flush>
-            {loading ? <SkeletonRows rows={3} /> : jobs.length === 0 ? <EmptyState icon={BriefcaseIcon} title="No jobs yet" text="Leads sent to this trader will appear here." /> : <JobsTable jobs={jobs} show={{ customer: true, trader: false, payout: true, assigned: tr.accountType === 'company' }} />}
-          </Panel>
         </div>
 
         <div className="pt-stack">
@@ -189,6 +185,10 @@ export default function AdminTraderDetail() {
           </Panel>
         </div>
       </div>
+
+      <Panel title="Jobs" flush>
+        {loading ? <SkeletonRows rows={3} /> : jobs.length === 0 ? <EmptyState icon={BriefcaseIcon} title="No jobs yet" text="Leads sent to this trader will appear here." /> : <JobsTable jobs={jobs} show={{ customer: true, trader: false, payout: true, assigned: tr.accountType === 'company' }} />}
+      </Panel>
 
       <ConfirmDialog
         open={subOpen}

@@ -101,40 +101,44 @@ export default function TraderDashboard() {
             ) : data.needsReply.length === 0 ? (
               <EmptyState icon={InboxIcon} title="Nobody is waiting on you" text={canManageBusiness ? 'New requests from customers in your postcodes land here first, with a notification.' : 'When a job is assigned to you and needs a reply, it shows here first.'} />
             ) : (
-              <table className="pt-table pt-table--stack">
-                <thead>
-                  <tr>
-                    <th scope="col">Request</th>
-                    <th scope="col">Customer</th>
-                    <th scope="col">Stage</th>
-                    <th scope="col" className="num">Waiting</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {data.needsReply.map((j) => (
-                    <tr key={j.id}>
-                      <td data-label="">
-                        <div className="pt-cell-title">
-                          <Link to={`/trader/jobs/${j.id}`}>{j.title}</Link>
-                          <span>
-                            {j.id}, {j.urgency}
-                          </span>
-                        </div>
-                      </td>
-                      <td data-label="Customer">
-                        {j.customer}
-                        <div className="pt-muted pt-small">{j.postcode}</div>
-                      </td>
-                      <td data-label="Stage">
-                        <StageBadge stage={j.stage} />
-                      </td>
-                      <td data-label="Waiting" className="num">
-                        {timeAgo(j.updatedAt)}
-                      </td>
+              <div className="pt-table-wrap">
+                <table className="pt-table pt-table--stack">
+                  <thead>
+                    <tr>
+                      <th scope="col">Request</th>
+                      <th scope="col">Customer</th>
+                      <th scope="col">Stage</th>
+                      <th scope="col" className="num">Waiting</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {data.needsReply.map((j) => (
+                      <tr key={j.id}>
+                        <td data-label="">
+                          <div className="pt-cell-title">
+                            <Link to={`/trader/jobs/${j.id}`}>{j.title}</Link>
+                            <span>
+                              {j.id}, {j.urgency}
+                            </span>
+                          </div>
+                        </td>
+                        <td data-label="Customer">
+                          <div className="pt-cell-title">
+                            <span>{j.customer}</span>
+                            <span>{j.postcode}</span>
+                          </div>
+                        </td>
+                        <td data-label="Stage">
+                          <StageBadge stage={j.stage} />
+                        </td>
+                        <td data-label="Waiting" className="num">
+                          {timeAgo(j.updatedAt)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             )}
           </Panel>
 
@@ -177,6 +181,13 @@ export default function TraderDashboard() {
             <Panel
               title={t('nav.team')}
               actions={<Link to="/trader/team" className="pt-link">{t('trader.manageTeam')}</Link>}
+              footer={
+                data.unassigned > 0 && (
+                  <Link to="/trader/leads?view=table&who=unassigned" className="lw-btn lw-btn-outline lw-btn-sm">
+                    <UsersIcon size={14} /> Assign jobs
+                  </Link>
+                )
+              }
             >
               <dl className="pt-dl">
                 <dt>Members</dt>
@@ -186,11 +197,6 @@ export default function TraderDashboard() {
                 <dt>Unassigned open jobs</dt>
                 <dd className="pt-num">{data.unassigned}</dd>
               </dl>
-              {data.unassigned > 0 && (
-                <Link to="/trader/leads?view=table&who=unassigned" className="lw-btn lw-btn-outline lw-btn-sm" style={{ marginTop: 'var(--space-md)' }}>
-                  <UsersIcon size={14} /> Assign jobs
-                </Link>
-              )}
             </Panel>
           )}
           <Panel flush title={t('trader.recentPayouts')} description="Klarna settles invoices, then pays out to your bank.">

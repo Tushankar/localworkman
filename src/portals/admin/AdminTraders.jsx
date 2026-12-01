@@ -77,7 +77,7 @@ export default function AdminTraders() {
       <PageHead title={t('admin.traders')} description="Verification, subscriptions and visibility for every trader account." actions={<ExportButtons onCsv={exportCsv} />} />
       <Panel flush>
         <div className="pt-toolbar">
-          <SearchBox label="Search traders" placeholder="Business, owner, company number or postcode" value={q} onChange={setQ} />
+          <SearchBox label="Search traders" placeholder="Business, owner, company or postcode" value={q} onChange={setQ} />
           <label className="visually-hidden" htmlFor="tr-type">
             Account type
           </label>

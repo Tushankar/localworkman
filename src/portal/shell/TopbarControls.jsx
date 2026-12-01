@@ -231,8 +231,7 @@ export function AccountMenu() {
     <div className="pt-pop-host" ref={pop.ref} onKeyDown={pop.onKeyDown}>
       <button
         type="button"
-        className="pt-iconbtn"
-        style={{ width: 'auto', padding: '0 4px' }}
+        className="pt-iconbtn pt-avatar-btn"
         aria-expanded={pop.open}
         aria-haspopup="menu"
         aria-label={`Account: ${currentUser.name}`}

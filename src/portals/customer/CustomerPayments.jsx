@@ -76,7 +76,7 @@ export default function CustomerPayments() {
                   <th scope="col">{t('customer.col.trader')}</th>
                   <th scope="col">{t('customer.col.dueDate')}</th>
                   <th scope="col" className="num">{t('customer.col.amount')}</th>
-                  <th scope="col"><span className="visually-hidden">Action</span></th>
+                  <th scope="col" className="num"><span className="visually-hidden">Action</span></th>
                 </tr>
               </thead>
               <tbody>
@@ -119,7 +119,7 @@ export default function CustomerPayments() {
                   <th scope="col">Klarna</th>
                   <th scope="col">{t('customer.col.paidOn')}</th>
                   <th scope="col" className="num">{t('customer.col.amount')}</th>
-                  <th scope="col"><span className="visually-hidden">Download</span></th>
+                  <th scope="col" className="num"><span className="visually-hidden">Download</span></th>
                 </tr>
               </thead>
               <tbody>

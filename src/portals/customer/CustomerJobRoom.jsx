@@ -52,7 +52,7 @@ function AcceptDialog({ job, open, onClose }) {
         <dt>Trader</dt>
         <dd>{job.traderName}</dd>
       </dl>
-      <p className="pt-muted pt-small" style={{ marginBottom: 0 }}>
+      <p className="pt-panel-foot-note pt-muted pt-small">
         The price cannot change without your agreement. You pay with Klarna only after the work is done. Contact details are shared once the booking is locked.
       </p>
       {error && <p className="pt-help is-error" role="alert">{error}</p>}
@@ -169,10 +169,9 @@ function ReasonDialog({ open, onClose, title, description, label, confirmLabel, 
         else setError(res?.error || '');
       }}
     >
-      <Field label={label} help={help} htmlFor="cu-reason" optional={minLength === 0}>
-        {(a) => <textarea {...a} id="cu-reason" className="lw-textarea" rows={4} value={text} onChange={(e) => setText(e.target.value)} aria-invalid={error ? 'true' : undefined} />}
+      <Field label={label} help={help} error={error} htmlFor="cu-reason" optional={minLength === 0}>
+        {(a) => <textarea {...a} id="cu-reason" className="lw-textarea" rows={4} value={text} onChange={(e) => setText(e.target.value)} />}
       </Field>
-      {error && <p className="pt-help is-error" role="alert" style={{ marginTop: 0 }}>{error}</p>}
     </ConfirmDialog>
   );
 }
@@ -190,7 +189,7 @@ function ReviewPanel({ job, trader }) {
   if (job.review) {
     return (
       <Panel title="Your verified review" id="review">
-        <div className="pt-stack" style={{ gap: 'var(--space-xs)' }}>
+        <div className="pt-stack pt-stack--tight">
           <div className="pt-row">
             <Stars value={job.review.rating} />
             <span className="pt-muted pt-small">{fmtDate(job.review.at)}</span>
@@ -219,8 +218,8 @@ function ReviewPanel({ job, trader }) {
   return (
     <Panel title={t('customer.leaveReview')} description="Only customers who paid through Local Workman can review." id="review">
       <form className="pt-form" onSubmit={submit} noValidate>
-        <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
-          <legend className="pt-label" style={{ marginBottom: 6 }}>Rating</legend>
+        <fieldset className="pt-fieldset">
+          <legend className="pt-label">Rating</legend>
           <div className="pt-rate">
             {[1, 2, 3, 4, 5].map((n) => (
               <button key={n} type="button" aria-pressed={n <= rating} aria-label={`${n} star${n > 1 ? 's' : ''}`} onClick={() => setRating(n)}>
@@ -296,12 +295,15 @@ export default function CustomerJobRoom() {
   if (!job) {
     return (
       <div className="pt-panel">
-        <ErrorState title="We could not find this job" text={`There is no job ${id} on your account. It may belong to another account.`} />
-        <div style={{ display: 'flex', justifyContent: 'center', paddingBottom: 'var(--space-xl)' }}>
-          <Link to="/customer/jobs" className="lw-btn lw-btn-outline">
-            Back to my jobs
-          </Link>
-        </div>
+        <ErrorState
+          title="We could not find this job"
+          text={`There is no job ${id} on your account. It may belong to another account.`}
+          action={
+            <Link to="/customer/jobs" className="lw-btn lw-btn-outline">
+              Back to my jobs
+            </Link>
+          }
+        />
       </div>
     );
   }
@@ -330,7 +332,7 @@ export default function CustomerJobRoom() {
 
   return (
     <>
-      <nav className="pt-crumbs" aria-label="Breadcrumb" style={{ marginBottom: 'var(--space-sm)' }}>
+      <nav className="pt-crumbs" aria-label="Breadcrumb">
         <Link to="/customer/jobs">{t('customer.jobsTitle')}</Link>
         <span aria-hidden="true">/</span>
         <span aria-current="page">{job.id}</span>
@@ -355,7 +357,7 @@ export default function CustomerJobRoom() {
           </button>
         </div>
       </header>
-      <div className="cu-progress">
+      <div className="pt-progress-card cu-progress">
         <StageProgress stage={job.stage} />
       </div>
 
@@ -464,7 +466,7 @@ export default function CustomerJobRoom() {
                 ))}
               </div>
             )}
-            <p className="pt-muted pt-small" style={{ marginBottom: 0 }}>{job.description}</p>
+            <p className="pt-panel-note-top pt-muted pt-small">{job.description}</p>
           </Panel>
 
           <Panel title={t('customer.timeline')}>
@@ -472,7 +474,7 @@ export default function CustomerJobRoom() {
           </Panel>
 
           <Panel title="Options">
-            <div className="pt-stack" style={{ gap: 'var(--space-xs)' }}>
+            <div className="pt-stack pt-stack--tight">
               <button type="button" className="lw-btn lw-btn-outline pt-btn-block" onClick={() => downloadCSV([job], JOB_CSV_COLUMNS, `${job.id}.csv`)}>
                 <DownloadIcon size={16} /> {t('action.exportCsv')}
               </button>
@@ -487,7 +489,7 @@ export default function CustomerJobRoom() {
                 </button>
               )}
               {!canCancel && !canDispute && (
-                <p className="pt-muted pt-small" style={{ margin: 0 }}>
+                <p className="pt-inline-note pt-muted pt-small">
                   <CheckIcon size={14} /> Nothing else to do on this job.
                 </p>
               )}

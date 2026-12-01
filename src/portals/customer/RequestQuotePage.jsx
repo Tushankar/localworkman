@@ -171,7 +171,7 @@ export default function RequestQuotePage() {
   const stepLabels = [t('customer.step.job'), t('customer.step.trader'), t('customer.step.review')];
 
   return (
-    <div className="pt-container--narrow" style={{ marginInline: 'auto' }}>
+    <div className="pt-container--narrow">
       <PageHead title={t('customer.requestQuote')} description="Free, with no obligation. You get a fixed written price in the chat before anything is booked." />
       <ol className="pt-steps" aria-label="Progress">
         {STEPS.map((s, i) => (
@@ -201,8 +201,8 @@ export default function RequestQuotePage() {
               </Field>
             </div>
             {category?.subServices?.length > 0 && (
-              <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
-                <legend className="pt-label" style={{ marginBottom: 6 }}>
+              <fieldset className="pt-fieldset">
+                <legend className="pt-label">
                   Type of work <span className="pt-label-opt">(optional)</span>
                 </legend>
                 <div className="pt-row">
@@ -218,8 +218,8 @@ export default function RequestQuotePage() {
               {(a) => <textarea {...a} className="lw-textarea" rows={5} value={d.description} onChange={(e) => set({ description: e.target.value })} aria-required="true" />}
             </Field>
 
-            <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
-              <legend className="pt-label" style={{ marginBottom: 6 }}>{t('customer.urgency')}</legend>
+            <fieldset className="pt-fieldset">
+              <legend className="pt-label">{t('customer.urgency')}</legend>
               <div className="pt-choices pt-choices--row">
                 {URGENCY_OPTIONS.map((u) => (
                   <label key={u} className="pt-choice">
@@ -325,12 +325,12 @@ export default function RequestQuotePage() {
               action={<Link to="/search" className="lw-btn lw-btn-outline">{t('customer.findTrader')}</Link>}
             />
           ) : (
-            <fieldset className="cu-traders" style={{ border: 0, margin: 0 }}>
+            <fieldset className="cu-traders pt-fieldset">
               <legend className="visually-hidden">{t('customer.step.trader')}</legend>
               {shown.map(({ tr, ai }, i) => (
                 <label key={tr.id} className="pt-choice cu-trader">
                   <input type="radio" name="rq-trader" checked={d.traderId === tr.id} onChange={() => set({ traderId: tr.id })} />
-                  <span className="pt-choice-body" style={{ flex: 1 }}>
+                  <span className="pt-choice-body">
                     <span className="cu-trader-top">
                       <strong>{tr.name}</strong>
                       {i === 0 && <Badge tone="sch">{t('customer.topMatch')}</Badge>}
@@ -400,7 +400,7 @@ export default function RequestQuotePage() {
               </div>
             </div>
           )}
-          <p className="pt-muted pt-small" style={{ marginBottom: 0 }}>
+          <p className="pt-panel-foot-note pt-muted pt-small">
             <CheckIcon size={14} /> Your address is only shared with the trader you choose.
           </p>
         </Panel>

@@ -102,10 +102,11 @@ export const formatExpiry = (v) => {
 };
 
 /** Add/remove UK outward codes (NW1, SE25) as chips */
-export function PostcodeChips({ value = [], onChange, id }) {
+export function PostcodeChips({ value = [], onChange, id, error: externalError }) {
   const { t } = useTranslation();
   const [draft, setDraft] = useState('');
   const [error, setError] = useState('');
+  const shownError = error || externalError;
   const add = () => {
     const codes = draft
       .toUpperCase()
@@ -157,8 +158,8 @@ export function PostcodeChips({ value = [], onChange, id }) {
           {t('trader.add')}
         </button>
       </div>
-      <div id={`${id}-help`} className={`pt-help ${error ? 'is-error' : ''}`}>
-        {error || 'The districts you cover. Customers searching there will see you.'}
+      <div id={`${id}-help`} className={`pt-help ${shownError ? 'is-error' : ''}`}>
+        {shownError || 'The districts you cover. Customers searching there will see you.'}
       </div>
     </div>
   );

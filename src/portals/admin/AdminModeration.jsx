@@ -73,18 +73,16 @@ export default function AdminModeration() {
 
       <div className="pt-grid pt-grid--main">
         <Panel flush>
-          <div style={{ padding: '0 var(--space-lg)' }}>
-            <Tabs
-              label="Queue"
-              value={tab}
-              onChange={setTab}
-              tabs={[
-                { value: 'open', label: t('admin.open'), count: open.length },
-                { value: 'done', label: t('admin.resolved'), count: s.moderationQueue.length - open.length },
-              ]}
-            />
-          </div>
-          <div className="pt-toolbar" style={{ borderTop: 0, paddingTop: 0 }}>
+          <Tabs
+            label="Queue"
+            value={tab}
+            onChange={setTab}
+            tabs={[
+              { value: 'open', label: t('admin.open'), count: open.length },
+              { value: 'done', label: t('admin.resolved'), count: s.moderationQueue.length - open.length },
+            ]}
+          />
+          <div className="pt-toolbar">
             <label className="visually-hidden" htmlFor="mod-cat">
               Category
             </label>
@@ -96,6 +94,10 @@ export default function AdminModeration() {
                 </option>
               ))}
             </select>
+            <span className="pt-spacer" />
+            <span className="pt-muted pt-small pt-num">
+              {list.length} {list.length === 1 ? 'flag' : 'flags'}
+            </span>
           </div>
 
           {loading ? (

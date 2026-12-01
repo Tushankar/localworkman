@@ -57,7 +57,7 @@ export default function AdminJobs() {
       />
       <Panel flush>
         <div className="pt-toolbar">
-          <SearchBox label="Search jobs" placeholder="Job ID, name, postcode, invoice or Klarna ref" value={q} onChange={setQ} />
+          <SearchBox label="Search jobs" placeholder="Job ID, name, postcode or Klarna" value={q} onChange={setQ} />
           <div className="pt-spacer" />
           <label className="visually-hidden" htmlFor="job-stage">
             Stage

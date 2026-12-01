@@ -103,34 +103,37 @@ export default function TraderBilling() {
         />
       )}
 
-      <div className="pt-grid pt-grid--2" style={{ alignItems: 'start' }}>
-        <Panel title="Subscription" actions={<SubBadge status={status} />}>
+      <div className="pt-grid pt-grid--2">
+        <Panel
+          title="Subscription"
+          actions={<SubBadge status={status} />}
+          footer={
+            !loading && (
+              sub.cancelAtPeriodEnd ? (
+                <button type="button" className="lw-btn lw-btn-outline lw-btn-sm" onClick={() => setCancelAtPeriodEnd(false)}>
+                  {t('trader.resume')}
+                </button>
+              ) : (
+                <button type="button" className="lw-btn pt-btn-danger lw-btn-sm" onClick={() => setCancelOpen(true)}>
+                  {t('trader.cancelAtEnd')}
+                </button>
+              )
+            )
+          }
+        >
           {loading ? (
             <SkeletonRows rows={2} />
           ) : (
-            <>
-              <dl className="pt-dl">
-                <dt>Plan</dt>
-                <dd>Local Workman Trader, monthly</dd>
-                <dt>Price</dt>
-                <dd className="pt-num">{formatGBP(price)} inc. VAT</dd>
-                <dt>Member since</dt>
-                <dd>{fmtDate(sub.startedOn)}</dd>
-                <dt>{sub.cancelAtPeriodEnd ? 'Ends on' : status === 'past_due' || status === 'paused' ? 'Was due' : 'Renews on'}</dt>
-                <dd>{fmtDate(sub.renewsOn)}</dd>
-              </dl>
-              <div className="pt-row" style={{ marginTop: 'var(--space-lg)' }}>
-                {sub.cancelAtPeriodEnd ? (
-                  <button type="button" className="lw-btn lw-btn-outline" onClick={() => setCancelAtPeriodEnd(false)}>
-                    {t('trader.resume')}
-                  </button>
-                ) : (
-                  <button type="button" className="lw-btn pt-btn-danger" onClick={() => setCancelOpen(true)}>
-                    {t('trader.cancelAtEnd')}
-                  </button>
-                )}
-              </div>
-            </>
+            <dl className="pt-dl">
+              <dt>Plan</dt>
+              <dd>Local Workman Trader, monthly</dd>
+              <dt>Price</dt>
+              <dd className="pt-num">{formatGBP(price)} inc. VAT</dd>
+              <dt>Member since</dt>
+              <dd>{fmtDate(sub.startedOn)}</dd>
+              <dt>{sub.cancelAtPeriodEnd ? 'Ends on' : status === 'past_due' || status === 'paused' ? 'Was due' : 'Renews on'}</dt>
+              <dd>{fmtDate(sub.renewsOn)}</dd>
+            </dl>
           )}
         </Panel>
         <Panel
@@ -141,22 +144,28 @@ export default function TraderBilling() {
             </button>
           }
         >
-          {sub.card ? (
-            <div className="tr-card-row">
-              <CardIcon size={22} />
-              <div className="pt-cell-title">
-                <strong>
-                  {sub.card.brand} ending {sub.card.last4}
-                </strong>
-                <span>Expires {sub.card.exp}</span>
-              </div>
-            </div>
+          {loading ? (
+            <SkeletonRows rows={2} />
           ) : (
-            <p className="pt-muted" style={{ margin: 0 }}>No card on file.</p>
+            <>
+              {sub.card ? (
+                <div className="tr-card-row">
+                  <CardIcon size={22} />
+                  <div className="pt-cell-title">
+                    <strong>
+                      {sub.card.brand} ending {sub.card.last4}
+                    </strong>
+                    <span>Expires {sub.card.exp}</span>
+                  </div>
+                </div>
+              ) : (
+                <p className="pt-muted" style={{ margin: 0 }}>No card on file.</p>
+              )}
+              <p className="pt-panel-foot-note pt-muted pt-small">
+                Charged on the renewal date each month. A VAT receipt is emailed and listed below.
+              </p>
+            </>
           )}
-          <p className="pt-muted pt-small" style={{ margin: 'var(--space-md) 0 0' }}>
-            Charged on the renewal date each month. A VAT receipt is emailed and listed below.
-          </p>
         </Panel>
       </div>
 
@@ -193,44 +202,46 @@ export default function TraderBilling() {
         ) : invoices.length === 0 ? (
           <EmptyState icon={ReceiptIcon} title="No invoices yet" text="Your first receipt appears here when the subscription starts." />
         ) : (
-          <table className="pt-table pt-table--stack">
-            <thead>
-              <tr>
-                <th scope="col">Date</th>
-                <th scope="col">Invoice</th>
-                <th scope="col" className="num">VAT</th>
-                <th scope="col" className="num">Total</th>
-                <th scope="col">Status</th>
-                <th scope="col">
-                  <span className="visually-hidden">Receipt</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {invoices.map((inv) => (
-                <tr key={inv.id}>
-                  <td data-label="">
-                    <span className="pt-strong">{fmtDate(inv.date)}</span>
-                  </td>
-                  <td data-label="Invoice">{inv.id}</td>
-                  <td data-label="VAT" className="num">
-                    {formatGBP(inv.vat)}
-                  </td>
-                  <td data-label="Total" className="num">
-                    {formatGBP(inv.amount)}
-                  </td>
-                  <td data-label="Status">
-                    <Badge tone={INV_TONE[inv.status] || 'neutral'}>{inv.status.charAt(0).toUpperCase() + inv.status.slice(1)}</Badge>
-                  </td>
-                  <td data-label="Receipt">
-                    <button type="button" className="lw-btn pt-btn-ghost lw-btn-sm" onClick={() => receipt(inv)}>
-                      <DownloadIcon size={14} /> PDF
-                    </button>
-                  </td>
+          <div className="pt-table-wrap">
+            <table className="pt-table pt-table--stack">
+              <thead>
+                <tr>
+                  <th scope="col">Date</th>
+                  <th scope="col">Invoice</th>
+                  <th scope="col" className="num">VAT</th>
+                  <th scope="col" className="num">Total</th>
+                  <th scope="col">Status</th>
+                  <th scope="col" className="num">
+                    <span className="visually-hidden">Receipt</span>
+                  </th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {invoices.map((inv) => (
+                  <tr key={inv.id}>
+                    <td data-label="">
+                      <span className="pt-strong">{fmtDate(inv.date)}</span>
+                    </td>
+                    <td data-label="Invoice">{inv.id}</td>
+                    <td data-label="VAT" className="num">
+                      {formatGBP(inv.vat)}
+                    </td>
+                    <td data-label="Total" className="num">
+                      {formatGBP(inv.amount)}
+                    </td>
+                    <td data-label="Status">
+                      <Badge tone={INV_TONE[inv.status] || 'neutral'}>{inv.status.charAt(0).toUpperCase() + inv.status.slice(1)}</Badge>
+                    </td>
+                    <td data-label="" className="num">
+                      <button type="button" className="lw-btn pt-btn-ghost lw-btn-sm" onClick={() => receipt(inv)}>
+                        <DownloadIcon size={14} /> PDF
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </Panel>
 

@@ -57,12 +57,15 @@ export default function TraderJobRoom() {
   if (!job) {
     return (
       <Panel>
-        <ErrorState title="We could not find that job." text={canManageBusiness ? 'It may belong to another trader, or the link is out of date.' : 'It may have been reassigned to someone else on your team.'} />
-        <div style={{ textAlign: 'center' }}>
-          <Link to="/trader/leads" className="lw-btn lw-btn-outline">
-            {canManageBusiness ? t('nav.leads') : t('nav.myJobs')}
-          </Link>
-        </div>
+        <ErrorState
+          title="We could not find that job."
+          text={canManageBusiness ? 'It may belong to another trader, or the link is out of date.' : 'It may have been reassigned to someone else on your team.'}
+          action={
+            <Link to="/trader/leads" className="lw-btn lw-btn-outline">
+              {canManageBusiness ? t('nav.leads') : t('nav.myJobs')}
+            </Link>
+          }
+        />
       </Panel>
     );
   }
@@ -87,7 +90,6 @@ export default function TraderJobRoom() {
         description={`${job.customer}, ${job.postcode}. Requested ${fmtDateTime(job.createdAt)}.`}
         actions={
           <>
-            <StageBadge stage={job.stage} />
             <Link to={`/trader/messages/${job.id}`} className="lw-btn lw-btn-outline">
               <ChatIcon size={16} /> {t('trader.openInMessages')}
             </Link>
@@ -107,12 +109,14 @@ export default function TraderJobRoom() {
           {job.dispute.resolution}
         </Banner>
       )}
+      <div className="pt-progress-card">
+        <StageProgress stage={job.stage} />
+      </div>
       <div className="pt-room">
         <section className="pt-panel pt-chat" aria-label="Conversation with customer">
           <div className="pt-panel-head">
-            <div style={{ minWidth: 0, flex: 1 }}>
-              <StageProgress stage={job.stage} />
-            </div>
+            <h2>Conversation</h2>
+            <StageBadge stage={job.stage} />
           </div>
           <ChatThread job={job} viewer="trader" counterActions={counterActions} />
           <Composer job={job} disabled={closed && job.stage !== 'PAID & CLOSED'} disabledReason={`This job is ${job.stage.toLowerCase()}. The conversation is read-only.`} />
@@ -188,7 +192,18 @@ function ActionPanel({ job }) {
 
   if (job.stage === 'WORK COMPLETED') {
     return (
-      <Panel title={`Invoice ${job.invoice?.number}`} description="Sent to the customer to pay with Klarna.">
+      <Panel
+        title={`Invoice ${job.invoice?.number}`}
+        description="Sent to the customer to pay with Klarna."
+        footer={
+          <div className="pt-row">
+            <button type="button" className="lw-btn lw-btn-outline" onClick={() => downloadInvoicePDF(job, myTrader, rawState.settings.vatRate)}>
+              <ReceiptIcon size={16} /> {t('trader.downloadInvoice')}
+            </button>
+            <DisputeButton job={job} />
+          </div>
+        }
+      >
         <dl className="pt-dl">
           <dt>Amount</dt>
           <dd className="pt-num">{formatGBP(job.invoice?.amount)}</dd>
@@ -201,12 +216,6 @@ function ActionPanel({ job }) {
             <Badge tone="warn">Awaiting customer payment</Badge>
           </dd>
         </dl>
-        <div className="pt-row" style={{ marginTop: 'var(--space-md)' }}>
-          <button type="button" className="lw-btn lw-btn-outline" onClick={() => downloadInvoicePDF(job, myTrader, rawState.settings.vatRate)}>
-            <ReceiptIcon size={16} /> {t('trader.downloadInvoice')}
-          </button>
-          <DisputeButton job={job} />
-        </div>
       </Panel>
     );
   }
@@ -214,7 +223,18 @@ function ActionPanel({ job }) {
   if (job.stage === 'PAID & CLOSED') {
     const ps = job.klarna?.payoutStatus;
     return (
-      <Panel title="Paid" description={`Settled via Klarna (${KLARNA_LABELS[job.klarna?.option] || 'Klarna'}).`}>
+      <Panel
+        title="Paid"
+        description={`Settled via Klarna (${KLARNA_LABELS[job.klarna?.option] || 'Klarna'}).`}
+        footer={
+          <div className="pt-row">
+            <button type="button" className="lw-btn lw-btn-outline" onClick={() => downloadInvoicePDF(job, myTrader, rawState.settings.vatRate)}>
+              <ReceiptIcon size={16} /> {t('trader.downloadInvoice')}
+            </button>
+            <DisputeButton job={job} />
+          </div>
+        }
+      >
         <dl className="pt-dl">
           <dt>Invoice</dt>
           <dd>{job.invoice?.number}</dd>
@@ -239,12 +259,6 @@ function ActionPanel({ job }) {
           <dt>Review</dt>
           <dd>{job.review ? `${job.review.rating} of 5` : 'Not yet reviewed'}</dd>
         </dl>
-        <div className="pt-row" style={{ marginTop: 'var(--space-md)' }}>
-          <button type="button" className="lw-btn lw-btn-outline" onClick={() => downloadInvoicePDF(job, myTrader, rawState.settings.vatRate)}>
-            <ReceiptIcon size={16} /> {t('trader.downloadInvoice')}
-          </button>
-          <DisputeButton job={job} />
-        </div>
       </Panel>
     );
   }

@@ -18,7 +18,7 @@ export default function NotificationsPage() {
   const list = useMemo(() => (filter === 'unread' ? myNotifications.filter((n) => !n.read) : myNotifications), [filter, myNotifications]);
 
   return (
-    <div className="pt-container--narrow" style={{ marginInline: 'auto' }}>
+    <div className="pt-container--narrow">
       <PageHead
         title={t('shell.notifications')}
         description="Quotes, bookings, invoices and account messages."
@@ -50,13 +50,12 @@ export default function NotificationsPage() {
         ) : list.length === 0 ? (
           <EmptyState icon={BellIcon} title={filter === 'unread' ? 'No unread notifications' : 'No notifications yet'} text="New quotes, bookings and payments will appear here and in the bell at the top." />
         ) : (
-          <ul style={{ listStyle: 'none', margin: 0, padding: 'var(--space-xs)' }}>
+          <ul className="pt-notif-list">
             {list.map((n) => (
               <li key={n.id}>
                 <button
                   type="button"
                   className={`pt-pop-item pt-notif ${n.read ? '' : 'is-unread'}`}
-                  style={{ padding: 'var(--space-sm) var(--space-md)' }}
                   onClick={() => {
                     if (!n.read) markNotificationsRead([n.id]);
                     navigate(linkFor(n.link, currentUser.role));

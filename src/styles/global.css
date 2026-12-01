@@ -444,10 +444,16 @@
   resize: vertical;
   min-height: 6rem;
 }
-.lw-input:hover,
-.lw-select:hover,
-.lw-textarea:hover {
+.lw-input:hover:not(:read-only),
+.lw-select:hover:not(:disabled),
+.lw-textarea:hover:not(:read-only) {
   background: var(--color-paper-2);
+}
+.lw-input:read-only,
+.lw-textarea:read-only {
+  background: var(--color-paper-2);
+  color: var(--color-ink-2);
+  cursor: default;
 }
 .lw-input:focus-visible,
 .lw-select:focus-visible,

@@ -7,12 +7,13 @@
 .cu-needs { list-style: none; margin: 0; padding: 0; }
 .cu-needs li {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr) auto minmax(136px, auto);
   align-items: center;
   gap: var(--space-md);
-  padding: var(--space-sm) var(--space-lg);
+  padding: var(--space-md) var(--space-lg);
   border-bottom: var(--rule-hair) solid var(--color-rule);
 }
+.cu-needs li .lw-btn { justify-self: end; }
 .cu-needs li:last-child { border-bottom: 0; }
 .cu-needs-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .cu-needs-text a { border-radius: 4px; }
@@ -23,18 +24,22 @@
 /* Job room header */
 .cu-room-head {
   display: flex;
-  align-items: flex-start;
+  align-items: flex-end;
   justify-content: space-between;
   gap: var(--space-md);
   flex-wrap: wrap;
+  padding-bottom: var(--space-md);
+  border-bottom: var(--rule-hair) solid var(--color-rule);
   margin-bottom: var(--space-md);
 }
 .cu-room-title { display: flex; flex-direction: column; gap: var(--space-xs); min-width: 0; }
 .cu-room-title h1 {
   margin: 0;
-  font-size: var(--text-xl);
-  line-height: 1.2;
-  letter-spacing: var(--tracking-tight);
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 1.4vw + 1rem, 1.875rem);
+  font-weight: var(--display-weight);
+  line-height: 1.15;
+  letter-spacing: var(--tracking-display);
   text-wrap: balance;
 }
 .cu-progress {
@@ -76,7 +81,8 @@
   padding: var(--space-sm) 0;
   border-bottom: var(--rule-hair) solid var(--color-rule);
 }
-.cu-pref-list li:last-child { border-bottom: 0; }
+.cu-pref-list li:first-child { padding-top: 0; }
+.cu-pref-list li:last-child { border-bottom: 0; padding-bottom: 0; }
 .cu-pref-list li > div { display: flex; flex-direction: column; gap: 2px; }
 
 /* Request a quote: trader choice */
@@ -100,6 +106,6 @@
   .cu-needs li { grid-template-columns: minmax(0, 1fr); gap: var(--space-xs); padding: var(--space-sm) var(--space-md); }
   .cu-needs li .lw-btn, .cu-needs li .pt-badge { justify-self: start; }
   .cu-traders { padding: var(--space-sm); }
-  .cu-progress { padding: var(--space-sm) var(--space-md); overflow-x: auto; }
-  .cu-progress .pt-progress { min-width: 520px; }
+  .cu-progress { padding: var(--space-sm) var(--space-md); overflow-x: auto; scrollbar-width: none; -ms-overflow-style: none; }
+  .cu-progress::-webkit-scrollbar { display: none; }
 }

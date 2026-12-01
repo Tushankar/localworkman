@@ -77,7 +77,7 @@ export default function CustomerOverview() {
       />
 
       {loading ? (
-        <div className="pt-panel" style={{ marginBottom: 'var(--space-md)' }}>
+        <div className="pt-panel pt-panel--stat-skel">
           <SkeletonRows rows={2} />
         </div>
       ) : (

@@ -62,7 +62,7 @@ export default function AdminJobDetail() {
         </Banner>
       )}
 
-      <div className="pt-panel" style={{ padding: 'var(--space-md) var(--space-lg)', marginBottom: 'var(--space-md)' }}>
+      <div className="pt-progress-card">
         <StageProgress stage={job.stage} />
       </div>
 

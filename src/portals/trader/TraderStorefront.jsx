@@ -134,7 +134,7 @@ function ProfileTab({ draft, set, onSave }) {
       <div className="pt-form">
         <div className="tr-logo-row">
           <div className="tr-logo">{draft.logo ? <img src={draft.logo} alt="Company logo" width="72" height="72" /> : <span>{draft.name.slice(0, 2).toUpperCase()}</span>}</div>
-          <div className="pt-field" style={{ flex: 1 }}>
+          <div className="pt-field">
             <span className="pt-label">{t('trader.logo')}</span>
             <div className="pt-row">
               <label className="lw-btn lw-btn-outline tr-file">
@@ -205,36 +205,38 @@ function ServicesTab({ draft, set, onSave }) {
       {draft.services.length === 0 ? (
         <EmptyState title="No services listed" text="Add your most requested jobs with a from-price, like Boiler service from £89." />
       ) : (
-        <table className="pt-table">
-          <thead>
-            <tr>
-              <th scope="col">Service</th>
-              <th scope="col" style={{ width: 180 }}>Price from</th>
-              <th scope="col" style={{ width: 60 }}>
-                <span className="visually-hidden">Remove</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {draft.services.map((s, i) => (
-              <tr key={i}>
-                <td>
-                  <label htmlFor={`svc-n-${i}`} className="visually-hidden">Service name</label>
-                  <input id={`svc-n-${i}`} className="lw-input" value={s.name} placeholder="Combi boiler repair" onChange={(e) => update(i, 'name', e.target.value)} />
-                </td>
-                <td>
-                  <label htmlFor={`svc-p-${i}`} className="visually-hidden">Price from</label>
-                  <MoneyInput id={`svc-p-${i}`} value={s.price} onChange={(v) => update(i, 'price', v)} />
-                </td>
-                <td>
-                  <button type="button" className="pt-iconbtn" aria-label={`Remove ${s.name || 'service'}`} onClick={() => set('services')(draft.services.filter((_, j) => j !== i))}>
-                    <TrashIcon size={16} />
-                  </button>
-                </td>
+        <div className="pt-table-wrap">
+          <table className="pt-table pt-table--stack">
+            <thead>
+              <tr>
+                <th scope="col">Service</th>
+                <th scope="col" style={{ width: 180 }}>Price from</th>
+                <th scope="col" className="num" style={{ width: 60 }}>
+                  <span className="visually-hidden">Remove</span>
+                </th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {draft.services.map((s, i) => (
+                <tr key={i}>
+                  <td data-label="Service">
+                    <label htmlFor={`svc-n-${i}`} className="visually-hidden">Service name</label>
+                    <input id={`svc-n-${i}`} className="lw-input" value={s.name} placeholder="Combi boiler repair" onChange={(e) => update(i, 'name', e.target.value)} />
+                  </td>
+                  <td data-label="Price from">
+                    <label htmlFor={`svc-p-${i}`} className="visually-hidden">Price from</label>
+                    <MoneyInput id={`svc-p-${i}`} value={s.price} onChange={(v) => update(i, 'price', v)} />
+                  </td>
+                  <td data-label="" className="num">
+                    <button type="button" className="pt-iconbtn" aria-label={`Remove ${s.name || 'service'}`} onClick={() => set('services')(draft.services.filter((_, j) => j !== i))}>
+                      <TrashIcon size={16} />
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </Panel>
   );
@@ -370,7 +372,7 @@ function BusinessTab({ trader, onSave }) {
             <dt>Trading name</dt>
             <dd>{trader.name}</dd>
           </dl>
-          <p className="pt-muted" style={{ margin: 'var(--space-md) 0 0', maxWidth: '64ch' }}>
+          <p className="pt-panel-note-top pt-muted">
             Sole traders invoice in their own name, so there is nothing more to add here. If you incorporate as a limited company, contact support to switch account type and add admins and engineers to your team.
           </p>
         </>

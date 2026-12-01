@@ -13,10 +13,10 @@ export function PageHead({ title, description, actions, crumbs }) {
   return (
     <>
       {crumbs && (
-        <nav className="pt-crumbs" aria-label="Breadcrumb" style={{ marginBottom: 'var(--space-sm)' }}>
+        <nav className="pt-crumbs" aria-label="Breadcrumb">
           {crumbs.map((c, i) =>
             c.to ? (
-              <span key={c.label} className="pt-row" style={{ gap: 'var(--space-xs)' }}>
+              <span key={c.label} className="pt-row">
                 <Link to={c.to}>{c.label}</Link>
                 <span aria-hidden="true">/</span>
               </span>
@@ -101,7 +101,7 @@ export function StageProgress({ stage }) {
     return <StageBadge stage={stage} />;
   }
   return (
-    <ol className="pt-progress" aria-label="Job progress" style={{ listStyle: 'none', margin: 0, padding: 0 }}>
+    <ol className="pt-progress" aria-label="Job progress">
       {JOB_STAGES.map((s, i) => (
         <li
           key={s}
@@ -143,13 +143,14 @@ export function EmptyState({ icon: Icon, title, text, action }) {
   );
 }
 
-export function ErrorState({ title = 'Something went wrong loading this.', text, onRetry }) {
+export function ErrorState({ title = 'Something went wrong loading this.', text, onRetry, action }) {
   const { t } = useTranslation();
   return (
     <div className="pt-empty" role="alert">
       <AlertIcon size={28} />
       <h3>{title}</h3>
       {text && <p>{text}</p>}
+      {action}
       {onRetry && (
         <button type="button" className="lw-btn lw-btn-outline" onClick={onRetry}>
           {t('action.retry')}

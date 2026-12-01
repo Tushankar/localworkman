@@ -42,7 +42,7 @@ export default function JobsTable({ jobs, show = { customer: true, trader: true,
             <th className="num">Value</th>
             <th>Klarna</th>
             {show.payout && <th>Payout</th>}
-            <th>Updated</th>
+            <th className="num">Updated</th>
           </tr>
         </thead>
         <tbody>
@@ -62,13 +62,10 @@ export default function JobsTable({ jobs, show = { customer: true, trader: true,
               {show.trader && <td data-label="Trader">{j.traderName}</td>}
               {show.assigned && <td data-label="Assigned to">{assigneeName(rawState.users, j) || <span className="pt-muted">Unassigned</span>}</td>}
               <td data-label="Stage">
-                <StageBadge stage={j.stage} />
-                {j.dispute?.status === 'open' && (
-                  <>
-                    {' '}
-                    <Badge tone="danger">Disputed</Badge>
-                  </>
-                )}
+                <span className="pt-row" style={{ gap: 'var(--space-2xs)' }}>
+                  <StageBadge stage={j.stage} />
+                  {j.dispute?.status === 'open' && <Badge tone="danger">Disputed</Badge>}
+                </span>
               </td>
               <td data-label="Value" className="num">
                 {jobValue(j) != null ? formatGBP(jobValue(j)) : <span className="pt-muted">None</span>}
@@ -81,7 +78,7 @@ export default function JobsTable({ jobs, show = { customer: true, trader: true,
                   <PayoutBadge job={j} />
                 </td>
               )}
-              <td data-label="Updated" className="pt-muted">
+              <td data-label="Updated" className="num pt-muted">
                 {timeAgo(j.updatedAt)}
               </td>
             </tr>

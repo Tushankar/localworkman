@@ -41,17 +41,19 @@ export default function TraderOnboarding() {
   return (
     <div className="pt-app tr-onb">
       <header className="pt-topbar">
-        <div className="pt-topbar-start">
-          <Link to="/" className="pt-brand" aria-label="Local Workman home">
-            <img src={logoImg} alt="" width="131" height="32" />
-          </Link>
-        </div>
-        <div className="pt-topbar-end">
-          <span className="pt-muted pt-hide-sm">{currentUser.email}</span>
-          <LanguageSwitcher compact />
-          <button type="button" className="lw-btn pt-btn-ghost" onClick={logout}>
-            {t('nav.signOut')}
-          </button>
+        <div className="pt-topbar-inner tr-onb-wrap">
+          <div className="pt-topbar-start">
+            <Link to="/" className="pt-brand" aria-label="Local Workman home">
+              <img src={logoImg} alt="" width="131" height="32" />
+            </Link>
+          </div>
+          <div className="pt-topbar-end">
+            <span className="pt-muted pt-hide-sm">{currentUser.email}</span>
+            <LanguageSwitcher compact />
+            <button type="button" className="lw-btn pt-btn-ghost" onClick={logout}>
+              {t('nav.signOut')}
+            </button>
+          </div>
         </div>
       </header>
       <main id="pt-main" className="pt-main">
@@ -167,7 +169,7 @@ function BusinessStep({ onNext }) {
           <div className="tr-logo" aria-hidden={!f.logo}>
             {f.logo ? <img src={f.logo} alt="Company logo preview" width="72" height="72" /> : <span>{(f.name || 'LW').slice(0, 2).toUpperCase()}</span>}
           </div>
-          <div className="pt-field" style={{ flex: 1 }}>
+          <div className="pt-field">
             <span className="pt-label">{t('trader.logo')} <span className="pt-label-opt">(optional)</span></span>
             <div className="pt-row">
               <label className="lw-btn lw-btn-outline tr-file">
@@ -284,8 +286,7 @@ function TradesStep({ onNext, onBack }) {
             <div className="pt-help">1 to 50 miles from your base.</div>
           </div>
         </div>
-        <PostcodeChips id="ob-postcodes" value={postcodes} onChange={setPostcodes} />
-        {errors.postcodes && <div className="pt-help is-error" role="alert">{errors.postcodes}</div>}
+        <PostcodeChips id="ob-postcodes" value={postcodes} onChange={setPostcodes} error={errors.postcodes} />
       </form>
     </Panel>
   );
@@ -384,11 +385,7 @@ function SubscriptionStep({ onBack }) {
     <div className="tr-checkout">
       <Panel title={t('trader.step.subscription')} description="Secure card payment by Stripe. Cancel any time from Billing." footer={<StepNav form="ob-pay" onBack={onBack} busy={busy} nextLabel={`${t('trader.startSubscription')}, ${formatGBP(price)}`} />}>
         {errors.form && (
-          <div className="pt-banner pt-banner--danger" role="alert">
-            <div className="pt-banner-body">
-              <strong>{errors.form}</strong>
-            </div>
-          </div>
+          <Banner tone="danger" title={errors.form} />
         )}
         <form id="ob-pay" className="pt-form" onSubmit={submit} noValidate>
           <Field label={t('trader.cardNumber')} error={errors.number} help="Test cards: 4242 4242 4242 4242 succeeds, 4000 0000 0000 0002 is declined." htmlFor="cc-number">

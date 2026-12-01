@@ -81,7 +81,7 @@ export default function TraderTeam() {
                   <th scope="col">Role</th>
                   <th scope="col">Joined</th>
                   <th scope="col" className="num">Open jobs</th>
-                  <th scope="col">
+                  <th scope="col" className="num">
                     <span className="visually-hidden">Actions</span>
                   </th>
                 </tr>
@@ -126,7 +126,7 @@ export default function TraderTeam() {
                       <td data-label="Open jobs" className="num">
                         {openCount[m.id] || 0}
                       </td>
-                      <td data-label="">
+                      <td data-label="" className="num">
                         {!isOwner && !isMe && (
                           <button type="button" className="lw-btn pt-btn-ghost lw-btn-sm" onClick={() => setRemoving(m)}>
                             Remove
@@ -148,53 +148,55 @@ export default function TraderTeam() {
         ) : invites.length === 0 ? (
           <EmptyState title="No invites waiting" text="Invite an admin to share the running of the business, or an engineer to take assigned jobs." />
         ) : (
-          <table className="pt-table pt-table--stack">
-            <thead>
-              <tr>
-                <th scope="col">Invited</th>
-                <th scope="col">Role</th>
-                <th scope="col">Sent</th>
-                <th scope="col">
-                  <span className="visually-hidden">Actions</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {invites.map((i) => (
-                <tr key={i.id}>
-                  <td data-label="">
-                    <div className="pt-cell-title">
-                      <strong>{i.name}</strong>
-                      <span>{i.email}</span>
-                    </div>
-                  </td>
-                  <td data-label="Role">
-                    <Badge tone={ROLE_TONE[i.teamRole]}>{TEAM_ROLES[i.teamRole]}</Badge>
-                  </td>
-                  <td data-label="Sent">
-                    {fmtDate(i.at)} by {i.invitedBy}
-                  </td>
-                  <td data-label="">
-                    <div className="pt-row" style={{ justifyContent: 'flex-end' }}>
-                      <button type="button" className="lw-btn lw-btn-outline lw-btn-sm" onClick={() => copy(inviteLink(i.id), () => showToast('Invite link copied'))}>
-                        Copy invite link
-                      </button>
-                      <button
-                        type="button"
-                        className="lw-btn pt-btn-ghost lw-btn-sm"
-                        onClick={() => {
-                          revokeInvite(i.id);
-                          showToast(`Invite for ${i.name} revoked`);
-                        }}
-                      >
-                        Revoke
-                      </button>
-                    </div>
-                  </td>
+          <div className="pt-table-wrap">
+            <table className="pt-table pt-table--stack">
+              <thead>
+                <tr>
+                  <th scope="col">Invited</th>
+                  <th scope="col">Role</th>
+                  <th scope="col">Sent</th>
+                  <th scope="col" className="num">
+                    <span className="visually-hidden">Actions</span>
+                  </th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {invites.map((i) => (
+                  <tr key={i.id}>
+                    <td data-label="">
+                      <div className="pt-cell-title">
+                        <strong>{i.name}</strong>
+                        <span>{i.email}</span>
+                      </div>
+                    </td>
+                    <td data-label="Role">
+                      <Badge tone={ROLE_TONE[i.teamRole]}>{TEAM_ROLES[i.teamRole]}</Badge>
+                    </td>
+                    <td data-label="Sent">
+                      {fmtDate(i.at)} by {i.invitedBy}
+                    </td>
+                    <td data-label="" className="num">
+                      <div className="pt-row" style={{ justifyContent: 'flex-end' }}>
+                        <button type="button" className="lw-btn lw-btn-outline lw-btn-sm" onClick={() => copy(inviteLink(i.id), () => showToast('Invite link copied'))}>
+                          Copy invite link
+                        </button>
+                        <button
+                          type="button"
+                          className="lw-btn pt-btn-ghost lw-btn-sm"
+                          onClick={() => {
+                            revokeInvite(i.id);
+                            showToast(`Invite for ${i.name} revoked`);
+                          }}
+                        >
+                          Revoke
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </Panel>
 

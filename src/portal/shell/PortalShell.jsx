@@ -191,10 +191,12 @@ export default function PortalShell({ role }) {
     <div className={`pt-app pt-app--side ${drawer ? 'is-drawer-open' : ''}`}>
       <a href="#pt-main" className="visually-hidden">Skip to content</a>
       <aside className="pt-side" aria-label={`${roleLabel} navigation`}>
-        <Link to={portalPathFor(role)} className="pt-brand" aria-label="Local Workman dashboard">
-          <img src={logoImg} alt="" width="131" height="32" />
-        </Link>
-        <div className="pt-role">{roleLabel} portal</div>
+        <div className="pt-side-head">
+          <Link to={portalPathFor(role)} className="pt-brand" aria-label="Local Workman dashboard">
+            <img src={logoImg} alt="" width="131" height="32" />
+          </Link>
+          <div className="pt-role">{roleLabel} portal</div>
+        </div>
         <nav className="pt-nav">
           <NavItems items={items} />
         </nav>
@@ -202,28 +204,30 @@ export default function PortalShell({ role }) {
           <Link to="/" className="pt-nav-link">
             <GlobeIcon size={18} /> {t('nav.viewSite')}
           </Link>
-          <button type="button" className="pt-nav-link" style={{ border: 0, background: 'transparent', cursor: 'pointer', font: 'inherit', textAlign: 'start' }} onClick={logout}>
+          <button type="button" className="pt-nav-link" onClick={logout}>
             <LogoutIcon size={18} /> {t('nav.signOut')}
           </button>
         </div>
       </aside>
-      <button type="button" className="pt-drawer-backdrop" aria-label={t('action.close')} tabIndex={-1} onClick={() => setDrawer(false)} style={{ border: 0 }} />
+      <button type="button" className="pt-drawer-backdrop" aria-label={t('action.close')} tabIndex={-1} onClick={() => setDrawer(false)} />
       <div className="pt-body">
         <header className="pt-topbar">
-          <div className="pt-topbar-start">
-            <button type="button" className="pt-iconbtn pt-menu-btn" aria-label={t('nav.menu')} aria-expanded={drawer} onClick={() => setDrawer(true)}>
-              <MenuIcon size={20} />
-            </button>
-            <div className="pt-crumbs">
-              <span className="pt-hide-sm">{roleLabel}</span>
-              {active && <span className="pt-hide-sm" aria-hidden="true">/</span>}
-              <span aria-current="page">{active}</span>
+          <div className="pt-topbar-inner">
+            <div className="pt-topbar-start">
+              <button type="button" className="pt-iconbtn pt-menu-btn" aria-label={t('nav.menu')} aria-expanded={drawer} onClick={() => setDrawer(true)}>
+                <MenuIcon size={20} />
+              </button>
+              <div className="pt-crumbs">
+                <span className="pt-hide-sm">{roleLabel}</span>
+                {active && <span className="pt-hide-sm" aria-hidden="true">/</span>}
+                <span aria-current="page">{active}</span>
+              </div>
             </div>
-          </div>
-          <div className="pt-topbar-end">
-            <LanguageSwitcher compact />
-            <NotificationsBell />
-            <AccountMenu />
+            <div className="pt-topbar-end">
+              <LanguageSwitcher compact />
+              <NotificationsBell />
+              <AccountMenu />
+            </div>
           </div>
         </header>
         <main id="pt-main" className="pt-main">

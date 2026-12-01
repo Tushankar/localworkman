@@ -233,7 +233,7 @@ function LanguageTab() {
   return (
     <div className="pt-grid pt-grid--2">
       <Panel title={t('shell.language')} description="Arabic and Urdu switch the layout to right-to-left.">
-        <fieldset className="pt-choices" style={{ border: 0, padding: 0, margin: 0 }}>
+        <fieldset className="pt-choices pt-fieldset">
           <legend className="visually-hidden">{t('shell.language')}</legend>
           {options.map((o) => (
             <label key={o.code} className="pt-choice">
@@ -302,7 +302,7 @@ function SecurityTab() {
   );
   return (
     <Panel title="Password" description="You will stay signed in on this device.">
-      <form className="pt-form" onSubmit={submit} noValidate style={{ maxWidth: 420 }}>
+      <form className="pt-form" onSubmit={submit} noValidate style={{ maxWidth: 520 }}>
         {input('current', 'Current password', 'current-password')}
         {input('next', 'New password', 'new-password', 'At least 8 characters.')}
         {input('confirm', 'Repeat new password', 'new-password')}

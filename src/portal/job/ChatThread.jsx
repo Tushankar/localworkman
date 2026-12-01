@@ -211,8 +211,8 @@ function ReportDialog({ open, onClose, job, msg }) {
       {!done && msg && (
         <div className="pt-stack">
           <blockquote className="pt-quote">{msg.text || 'Attachment'}</blockquote>
-          <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
-            <legend className="pt-label" style={{ marginBottom: 'var(--space-xs)' }}>Reason</legend>
+          <fieldset className="pt-fieldset">
+            <legend className="pt-label">Reason</legend>
             <div className="pt-choices">
               {REPORT_REASONS.map((r) => (
                 <label key={r} className="pt-choice">
@@ -291,7 +291,7 @@ export function ChatThread({ job, viewer, proposalActions, counterActions }) {
                     {msg.sender === 'admin' ? 'LW' : initials(msg.author)}
                   </span>
                 )}
-                <div className={`pt-msg ${mine ? 'is-mine' : ''}`} style={card ? { maxWidth: 'min(100%, 560px)', width: '100%' } : undefined}>
+                <div className={`pt-msg ${mine ? 'is-mine' : ''} ${card ? 'is-card' : ''}`}>
                   {!grouped && (
                     <div className="pt-msg-meta">
                       <b>{mine ? 'You' : msg.sender === 'admin' ? 'Local Workman Support' : msg.author}</b>

@@ -83,17 +83,15 @@ export default function AdminDisputes() {
         }
       />
       <Panel flush>
-        <div style={{ padding: '0 var(--space-lg)' }}>
-          <Tabs
-            label="Disputes"
-            value={tab}
-            onChange={setTab}
-            tabs={[
-              { value: 'open', label: t('admin.open'), count: all.filter((j) => j.dispute.status === 'open').length },
-              { value: 'done', label: t('admin.resolved'), count: all.filter((j) => j.dispute.status !== 'open').length },
-            ]}
-          />
-        </div>
+        <Tabs
+          label="Disputes"
+          value={tab}
+          onChange={setTab}
+          tabs={[
+            { value: 'open', label: t('admin.open'), count: all.filter((j) => j.dispute.status === 'open').length },
+            { value: 'done', label: t('admin.resolved'), count: all.filter((j) => j.dispute.status !== 'open').length },
+          ]}
+        />
         {loading ? (
           <SkeletonRows rows={3} />
         ) : list.length === 0 ? (

@@ -45,6 +45,7 @@ export default function AdminAudit() {
       <Panel flush>
         <div className="pt-toolbar">
           <SearchBox label="Search audit log" placeholder="Actor, action or target" value={q} onChange={setQ} />
+          <span className="pt-spacer" />
           <span className="pt-muted pt-small pt-num">{list.length} entries</span>
         </div>
         {loading ? (

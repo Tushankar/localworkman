@@ -91,35 +91,37 @@ export default function TraderSchedule() {
       )}
       {!loading && done.length > 0 && (
         <Panel flush title={t('trader.recentlyCompleted')}>
-          <table className="pt-table pt-table--stack">
-            <thead>
-              <tr>
-                <th scope="col">Job</th>
-                <th scope="col">Stage</th>
-                <th scope="col">Invoiced</th>
-                <th scope="col" className="num">Amount</th>
-              </tr>
-            </thead>
-            <tbody>
-              {done.map((j) => (
-                <tr key={j.id}>
-                  <td data-label="">
-                    <div className="pt-cell-title">
-                      <Link to={`/trader/jobs/${j.id}`}>{j.title}</Link>
-                      <span>{j.customer}</span>
-                    </div>
-                  </td>
-                  <td data-label="Stage">
-                    <StageBadge stage={j.stage} />
-                  </td>
-                  <td data-label="Invoiced">{j.invoice ? fmtDate(j.invoice.issuedAt) : ''}</td>
-                  <td data-label="Amount" className="num">
-                    {formatGBP(j.invoice?.amount)}
-                  </td>
+          <div className="pt-table-wrap">
+            <table className="pt-table pt-table--stack">
+              <thead>
+                <tr>
+                  <th scope="col">Job</th>
+                  <th scope="col">Stage</th>
+                  <th scope="col">Invoiced</th>
+                  <th scope="col" className="num">Amount</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {done.map((j) => (
+                  <tr key={j.id}>
+                    <td data-label="">
+                      <div className="pt-cell-title">
+                        <Link to={`/trader/jobs/${j.id}`}>{j.title}</Link>
+                        <span>{j.customer}</span>
+                      </div>
+                    </td>
+                    <td data-label="Stage">
+                      <StageBadge stage={j.stage} />
+                    </td>
+                    <td data-label="Invoiced">{j.invoice ? fmtDate(j.invoice.issuedAt) : ''}</td>
+                    <td data-label="Amount" className="num">
+                      {formatGBP(j.invoice?.amount)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </Panel>
       )}
     </>

@@ -101,7 +101,7 @@ export default function MessagesPage() {
     <section className={`pt-panel pt-inbox ${active ? 'has-active' : ''} ${detailsOpen ? 'is-details-open' : ''} ${active ? '' : 'is-no-details'}`} aria-label="Messages">
       <div className="pt-inbox-list">
         <div className="pt-inbox-head">
-          <div className="pt-row" style={{ justifyContent: 'space-between' }}>
+          <div className="pt-row pt-row--between">
             <h1>Messages</h1>
             {party === 'customer' && (
               <Link to="/request-quote" className="lw-btn lw-btn-outline lw-btn-sm">
@@ -403,7 +403,7 @@ function DetailsPane({ job, party, rawState }) {
               {trader.verified && <Badge tone="ok">Verified</Badge>}
               <Badge>{ACCOUNT_TYPES[trader.accountType] || 'Trader'}</Badge>
               {trader.reviews > 0 && (
-                <span className="pt-row pt-muted" style={{ gap: 'var(--space-2xs)' }}>
+                <span className="pt-inline-note pt-muted">
                   <StarFilledIcon size={12} /> {trader.rating.toFixed(2)} ({trader.reviews})
                 </span>
               )}
@@ -421,8 +421,8 @@ function DetailsPane({ job, party, rawState }) {
       <section>
         <h2>Contact details</h2>
         {contactOpen ? (
-          <div className="pt-stack" style={{ gap: 'var(--space-2xs)' }}>
-            <span className="pt-row">
+          <div className="pt-stack pt-stack--xs">
+            <span className="pt-inline-note">
               <PhoneIcon size={14} /> {party === 'customer' ? trader?.phone : customer?.phone || 'Not provided'}
             </span>
             {party === 'trader' && <span className="pt-small">{job.address}, {job.postcode}</span>}
@@ -478,19 +478,17 @@ function DetailsPane({ job, party, rawState }) {
             <dd>{p.version}</dd>
           </dl>
         ) : (
-          <p className="pt-small pt-muted" style={{ margin: 0 }}>
+          <p className="pt-inline-note pt-small pt-muted">
             {party === 'trader' ? 'No quote sent yet.' : 'Waiting for a fixed quote.'}
           </p>
         )}
-        {party === 'trader' && ['NEW INQUIRY', 'IN NEGOTIATION'].includes(job.stage) && (
-          <Link to={`/trader/jobs/${job.id}`} className="lw-btn lw-btn-outline lw-btn-sm">
-            {p ? 'Revise quote' : 'Send a quote'}
-          </Link>
-        )}
+        <Link to={`/${party}/jobs/${job.id}`} className="lw-btn lw-btn-outline lw-btn-sm">
+          {party === 'trader' && ['NEW INQUIRY', 'IN NEGOTIATION'].includes(job.stage) ? (p ? 'Revise quote' : 'Send a quote') : 'Open job room'}
+        </Link>
       </section>
 
       <section>
-        <button type="button" className="lw-btn pt-btn-ghost lw-btn-sm" style={{ justifyContent: 'flex-start' }} onClick={() => downloadJobDossierPDF(job)}>
+        <button type="button" className="lw-btn pt-btn-ghost lw-btn-sm pt-btn-block" style={{ justifyContent: 'flex-start' }} onClick={() => downloadJobDossierPDF(job)}>
           <DownloadIcon size={14} /> Transcript PDF
         </button>
       </section>

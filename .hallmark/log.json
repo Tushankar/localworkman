@@ -2,6 +2,40 @@
  {
   "mode": "redesign",
   "depth": "full",
+  "scope": "page",
+  "shape": "Offer + Form",
+  "theme": "brand",
+  "genre": "modern-minimal",
+  "axes": "light/grotesk-sans/chromatic-indigo",
+  "hero": "Banner",
+  "nav": "balanced bar",
+  "footer": "hairline colophon",
+  "imagery": "none",
+  "photos": [],
+  "entry": "Banner",
+  "fingerprint": [
+   "Offer",
+   "Form",
+   "Steps",
+   "Band",
+   "Banner",
+   "balanced bar"
+  ],
+  "sections": [
+   "Banner",
+   "Offer",
+   "Form",
+   "Steps",
+   "Band"
+  ],
+  "signature": "3-option promotion selector wired to pre-filled UK callback form",
+  "waived": [],
+  "prompt": "Advertise with Local Workman trader membership featured placement and supplier campaigns",
+  "date": "2026-12-01"
+ },
+ {
+  "mode": "redesign",
+  "depth": "full",
   "scope": "site",
   "shape": "Offer + Ecosystem Index + Index-First",
   "theme": "brand",

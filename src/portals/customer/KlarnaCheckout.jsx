@@ -89,17 +89,17 @@ export default function KlarnaCheckout({ job, open, onClose }) {
         </div>
       ) : (
         <div className="pt-stack">
-          <div className="pt-row" style={{ justifyContent: 'space-between' }}>
+          <div className="pt-row pt-row--between">
             <span className="pt-klarna-mark">Klarna.</span>
             <span className="pt-muted pt-small">Invoice total, inc. VAT</span>
           </div>
           <div className="cu-pay-total pt-num">{formatGBP(amount)}</div>
-          <fieldset className="pt-choices" style={{ border: 0, padding: 0, margin: 0 }}>
+          <fieldset className="pt-choices pt-fieldset">
             <legend className="visually-hidden">Choose how to pay</legend>
             {OPTIONS.map((o) => (
               <label key={o} className="pt-choice">
                 <input type="radio" name={`klarna-${job.id}`} value={o} checked={option === o} onChange={() => setOption(o)} disabled={busy} />
-                <span className="pt-choice-body" style={{ flex: 1 }}>
+                <span className="pt-choice-body">
                   <strong>{describe[o].title}</strong>
                   <span>{describe[o].sub}</span>
                   {o === 'split3' && option === 'split3' && (

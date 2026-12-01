@@ -145,26 +145,36 @@ export default function TraderLeads() {
       ) : (
         <Panel flush>
           <div className="pt-toolbar">
-            <Segmented
-              label="Filter by stage"
-              value={stage}
-              onChange={setStage}
-              options={[
-                { value: 'all', label: 'All', count: jobs.length },
-                ...JOB_STAGES.map((s) => ({ value: s, label: t(`stage.${s}`), count: countBy(s) })),
-                { value: 'DECLINED', label: t('stage.DECLINED'), count: countBy('DECLINED') },
-                { value: 'CANCELLED', label: t('stage.CANCELLED'), count: countBy('CANCELLED') },
-              ]}
-            />
+            <div className="pt-row">
+              <label htmlFor="lead-stage" className="visually-hidden">
+                Filter by stage
+              </label>
+              <select id="lead-stage" className="lw-select pt-select-compact" value={stage} onChange={(e) => setStage(e.target.value)}>
+                <option value="all">All stages ({jobs.length})</option>
+                {JOB_STAGES.map((s) => (
+                  <option key={s} value={s}>
+                    {t(`stage.${s}`)} ({countBy(s)})
+                  </option>
+                ))}
+                <option value="DECLINED">
+                  {t('stage.DECLINED')} ({countBy('DECLINED')})
+                </option>
+                <option value="CANCELLED">
+                  {t('stage.CANCELLED')} ({countBy('CANCELLED')})
+                </option>
+              </select>
+            </div>
             <span className="pt-spacer" />
-            <label htmlFor="lead-sort" className="pt-muted pt-small">
-              Sort
-            </label>
-            <select id="lead-sort" className="lw-select" style={{ width: 'auto' }} value={sort} onChange={(e) => setSort(e.target.value)}>
-              <option value="updated">Last activity</option>
-              <option value="created">Newest request</option>
-              <option value="value">Highest value</option>
-            </select>
+            <div className="pt-row">
+              <label htmlFor="lead-sort" className="pt-muted pt-small">
+                Sort
+              </label>
+              <select id="lead-sort" className="lw-select pt-select-compact" value={sort} onChange={(e) => setSort(e.target.value)}>
+                <option value="updated">Last activity</option>
+                <option value="created">Newest request</option>
+                <option value="value">Highest value</option>
+              </select>
+            </div>
           </div>
           {loading ? (
             <SkeletonRows rows={5} />
@@ -219,8 +229,10 @@ export default function TraderLeads() {
                         </div>
                       </td>
                       <td data-label="Customer">
-                        {j.customer}
-                        <div className="pt-muted pt-small">{j.postcode}</div>
+                        <div className="pt-cell-title">
+                          <span>{j.customer}</span>
+                          <span>{j.postcode}</span>
+                        </div>
                       </td>
                       <td data-label="Stage">
                         <StageBadge stage={j.stage} />
