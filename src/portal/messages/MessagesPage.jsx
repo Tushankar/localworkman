@@ -214,7 +214,9 @@ function ThreadPane({ job, party, base, onToggleDetails, detailsOpen }) {
             {job.title}, {job.id}
           </span>
         </div>
-        <StageBadge stage={job.stage} />
+        <span className="pt-hide-sm">
+          <StageBadge stage={job.stage} />
+        </span>
         <Link to={`/${party}/jobs/${job.id}`} className="lw-btn lw-btn-outline lw-btn-sm pt-hide-sm">
           Open job
         </Link>
@@ -489,7 +491,7 @@ function DetailsPane({ job, party, rawState }) {
 
       <section>
         <button type="button" className="lw-btn pt-btn-ghost lw-btn-sm" style={{ justifyContent: 'flex-start' }} onClick={() => downloadJobDossierPDF(job)}>
-          <DownloadIcon size={14} /> Download transcript (PDF)
+          <DownloadIcon size={14} /> Transcript PDF
         </button>
       </section>
     </aside>

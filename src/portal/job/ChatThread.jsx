@@ -555,7 +555,10 @@ export function Composer({ job, disabled, disabledReason, viewer }) {
             <AlertIcon size={14} />
             <span>
               {error}
-              {strikes && ` This is warning ${Math.min(strikes.strikes, strikes.maxStrikes)} of ${strikes.maxStrikes}; a third sends your account to our safety team.`}
+              {strikes &&
+                (strikes.strikes >= strikes.maxStrikes
+                  ? ` That was warning ${strikes.maxStrikes} of ${strikes.maxStrikes}, so our safety team will review your account.`
+                  : ` Warning ${strikes.strikes} of ${strikes.maxStrikes}. At ${strikes.maxStrikes}, our safety team reviews the account.`)}
             </span>
           </>
         ) : preview ? (

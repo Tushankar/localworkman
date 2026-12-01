@@ -1,8 +1,8 @@
 import { isoAgo, isoAhead } from '../utils/time';
 
 // v3: trader account types (sole trader / limited company), company teams and job assignment
-export const LW_STORAGE_KEY = 'localworkman_uk_state_v3';
-export const LW_SESSION_KEY = 'localworkman_uk_session_v3';
+export const LW_STORAGE_KEY = 'localworkman_uk_state_v4';
+export const LW_SESSION_KEY = 'localworkman_uk_session_v4';
 
 export const JOB_STAGES = [
   'NEW INQUIRY',
@@ -54,8 +54,8 @@ const msg = (sender, author, at, text, kind = 'text') => ({
   kind,
 });
 
-export const createDefaultState = () => ({
-  version: 3,
+const seedState = () => ({
+  version: 4,
   lang: 'EN',
   city: 'London, NW1',
   radius: 10,
@@ -810,3 +810,29 @@ export const createDefaultState = () => ({
 
   counters: { job: 4827, mod: 904, dispute: 302, notif: 7, audit: 3, invoice: 4827 },
 });
+
+// Read receipts for the seeded conversations: everything read except a few
+// threads that are genuinely waiting on someone (shows unread counts in demos).
+const UNREAD = {
+  'JOB-4821': { customer: 1 }, // Sarah has not opened Thames' latest messages
+  'JOB-4825': { trader: 'all' }, // new inquiries the traders have not opened
+  'JOB-4826': { trader: 'all' },
+};
+
+export const createDefaultState = () => {
+  const s = seedState();
+  s.jobs = s.jobs.map((j) => {
+    const lastAt = j.messages[j.messages.length - 1]?.at || j.createdAt;
+    const reads = { customer: lastAt, trader: lastAt };
+    const u = UNREAD[j.id] || {};
+    Object.entries(u).forEach(([party, rule]) => {
+      if (rule === 'all') reads[party] = null;
+      else {
+        const mine = j.messages.filter((m) => m.sender === party);
+        reads[party] = mine[rule - 1]?.at || null;
+      }
+    });
+    return { ...j, reads };
+  });
+  return s;
+};

@@ -95,7 +95,7 @@ store.subscribe(() => {
 
 // Live sync between tabs: stands in for the Socket.io broadcast
 subscribeToExternalChanges((next) => {
-  if (next?.version !== 3) return;
+  if (next?.version !== 4) return;
   lastData = next;
   store.dispatch(replaced(next));
 });
