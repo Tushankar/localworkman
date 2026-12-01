@@ -17,7 +17,7 @@ export default function HomeModals({
   voiceStatus,
   cityInput,
   onSelectVoiceTerm,
-  onOpenDirectory,
+  onSearch,
   onShowToast,
 }) {
   const navigate = useNavigate();
@@ -65,7 +65,7 @@ export default function HomeModals({
               className="lw-btn-outline-sm"
               onClick={() => {
                 onSelectVoiceTerm(q);
-                onOpenDirectory(q);
+                onSearch(q);
               }}
             >
               {q}
@@ -205,7 +205,7 @@ export default function HomeModals({
                   type="button"
                   className="lw-btn-outline-sm"
                   style={{ padding: '4px 10px', fontSize: '12px' }}
-                  onClick={() => onOpenDirectory(it)}
+                  onClick={() => onSearch(it)}
                 >
                   {it}
                 </button>
@@ -245,7 +245,7 @@ export default function HomeModals({
         <button
           type="button"
           className="lw-btn-navy"
-          onClick={() => onOpenDirectory('Plumbers & Builders')}
+          onClick={() => onSearch('Plumbers & Builders')}
         >
           Find Local Professionals &rsaquo;
         </button>

@@ -15,7 +15,6 @@ export default function HomepageHeader({
   onOpenVoiceSearch,
   onOpenDownloadApp,
   onOpenLogin,
-  onOpenDirectoryModal,
 }) {
   const { state, dict, setCity, setRadius, showToast } = useMarketplace();
 

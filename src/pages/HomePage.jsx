@@ -11,7 +11,6 @@ import {
 } from '../components/home/HomeDiscoverySliders';
 import HomeModals from '../components/home/HomeModals';
 import HomeOverviewSection from '../components/home/HomeOverviewSection';
-import HomeQuickDirectoryModal from '../components/home/HomeQuickDirectoryModal';
 import HomeShowcaseGrid from '../components/home/HomeShowcaseGrid';
 import RecentActivitySection from '../components/home/RecentActivitySection';
 import { ROUTES } from '../constants/routes';
@@ -41,7 +40,6 @@ export default function HomePage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [loginOpen, setLoginOpen] = useState(false);
   const [activeModal, setActiveModal] = useState(null);
-  const [dirTerm, setDirTerm] = useState('Gas Safe Plumbers');
   const [voiceStatus, setVoiceStatus] = useState('Listening... or tap a UK search:');
 
   useEffect(() => {
@@ -60,11 +58,6 @@ export default function HomePage() {
     );
   };
 
-  const openDirectoryModal = (term) => {
-    setDirTerm((term || 'Gas Safe Plumbers').trim());
-    setActiveModal({ type: 'directory' });
-  };
-
   const openVoiceSearch = () => {
     setVoiceStatus('Listening... or tap a UK search:');
     setActiveModal({ type: 'voice' });
@@ -76,7 +69,8 @@ export default function HomePage() {
         rec.onresult = (ev) => {
           const text = ev.results[0][0].transcript;
           setSearchTerm(text);
-          openDirectoryModal(text);
+          setActiveModal(null);
+          goToSearchPage(text);
         };
         rec.onerror = () => {
           setVoiceStatus('Microphone unavailable — tap a quick UK search below:');
@@ -134,7 +128,6 @@ export default function HomePage() {
         onOpenVoiceSearch={openVoiceSearch}
         onOpenDownloadApp={() => setActiveModal({ type: 'download' })}
         onOpenLogin={() => setLoginOpen(true)}
-        onOpenDirectoryModal={openDirectoryModal}
       />
 
       <div className="lw-float-box" aria-label="Quick Business Actions">
@@ -188,7 +181,7 @@ export default function HomePage() {
         <HomeMidSliders onSearch={goToSearchPage} onSelectCity={handleCitySelect} />
 
         <RecentActivitySection
-          onMessageTrader={openDirectoryModal}
+          onMessageTrader={goToSearchPage}
           onShowToast={showToast}
         />
 
@@ -223,25 +216,16 @@ export default function HomePage() {
         <LoginModal isOpen={loginOpen} onClose={() => setLoginOpen(false)} />
       )}
 
-      {activeModal?.type === 'directory' && (
-        <HomeQuickDirectoryModal
-          isOpen
-          onClose={() => setActiveModal(null)}
-          dirTerm={dirTerm}
-          cityInput={cityInput}
-          traders={state.traders}
-          radius={state.radius}
-          onRadiusChange={setRadius}
-        />
-      )}
-
       <HomeModals
         activeModal={activeModal}
         onClose={() => setActiveModal(null)}
         voiceStatus={voiceStatus}
         cityInput={cityInput}
         onSelectVoiceTerm={setSearchTerm}
-        onOpenDirectory={openDirectoryModal}
+        onSearch={(term) => {
+          setActiveModal(null);
+          goToSearchPage(term);
+        }}
         onShowToast={showToast}
       />
     </div>
