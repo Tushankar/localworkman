@@ -1,111 +1,113 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+// Facade over the Redux store + react-i18next. Keeps the original
+// useMarketplace() API so the public pages are untouched, while every new
+// portal screen reads the same store.
+
+import { useCallback, useEffect, useMemo } from 'react';
+import { I18nextProvider, useTranslation } from 'react-i18next';
+import { Provider, useDispatch, useSelector } from 'react-redux';
 import { I18N_DICT } from '../constants/i18n';
+import i18n, { applyOverrides } from '../i18n';
 import * as svc from '../services/marketplaceService';
 import {
-  loadMarketplaceState,
-  loadSessionUserId,
-  resetMarketplaceState,
-  saveMarketplaceState,
-  saveSessionUserId,
-  subscribeToExternalChanges,
-} from '../services/storageService';
-
-const MarketplaceContext = createContext(null);
+  patchData,
+  replaced,
+  resetDemoData,
+  runService,
+  selectCurrentUser,
+  selectData,
+  selectListedTraders,
+  selectMyNotifications,
+  selectMyTrader,
+  showToast as showToastThunk,
+  signedIn,
+  signedOut,
+  store,
+} from '../store';
 
 export const portalPathFor = (role) =>
   role === 'admin' ? '/admin' : role === 'trader' ? '/trader' : '/customer';
 
-export function MarketplaceProvider({ children }) {
-  const [state, setState] = useState(() => loadMarketplaceState());
-  const [userId, setUserId] = useState(() => loadSessionUserId());
-  const stateRef = useRef(state);
-  const [toastMsg, setToastMsg] = useState('');
-  const [toastVisible, setToastVisible] = useState(false);
-  const toastTimerRef = useRef(null);
-
-  const commit = useCallback((next) => {
-    stateRef.current = next;
-    saveMarketplaceState(next);
-    setState(next);
-  }, []);
-
-  // Live sync: another tab (e.g. the trader) changed the data → re-render here
-  useEffect(
-    () =>
-      subscribeToExternalChanges((next) => {
-        if (next?.version !== 2) return;
-        stateRef.current = next;
-        setState(next);
-      }),
-    []
-  );
-
-  const showToast = useCallback((msg) => {
-    setToastMsg(msg);
-    setToastVisible(true);
-    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
-    toastTimerRef.current = setTimeout(() => setToastVisible(false), 3200);
-  }, []);
-
-  useEffect(() => () => toastTimerRef.current && clearTimeout(toastTimerRef.current), []);
-
-  const currentUser = useMemo(() => {
-    const u = state.users.find((x) => x.id === userId) || null;
-    return u && u.status === 'active' ? u : null;
-  }, [state.users, userId]);
-
-  const myTrader = useMemo(
-    () => (currentUser?.role === 'trader' ? state.traders.find((t) => t.id === currentUser.traderId) || null : null),
-    [currentUser, state.traders]
-  );
-
-  const userRef = useRef(currentUser);
-  userRef.current = currentUser;
-
-  // Run a pure service function against the latest state as the signed-in user
-  const run = useCallback(
-    (fn, ...args) => {
-      const res = fn(stateRef.current, userRef.current, ...args);
-      if (res.state !== stateRef.current) commit(res.state);
-      if (!res.ok && res.error) showToast(res.error);
-      return res;
-    },
-    [commit, showToast]
-  );
-
-  // ---------- language / location ----------
-  const langCode = I18N_DICT[state.lang] ? state.lang : 'EN';
-  const dict = useMemo(
-    () => ({ ...I18N_DICT.EN, ...I18N_DICT[langCode], ...(state.settings?.i18nOverrides?.[langCode] || {}) }),
-    [langCode, state.settings?.i18nOverrides]
-  );
+// Keeps <html lang/dir> and i18next in step with the store
+function I18nSync() {
+  const lang = useSelector((s) => s.marketplace.lang);
+  const overrides = useSelector((s) => s.marketplace.settings?.i18nOverrides);
+  const code = I18N_DICT[lang] ? lang : 'EN';
 
   useEffect(() => {
-    document.documentElement.lang = langCode.toLowerCase();
-    document.documentElement.dir = I18N_DICT[langCode].rtl ? 'rtl' : 'ltr';
-  }, [langCode]);
+    applyOverrides(overrides || {});
+  }, [overrides]);
+
+  useEffect(() => {
+    i18n.changeLanguage(code);
+    document.documentElement.lang = code.toLowerCase();
+    document.documentElement.dir = I18N_DICT[code].rtl ? 'rtl' : 'ltr';
+  }, [code]);
+
+  return null;
+}
+
+export function MarketplaceProvider({ children }) {
+  return (
+    <Provider store={store}>
+      <I18nextProvider i18n={i18n}>
+        <I18nSync />
+        {children}
+      </I18nextProvider>
+    </Provider>
+  );
+}
+
+export function useMarketplace() {
+  const dispatch = useDispatch();
+  const { t } = useTranslation();
+  const data = useSelector(selectData);
+  const currentUser = useSelector(selectCurrentUser);
+  const myTrader = useSelector(selectMyTrader);
+  const listedTraders = useSelector(selectListedTraders);
+  const myNotifications = useSelector(selectMyNotifications);
+  const toastMsg = useSelector((s) => s.ui.toastMsg);
+  const toastVisible = useSelector((s) => s.ui.toastVisible);
+
+  const showToast = useCallback((msg) => dispatch(showToastThunk(msg)), [dispatch]);
+
+  // ---------- language / location ----------
+  const langCode = I18N_DICT[data.lang] ? data.lang : 'EN';
+
+  // Legacy dictionary object for the public pages: the active i18n bundle
+  const dict = useMemo(
+    () => ({ ...I18N_DICT.EN, ...(i18n.getResourceBundle(langCode, 'translation') || {}) }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [langCode, data.settings?.i18nOverrides]
+  );
 
   const setLanguage = useCallback(
     (code, notify = true) => {
       const c = I18N_DICT[code] ? code : 'EN';
-      commit({ ...stateRef.current, lang: c });
-      if (notify) showToast(`Language switched to ${I18N_DICT[c].label}${I18N_DICT[c].rtl ? ' (RTL layout active)' : ''}`);
+      const s = store.getState();
+      const me = selectCurrentUser(s);
+      // Persist to localStorage (via the store) and sync to the signed-in profile
+      const users = me ? s.marketplace.users.map((u) => (u.id === me.id ? { ...u, lang: c } : u)) : s.marketplace.users;
+      dispatch(patchData({ lang: c, users }));
+      if (notify) dispatch(showToastThunk(`Language switched to ${I18N_DICT[c].label}${I18N_DICT[c].rtl ? ' (RTL layout active)' : ''}`));
     },
-    [commit, showToast]
+    [dispatch]
   );
 
-  const setCity = useCallback((city) => commit({ ...stateRef.current, city }), [commit]);
-  const setRadius = useCallback((radius) => commit({ ...stateRef.current, radius: Number(radius) || 10 }), [commit]);
+  const setCity = useCallback((city) => dispatch(patchData({ city })), [dispatch]);
+  const setRadius = useCallback((radius) => dispatch(patchData({ radius: Number(radius) || 10 })), [dispatch]);
 
   // ---------- auth ----------
-  const signInAs = useCallback((user) => {
-    saveSessionUserId(user.id);
-    setUserId(user.id);
-  }, []);
+  const signInAs = useCallback(
+    (user) => {
+      dispatch(signedIn(user.id));
+      if (user.lang && user.lang !== store.getState().marketplace.lang) dispatch(patchData({ lang: user.lang }));
+    },
+    [dispatch]
+  );
 
   const login = useCallback(
     (creds) => {
-      const res = svc.authenticate(stateRef.current, creds);
+      const res = svc.authenticate(store.getState().marketplace, creds);
       if (res.ok) signInAs(res.result);
       return res;
     },
@@ -114,7 +116,7 @@ export function MarketplaceProvider({ children }) {
 
   const loginWithPhone = useCallback(
     (phone) => {
-      const res = svc.authenticatePhone(stateRef.current, { phone });
+      const res = svc.authenticatePhone(store.getState().marketplace, { phone });
       if (res.ok) signInAs(res.result);
       return res;
     },
@@ -122,41 +124,38 @@ export function MarketplaceProvider({ children }) {
   );
 
   const register = useCallback(
-    (data) => {
-      const res = svc.registerAccount(stateRef.current, data);
+    (fields) => {
+      const res = svc.registerAccount(store.getState().marketplace, fields);
       if (res.ok) {
-        commit(res.state);
+        dispatch(replaced(res.state));
         signInAs(res.result);
       }
       return res;
     },
-    [commit, signInAs]
+    [dispatch, signInAs]
   );
 
   const quickLogin = useCallback(
     (id) => {
-      const u = stateRef.current.users.find((x) => x.id === id);
+      const u = store.getState().marketplace.users.find((x) => x.id === id);
       if (u) signInAs(u);
       return u;
     },
     [signInAs]
   );
 
-  const logout = useCallback(() => {
-    saveSessionUserId(null);
-    setUserId(null);
-  }, []);
+  const logout = useCallback(() => dispatch(signedOut()), [dispatch]);
+  const resetDemo = useCallback(() => dispatch(resetDemoData()), [dispatch]);
 
-  const resetDemo = useCallback(() => {
-    const fresh = resetMarketplaceState();
-    stateRef.current = fresh;
-    setState(fresh);
-    showToast('Demo data reset');
-  }, [showToast]);
-
-  // ---------- bound actions ----------
+  // ---------- bound service actions ----------
+  // Each returns the service result { ok, error, result }. Pass { silent: true }
+  // as the LAST argument via action.silent(...) to show errors inline instead of a toast.
   const actions = useMemo(() => {
-    const bind = (fn) => (...args) => run(fn, ...args);
+    const bind = (fn) => {
+      const call = (...args) => dispatch(runService(fn, args));
+      call.silent = (...args) => dispatch(runService(fn, args, { silent: true }));
+      return call;
+    };
     return {
       updateProfile: bind(svc.updateUserProfile),
       saveAddresses: bind(svc.saveAddresses),
@@ -195,25 +194,15 @@ export function MarketplaceProvider({ children }) {
       // generic admin collection edit with audit trail: (patch, action, target)
       adminUpdate: bind(svc.adminUpdateCollections),
     };
-  }, [run]);
-
-  const listedTraders = useMemo(
-    () => state.traders.filter((t) => svc.isTraderListed(state, t)),
-    [state]
-  );
-
-  const myNotifications = useMemo(
-    () => (currentUser ? state.notifications.filter((n) => n.userId === currentUser.id) : []),
-    [state.notifications, currentUser]
-  );
+  }, [dispatch]);
 
   // Legacy shape still read by the public pages
   const legacyState = useMemo(
     () => ({
-      ...state,
+      ...data,
       traders: listedTraders,
-      allTraders: state.traders,
-      ukLocations: state.ukLocations.filter((l) => l.active !== false),
+      allTraders: data.traders,
+      ukLocations: data.ukLocations.filter((l) => l.active !== false),
       session: {
         signedIn: !!currentUser,
         role: currentUser?.role || 'customer',
@@ -221,13 +210,15 @@ export function MarketplaceProvider({ children }) {
         email: currentUser?.email || '',
       },
     }),
-    [state, listedTraders, currentUser]
+    [data, listedTraders, currentUser]
   );
 
-  const value = {
+  return {
     state: legacyState,
-    rawState: state,
+    rawState: data,
     dict,
+    t,
+    langCode,
     toastMsg,
     toastVisible,
     showToast,
@@ -246,12 +237,4 @@ export function MarketplaceProvider({ children }) {
     resetDemo,
     ...actions,
   };
-
-  return <MarketplaceContext.Provider value={value}>{children}</MarketplaceContext.Provider>;
-}
-
-export function useMarketplace() {
-  const ctx = useContext(MarketplaceContext);
-  if (!ctx) throw new Error('useMarketplace must be used inside MarketplaceProvider');
-  return ctx;
 }

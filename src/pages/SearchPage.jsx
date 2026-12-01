@@ -6,12 +6,17 @@ import bannerRemovals from '../assets/uk_banner_removals.jpg';
 import tileRepairs from '../assets/uk_tile_repairs.jpg';
 import {
   BriefcaseIcon,
+  CheckIcon,
+  ChevronDownIcon,
   ClockIcon,
   ListIcon,
   PinIcon,
+  SearchIcon,
   ShieldIcon,
+  SlidersIcon,
   StarFilledIcon,
   VerifiedSealIcon,
+  XIcon,
 } from '../components/Icons';
 import { ROUTES } from '../constants/routes';
 import { useMarketplace } from '../hooks/useMarketplace';
@@ -22,6 +27,31 @@ import { computeAIScore } from '../services/aiMatchService';
 import { detectNearestUKHub } from '../utils/geolocation';
 
 const RADIUS_PRESETS = [1, 3, 5, 10, 25, 50];
+const RADIUS_MIN = 1;
+const RADIUS_MAX = 50;
+const DEFAULT_RADIUS = 10;
+const FAST_REPLY_MINS = 15;
+
+const QUICK_TRADES = ['Plumber', 'Electrician', 'Boiler', 'Locksmith', 'Builder'];
+
+const RATING_OPTIONS = [
+  { value: 0, label: 'Any' },
+  { value: 4.5, label: '4.5+' },
+  { value: 4.8, label: '4.8+' },
+];
+
+const ACCREDITATIONS = [
+  { id: 'gas-safe', label: 'Gas Safe Register', match: /gas\s*safe/i },
+  { id: 'niceic', label: 'NICEIC', match: /niceic/i },
+  { id: 'fmb', label: 'Federation of Master Builders', match: /\bfmb\b/i },
+  { id: 'mla', label: 'Master Locksmiths (MLA)', match: /\bmla\b/i },
+  { id: 'safecontractor', label: 'SafeContractor', match: /safecontractor/i },
+];
+
+function matchesAccreditation(trader, ids) {
+  if (!ids.length) return true;
+  return ACCREDITATIONS.some((a) => ids.includes(a.id) && a.match.test(trader.cert || ''));
+}
 
 function getTraderThumb(trader) {
   const cat = (trader?.category || '').toLowerCase();
@@ -56,6 +86,10 @@ export default function SearchPage() {
   const [viewMode, setViewMode] = useState(searchParams.get('view') === 'map' ? 'map' : 'list');
   const [sortMode, setSortMode] = useState('recommended');
   const [verifiedOnly, setVerifiedOnly] = useState(false);
+  const [accreditations, setAccreditations] = useState([]);
+  const [minRating, setMinRating] = useState(0);
+  const [fastReply, setFastReply] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [selectedPin, setSelectedPin] = useState('t1');
 
   useEffect(() => {
@@ -86,25 +120,40 @@ export default function SearchPage() {
     ];
   }, [state.ukLocations, state.city]);
 
-  const list = useMemo(() => {
-    const kw = queryTerm.trim().toLowerCase();
-    const exactList = state.traders
-      .filter((t) => t.distance <= rad)
-      .filter((t) => !verifiedOnly || t.verified)
-      .filter(
-        (t) =>
-          !kw ||
-          (t.name || '').toLowerCase().includes(kw) ||
-          (t.category || '').toLowerCase().includes(kw) ||
-          (t.bio || '').toLowerCase().includes(kw)
-      );
+  // Traders inside the radius, before the attribute filters. Used for the
+  // per-accreditation counts so the numbers don't collapse as boxes are ticked.
+  const inRadius = useMemo(
+    () => state.traders.filter((t) => t.distance <= rad),
+    [state.traders, rad]
+  );
 
-    const usedFallback = kw && exactList.length === 0;
-    const baseList = usedFallback
-      ? state.traders.filter(
-          (t) => t.distance <= rad && (!verifiedOnly || t.verified)
-        )
-      : exactList;
+  const accreditationCounts = useMemo(() => {
+    const counts = {};
+    ACCREDITATIONS.forEach((a) => {
+      counts[a.id] = inRadius.filter((t) => a.match.test(t.cert || '')).length;
+    });
+    return counts;
+  }, [inRadius]);
+
+  const { list, usedFallback } = useMemo(() => {
+    const kw = queryTerm.trim().toLowerCase();
+    const filtered = inRadius
+      .filter((t) => !verifiedOnly || t.verified)
+      .filter((t) => matchesAccreditation(t, accreditations))
+      .filter((t) => !minRating || (t.reviews > 0 && t.rating >= minRating))
+      .filter((t) => !fastReply || t.avgReplyMins <= FAST_REPLY_MINS);
+
+    const exactList = filtered.filter(
+      (t) =>
+        !kw ||
+        (t.name || '').toLowerCase().includes(kw) ||
+        (t.category || '').toLowerCase().includes(kw) ||
+        (t.bio || '').toLowerCase().includes(kw)
+    );
+
+    // No keyword hits: show the other matching tradespeople, and tell the user.
+    const fallback = Boolean(kw) && exactList.length === 0 && filtered.length > 0;
+    const baseList = fallback ? filtered : exactList;
 
     const ranked = baseList.map((t) => ({
       ...t,
@@ -116,10 +165,56 @@ export default function SearchPage() {
     else if (sortMode === 'callout') ranked.sort((a, b) => parseCalloutNumber(a.callout) - parseCalloutNumber(b.callout));
     else ranked.sort((a, b) => b.rating - a.rating);
 
-    return ranked;
-  }, [state.traders, rad, verifiedOnly, queryTerm, sortMode]);
+    return { list: ranked, usedFallback: fallback };
+  }, [inRadius, rad, verifiedOnly, accreditations, minRating, fastReply, queryTerm, sortMode]);
 
   const selectedTrader = list.find((t) => t.id === selectedPin) || list[0];
+
+  const toggleAccreditation = (id) =>
+    setAccreditations((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+    );
+
+  const activeFilters = [
+    queryTerm.trim() && {
+      key: 'q',
+      label: `“${queryTerm.trim()}”`,
+      clear: () => setQueryTerm(''),
+    },
+    ...accreditations.map((id) => ({
+      key: `acc-${id}`,
+      label: ACCREDITATIONS.find((a) => a.id === id)?.label || id,
+      clear: () => toggleAccreditation(id),
+    })),
+    minRating > 0 && {
+      key: 'rating',
+      label: `${minRating}+ rating`,
+      clear: () => setMinRating(0),
+    },
+    verifiedOnly && {
+      key: 'verified',
+      label: 'Verified only',
+      clear: () => setVerifiedOnly(false),
+    },
+    fastReply && {
+      key: 'reply',
+      label: `Replies within ${FAST_REPLY_MINS} mins`,
+      clear: () => setFastReply(false),
+    },
+  ].filter(Boolean);
+
+  const resetFilters = () => {
+    setQueryTerm('');
+    setAccreditations([]);
+    setMinRating(0);
+    setVerifiedOnly(false);
+    setFastReply(false);
+    setRadius(DEFAULT_RADIUS);
+  };
+
+  const canReset = activeFilters.length > 0 || rad !== DEFAULT_RADIUS;
+  const radiusFill = ((rad - RADIUS_MIN) / (RADIUS_MAX - RADIUS_MIN)) * 100;
+  const resultNoun = list.length === 1 ? 'tradesperson' : 'tradespeople';
 
   const handleDetectGps = () => {
     detectNearestUKHub(
@@ -156,7 +251,9 @@ export default function SearchPage() {
                 {queryTerm.trim() || 'Vetted UK tradespeople'} near {state.city}
               </h1>
               <p className="lw-search-sub">
-                {list.length} verified local businesses within {rad} miles.
+                {list.length} {resultNoun} within {rad} miles
+                {activeFilters.length > 0 &&
+                  ` · ${activeFilters.length} filter${activeFilters.length === 1 ? '' : 's'} applied`}
               </p>
             </div>
             <div className="lw-search-controls">
@@ -197,61 +294,99 @@ export default function SearchPage() {
 
         <main className="lw-container">
           <div className="search-layout">
-            <aside className="filter-card" aria-label="Search filters">
-              <div className="filter-group">
-                <label htmlFor="hubSelect" className="filter-title">
-                  Location and postcode
-                </label>
-                <div style={{ marginBottom: 'var(--space-xs)' }}>
-                  <CustomSelect
-                    id="hubSelect"
-                    ariaLabel="Location and postcode"
-                    value={state.city}
-                    onChange={setCity}
-                    options={locationOptions.map((l) => ({
-                      value: l.city,
-                      label: l.city,
-                      tag: l.tag,
-                    }))}
-                  />
-                </div>
+            <button
+              type="button"
+              className="lw-filter-toggle"
+              aria-expanded={filtersOpen}
+              aria-controls="searchFilters"
+              onClick={() => setFiltersOpen((o) => !o)}
+            >
+              <SlidersIcon size={16} />
+              <span>Filters</span>
+              {activeFilters.length > 0 && (
+                <span className="lw-filter-count">{activeFilters.length}</span>
+              )}
+              <span className={`lw-filter-toggle-chev ${filtersOpen ? 'is-open' : ''}`}>
+                <ChevronDownIcon size={16} />
+              </span>
+            </button>
+
+            <aside
+              id="searchFilters"
+              className={`filter-card ${filtersOpen ? 'is-open' : ''}`}
+              aria-label="Search filters"
+            >
+              <div className="filter-head">
+                <h2 className="filter-head-title">
+                  <SlidersIcon size={16} />
+                  <span>Filters</span>
+                  {activeFilters.length > 0 && (
+                    <span className="lw-filter-count">{activeFilters.length}</span>
+                  )}
+                </h2>
                 <button
                   type="button"
-                  className="lw-btn lw-btn-outline lw-btn-sm"
-                  style={{ width: '100%' }}
-                  onClick={handleDetectGps}
+                  className="filter-reset"
+                  onClick={resetFilters}
+                  disabled={!canReset}
                 >
-                  <PinIcon size={16} />
-                  <span>Detect my location</span>
+                  Reset all
                 </button>
               </div>
 
               <div className="filter-group">
-                <label htmlFor="radiusRange" className="filter-title">
-                  Distance radius ({rad} miles)
+                <label htmlFor="hubSelect" className="filter-title">
+                  Location
                 </label>
+                <CustomSelect
+                  id="hubSelect"
+                  ariaLabel="Location"
+                  value={state.city}
+                  onChange={setCity}
+                  options={locationOptions.map((l) => ({
+                    value: l.city,
+                    label: l.city,
+                    tag: l.tag,
+                  }))}
+                />
+                <button type="button" className="filter-link-btn" onClick={handleDetectGps}>
+                  <PinIcon size={14} />
+                  <span>Use my current location</span>
+                </button>
+              </div>
+
+              <div className="filter-group">
+                <div className="filter-title-row">
+                  <label htmlFor="radiusRange" className="filter-title">
+                    Distance
+                  </label>
+                  <span className="filter-value">Within {rad} mi</span>
+                </div>
                 <input
                   id="radiusRange"
                   type="range"
-                  min={1}
-                  max={50}
+                  className="lw-range"
+                  min={RADIUS_MIN}
+                  max={RADIUS_MAX}
                   value={rad}
+                  aria-valuetext={`${rad} miles`}
+                  style={{ '--fill': `${radiusFill}%` }}
                   onChange={(e) => setRadius(Number(e.target.value))}
-                  style={{
-                    width: '100%',
-                    accentColor: 'var(--color-accent)',
-                    marginBottom: 'var(--space-xs)',
-                  }}
                 />
-                <div className="lw-radius-row">
+                <div className="lw-range-scale" aria-hidden="true">
+                  <span>{RADIUS_MIN} mi</span>
+                  <span>{RADIUS_MAX} mi</span>
+                </div>
+                <div className="lw-radius-row" role="group" aria-label="Distance presets">
                   {RADIUS_PRESETS.map((r) => (
                     <button
                       key={r}
                       type="button"
-                      className={`lw-pill-ctrl ${rad === r ? 'is-active' : ''}`}
+                      className={`lw-radius-chip ${rad === r ? 'is-active' : ''}`}
+                      aria-pressed={rad === r}
                       onClick={() => setRadius(r)}
                     >
-                      {r}m
+                      {r} mi
                     </button>
                   ))}
                 </div>
@@ -261,51 +396,192 @@ export default function SearchPage() {
                 <label htmlFor="serviceKeyword" className="filter-title">
                   Trade or service
                 </label>
-                <input
-                  id="serviceKeyword"
-                  type="search"
-                  className="lw-input"
-                  value={queryTerm}
-                  onChange={(e) => setQueryTerm(e.target.value)}
-                  placeholder="Boiler, electrician, locksmith"
-                />
+                <div className="lw-input-icon">
+                  <SearchIcon size={16} />
+                  <input
+                    id="serviceKeyword"
+                    type="text"
+                    className="lw-input"
+                    value={queryTerm}
+                    onChange={(e) => setQueryTerm(e.target.value)}
+                    placeholder="e.g. boiler repair, rewire"
+                    autoComplete="off"
+                  />
+                  {queryTerm && (
+                    <button
+                      type="button"
+                      className="lw-input-clear"
+                      aria-label="Clear trade or service"
+                      onClick={() => setQueryTerm('')}
+                    >
+                      <XIcon size={14} />
+                    </button>
+                  )}
+                </div>
+                <div className="lw-quick-trades" role="group" aria-label="Popular trades">
+                  {QUICK_TRADES.map((trade) => {
+                    const active = queryTerm.trim().toLowerCase() === trade.toLowerCase();
+                    return (
+                      <button
+                        key={trade}
+                        type="button"
+                        className={`lw-quick-trade ${active ? 'is-active' : ''}`}
+                        aria-pressed={active}
+                        onClick={() => setQueryTerm(active ? '' : trade)}
+                      >
+                        {trade}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
 
               <div className="filter-group">
-                <span className="filter-title">Accreditation filter</span>
-                <label className="lw-check-filter">
-                  <input
-                    type="checkbox"
-                    checked={verifiedOnly}
-                    onChange={(e) => setVerifiedOnly(e.target.checked)}
-                  />
-                  <span>Verified Gas Safe, NICEIC, or FMB</span>
-                </label>
+                <span className="filter-title" id="ratingLabel">
+                  Customer rating
+                </span>
+                <div className="lw-filter-seg" role="radiogroup" aria-labelledby="ratingLabel">
+                  {RATING_OPTIONS.map((opt) => (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      role="radio"
+                      aria-checked={minRating === opt.value}
+                      className={`lw-filter-seg-btn ${minRating === opt.value ? 'is-active' : ''}`}
+                      onClick={() => setMinRating(opt.value)}
+                    >
+                      {opt.value > 0 && <StarFilledIcon size={12} />}
+                      <span>{opt.label}</span>
+                    </button>
+                  ))}
+                </div>
               </div>
 
-              <Link
-                to={`${ROUTES.TRADER_PROFILE}?id=${list[0]?.id || 't1'}`}
-                className="lw-btn lw-btn-outline"
-                style={{ width: '100%' }}
-              >
-                Request Written Quote
-              </Link>
+              <fieldset className="filter-group">
+                <legend className="filter-title">Accreditations</legend>
+                <div className="lw-check-list">
+                  {ACCREDITATIONS.map((a) => {
+                    const count = accreditationCounts[a.id] || 0;
+                    return (
+                      <label
+                        key={a.id}
+                        className={`lw-check-filter ${count === 0 ? 'is-empty' : ''}`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={accreditations.includes(a.id)}
+                          onChange={() => toggleAccreditation(a.id)}
+                        />
+                        <span className="lw-check-label">{a.label}</span>
+                        <span className="lw-check-count">{count}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </fieldset>
+
+              <fieldset className="filter-group">
+                <legend className="filter-title">Trust and response</legend>
+                <div className="lw-check-list">
+                  <label className="lw-switch-filter">
+                    <span className="lw-check-label">
+                      <span>Verified businesses only</span>
+                      <small>ID, insurance and certificates checked</small>
+                    </span>
+                    <input
+                      type="checkbox"
+                      role="switch"
+                      checked={verifiedOnly}
+                      onChange={(e) => setVerifiedOnly(e.target.checked)}
+                    />
+                  </label>
+                  <label className="lw-switch-filter">
+                    <span className="lw-check-label">
+                      <span>Fast responders</span>
+                      <small>Usually reply within {FAST_REPLY_MINS} mins</small>
+                    </span>
+                    <input
+                      type="checkbox"
+                      role="switch"
+                      checked={fastReply}
+                      onChange={(e) => setFastReply(e.target.checked)}
+                    />
+                  </label>
+                </div>
+              </fieldset>
+
+              <div className="filter-cta">
+                <p>Free and no obligation. Compare written quotes in GBP.</p>
+                <Link
+                  to={`${ROUTES.TRADER_PROFILE}?id=${list[0]?.id || 't1'}`}
+                  className="lw-btn lw-btn-primary"
+                  style={{ width: '100%' }}
+                >
+                  Request written quote
+                </Link>
+                <button
+                  type="button"
+                  className="lw-btn lw-btn-outline lw-filter-done"
+                  onClick={() => setFiltersOpen(false)}
+                >
+                  Show {list.length} {resultNoun}
+                </button>
+              </div>
             </aside>
 
             <section aria-label="Search results">
-              {!list.length ? (
-                <div className="lw-card" style={{ textAlign: 'center', padding: 'var(--space-xl)' }}>
-                  <h3>No matching UK tradespeople within {rad} miles</h3>
-                  <p style={{ color: 'var(--color-muted)', marginBottom: 'var(--space-md)' }}>
-                    Increase the search radius or clear your service keyword filter.
-                  </p>
-                  <button
-                    type="button"
-                    className="lw-btn lw-btn-primary"
-                    onClick={() => setRadius(50)}
-                  >
-                    Expand radius
+              {activeFilters.length > 0 && (
+                <div className="lw-active-filters" aria-label="Active filters">
+                  {activeFilters.map((f) => (
+                    <button
+                      key={f.key}
+                      type="button"
+                      className="lw-active-chip"
+                      onClick={f.clear}
+                      aria-label={`Remove filter ${f.label}`}
+                    >
+                      <span>{f.label}</span>
+                      <XIcon size={12} />
+                    </button>
+                  ))}
+                  <button type="button" className="lw-active-clear" onClick={resetFilters}>
+                    Clear all
                   </button>
+                </div>
+              )}
+
+              {usedFallback && (
+                <div className="lw-fallback-note" role="status">
+                  <strong>No exact matches for “{queryTerm.trim()}” near {state.city}.</strong>
+                  <span>
+                    Showing other tradespeople within {rad} miles who match your filters.
+                  </span>
+                </div>
+              )}
+
+              {!list.length ? (
+                <div className="lw-card lw-empty-results">
+                  <h3>No tradespeople match these filters</h3>
+                  <p>
+                    Try widening the distance or removing a filter. Nothing matched within{' '}
+                    {rad} miles of {state.city}.
+                  </p>
+                  <div className="lw-empty-actions">
+                    {rad < RADIUS_MAX && (
+                      <button
+                        type="button"
+                        className="lw-btn lw-btn-primary"
+                        onClick={() => setRadius(RADIUS_MAX)}
+                      >
+                        Search within {RADIUS_MAX} miles
+                      </button>
+                    )}
+                    {canReset && (
+                      <button type="button" className="lw-btn lw-btn-outline" onClick={resetFilters}>
+                        Reset filters
+                      </button>
+                    )}
+                  </div>
                 </div>
               ) : viewMode === 'list' ? (
                 list.map((b, idx) => (
@@ -328,6 +604,7 @@ export default function SearchPage() {
 
                     <div className="lw-listing-body">
                       <div>
+                        {b.category && <span className="lw-listing-cat">{b.category}</span>}
                         <div className="lw-listing-title-row">
                           <Link
                             to={`${ROUTES.TRADER_PROFILE}?id=${b.id}`}
@@ -340,20 +617,26 @@ export default function SearchPage() {
                               <VerifiedSealIcon size={16} />
                             </span>
                           )}
-                          <span className="lw-badge paid">{b.cert}</span>
-                          {idx === 0 && sortMode === 'recommended' && (
-                            <span className="lw-top-badge">Top rated</span>
+                          {b.cert && <span className="lw-badge paid">{b.cert}</span>}
+                          {idx === 0 && sortMode === 'recommended' && !usedFallback && (
+                            <span className="lw-top-badge">Best match</span>
                           )}
                         </div>
 
                         <div className="lw-listing-meta">
-                          <span className="lw-rating-chip">
-                            <span>{b.rating.toFixed(2)}</span>
-                            <StarFilledIcon size={12} />
-                          </span>
-                          <span style={{ fontWeight: 600, color: 'var(--color-ink)' }}>
-                            {b.reviews} reviews
-                          </span>
+                          {b.reviews > 0 ? (
+                            <>
+                              <span className="lw-rating-chip">
+                                <span>{b.rating.toFixed(2)}</span>
+                                <StarFilledIcon size={12} />
+                              </span>
+                              <span className="lw-review-count">
+                                {b.reviews} {b.reviews === 1 ? 'review' : 'reviews'}
+                              </span>
+                            </>
+                          ) : (
+                            <span className="lw-new-chip">New listing</span>
+                          )}
                           <span className="lw-meta-chip">
                             <PinIcon size={16} />
                             <span>{b.distance} miles ({b.area})</span>
@@ -376,7 +659,10 @@ export default function SearchPage() {
                           <ShieldIcon size={16} />
                           <span>{b.insurance || '£5M Public Liability'}</span>
                         </span>
-                        <span>Written quotes</span>
+                        <span>
+                          <CheckIcon size={16} />
+                          <span>Written quotes</span>
+                        </span>
                       </div>
                     </div>
 
@@ -426,7 +712,9 @@ export default function SearchPage() {
                         <div className="lw-spotlight-body">
                           <div className="lw-spotlight-tags">
                             <span className="lw-spotlight-cat">{selectedTrader.category}</span>
-                            <span className="lw-badge paid">{selectedTrader.cert}</span>
+                            {selectedTrader.cert && (
+                              <span className="lw-badge paid">{selectedTrader.cert}</span>
+                            )}
                             {selectedTrader.verified && (
                               <span title="Verified UK Business" style={{ display: 'inline-flex' }}>
                                 <VerifiedSealIcon size={16} />

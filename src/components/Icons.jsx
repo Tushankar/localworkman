@@ -150,3 +150,65 @@ export const VerifiedSealIcon = ({ size = 18 }) => (
     <path d="M8.5 12.2l2.3 2.3 4.8-4.8" stroke="#ffffff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
   </svg>
 );
+
+// ---- Portal icons ----
+export const CalendarIcon = (p) => (
+  <Svg {...p}><rect x="3" y="4" width="18" height="18" rx="2" /><path d="M16 2v4M8 2v4M3 10h18" /></Svg>
+);
+export const InboxIcon = (p) => (
+  <Svg {...p}><path d="M22 12h-6l-2 3h-4l-2-3H2" /><path d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z" /></Svg>
+);
+export const StoreIcon = (p) => (
+  <Svg {...p}><path d="M3 9l1.5-5h15L21 9" /><path d="M3 9h18v2a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0z" /><path d="M5 13v8h14v-8M10 21v-5h4v5" /></Svg>
+);
+export const CheckIcon = (p) => (
+  <Svg {...p}><path d="M20 6L9 17l-5-5" /></Svg>
+);
+export const XIcon = (p) => (
+  <Svg {...p}><path d="M18 6L6 18M6 6l12 12" /></Svg>
+);
+export const MenuIcon = (p) => (
+  <Svg {...p}><path d="M3 6h18M3 12h18M3 18h18" /></Svg>
+);
+export const PlusIcon = (p) => (
+  <Svg {...p}><path d="M12 5v14M5 12h14" /></Svg>
+);
+export const SlidersIcon = (p) => (
+  <Svg {...p}><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6" /></Svg>
+);
+export const ChevronDownIcon = (p) => (
+  <Svg {...p}><path d="M6 9l6 6 6-6" /></Svg>
+);
+export const SearchIcon = (p) => (
+  <Svg {...p}><circle cx="11" cy="11" r="7" /><path d="M21 21l-4.35-4.35" /></Svg>
+);
+export const DownloadIcon = (p) => (
+  <Svg {...p}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" /></Svg>
+);
+export const UploadIcon = (p) => (
+  <Svg {...p}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12" /></Svg>
+);
+export const LockIcon = (p) => (
+  <Svg {...p}><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></Svg>
+);
+export const ReceiptIcon = (p) => (
+  <Svg {...p}><path d="M4 2v20l3-2 3 2 3-2 3 2 3-2 1 .7V2l-1 .7-3-2-3 2-3-2-3 2-3-2z" /><path d="M8 7h8M8 11h8M8 15h5" /></Svg>
+);
+export const GridIcon = (p) => (
+  <Svg {...p}><rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" /><rect x="14" y="14" width="7" height="7" rx="1" /></Svg>
+);
+export const ColumnsIcon = (p) => (
+  <Svg {...p}><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M9 3v18M15 3v18" /></Svg>
+);
+export const ImageIcon = (p) => (
+  <Svg {...p}><rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="8.5" cy="8.5" r="1.5" /><path d="M21 15l-5-5L5 21" /></Svg>
+);
+export const TrashIcon = (p) => (
+  <Svg {...p}><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" /></Svg>
+);
+export const EditIcon = (p) => (
+  <Svg {...p}><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" /></Svg>
+);
+export const ScaleIcon = (p) => (
+  <Svg {...p}><path d="M12 3v18M5 21h14M3 7h18M6 7l-3 7a3 3 0 0 0 6 0zM18 7l-3 7a3 3 0 0 0 6 0z" /></Svg>
+);
