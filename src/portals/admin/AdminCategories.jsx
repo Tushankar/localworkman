@@ -205,7 +205,7 @@ export default function AdminCategories() {
           <label className="visually-hidden" htmlFor="cat-group-filter">
             Group
           </label>
-          <select id="cat-group-filter" className="lw-select" style={{ width: 'auto' }} value={groupFilter} onChange={(e) => setGroupFilter(e.target.value)}>
+          <select id="cat-group-filter" className="lw-select pt-select-compact" value={groupFilter} onChange={(e) => setGroupFilter(e.target.value)}>
             <option value="all">All groups ({s.categories.length})</option>
             {groups.map((g) => (
               <option key={g.id} value={g.id}>

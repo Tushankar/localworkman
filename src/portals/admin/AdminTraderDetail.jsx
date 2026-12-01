@@ -89,7 +89,7 @@ export default function AdminTraderDetail() {
             </dl>
             {(tr.services || []).length > 0 && (
               <div className="pt-table-wrap" style={{ marginTop: 'var(--space-md)' }}>
-                <table className="pt-table">
+                <table className="pt-table pt-table--stack">
                   <thead>
                     <tr>
                       <th>Service</th>
@@ -160,7 +160,7 @@ export default function AdminTraderDetail() {
               <EmptyState title="No invoices" text="Stripe invoices appear after the first payment." />
             ) : (
               <div className="pt-table-wrap">
-                <table className="pt-table">
+                <table className="pt-table pt-table--stack">
                   <thead>
                     <tr>
                       <th>Date</th>

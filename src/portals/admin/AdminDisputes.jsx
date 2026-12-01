@@ -161,13 +161,13 @@ export default function AdminDisputes() {
       >
         {target && (
           <div className="pt-form">
-            <blockquote className="ad-snippet" style={{ margin: 0 }}>
+            <blockquote className="ad-snippet">
               {target.dispute.reason}
             </blockquote>
             <Field label="Resolution note" error={error} help="Posted in the job conversation for both parties." htmlFor="dsp-note">
               {(a) => <textarea {...a} className="lw-textarea" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Trader to swap the fan for the quoted quiet model by Friday." />}
             </Field>
-            <fieldset className="pt-choices" style={{ border: 0, margin: 0, padding: 0 }}>
+            <fieldset className="pt-choices pt-fieldset">
               <legend className="pt-small" style={{ fontWeight: 600, marginBottom: 'var(--space-2xs)' }}>
                 Refund
               </legend>

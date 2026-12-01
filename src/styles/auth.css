@@ -105,6 +105,7 @@ html[dir="rtl"] .pt-auth-backlink svg { transform: scaleX(-1); }
 .pt-auth-foot { padding: 0 var(--space-md) var(--space-md); text-align: center; font-size: 0.75rem; color: var(--color-muted); }
 
 /* Dense form rhythm, scoped to auth so portal forms keep their spacing. */
+.pt-auth fieldset > legend { padding: 0; }
 .pt-auth .pt-form { gap: var(--space-sm); }
 .pt-auth .pt-field { gap: var(--space-2xs); }
 .pt-auth .pt-field > label, .pt-auth .pt-label { font-size: 0.8125rem; }

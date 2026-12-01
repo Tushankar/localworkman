@@ -13,7 +13,7 @@ export default function Strikes({ user, compact = false }) {
   const tone = n >= 3 ? 'danger' : n > 0 ? 'warn' : 'off';
 
   return (
-    <span className="pt-row" style={{ flexWrap: 'nowrap' }}>
+    <span className="pt-row">
       <Badge tone={tone}>
         {n} of 3{compact ? '' : ' strikes'}
       </Badge>

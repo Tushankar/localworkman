@@ -141,7 +141,7 @@ export function PostcodeChips({ value = [], onChange, id, error: externalError }
           className="lw-input"
           placeholder="NW1, NW3"
           value={draft}
-          aria-invalid={error ? 'true' : undefined}
+          aria-invalid={shownError ? 'true' : undefined}
           aria-describedby={`${id}-help`}
           onChange={(e) => {
             setDraft(e.target.value);

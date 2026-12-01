@@ -81,7 +81,7 @@ export default function AdminTraders() {
           <label className="visually-hidden" htmlFor="tr-type">
             Account type
           </label>
-          <select id="tr-type" className="lw-select" style={{ width: 'auto' }} value={type} onChange={(e) => setType(e.target.value)}>
+          <select id="tr-type" className="lw-select pt-select-compact" value={type} onChange={(e) => setType(e.target.value)}>
             <option value="all">All account types</option>
             <option value="sole_trader">{ACCOUNT_TYPES.sole_trader} ({all.filter((x) => (x.accountType || 'sole_trader') === 'sole_trader').length})</option>
             <option value="company">{ACCOUNT_TYPES.company} ({all.filter((x) => x.accountType === 'company').length})</option>

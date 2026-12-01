@@ -123,7 +123,7 @@ export default function AdminLanguages() {
             <label className="visually-hidden" htmlFor="dict-lang">
               Language to edit
             </label>
-            <select id="dict-lang" className="lw-select" style={{ width: 'auto' }} value={lang} onChange={(e) => setLang(e.target.value)}>
+            <select id="dict-lang" className="lw-select pt-select-compact" value={lang} onChange={(e) => setLang(e.target.value)}>
               {LANGUAGE_OPTIONS.map((o) => (
                 <option key={o.code} value={o.code}>
                   {o.label}

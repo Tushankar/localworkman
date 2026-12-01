@@ -296,7 +296,7 @@ export function TeamPanel({ trader }) {
         </table>
       </div>
       {members.length === 1 && invites.length === 0 && (
-        <p className="pt-muted pt-small" style={{ margin: 0, padding: 'var(--space-sm) var(--space-lg)' }}>
+        <p className="pt-inline-note pt-muted pt-small" style={{ padding: 'var(--space-sm) var(--space-lg)' }}>
           <CheckIcon size={12} /> Works alone. No engineers or admins on this account.
         </p>
       )}

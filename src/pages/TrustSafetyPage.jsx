@@ -85,8 +85,8 @@ export default function TrustSafetyPage() {
         </div>
       </section>
 
-      <main className="lw-container lw-main-body">
-        <section id="vetting">
+      <main className="lw-main-body">
+        <section id="vetting" className="lw-container">
           <div className="lw-section-header">
             <h2>Our six-point vetting standard</h2>
             <p>Checks completed before a UK trade business displays verified status.</p>
@@ -123,7 +123,7 @@ export default function TrustSafetyPage() {
           </div>
         </section>
 
-        <section id="safeguards" className="lw-section-block">
+        <section id="safeguards" className="lw-container lw-section-block">
           <div className="lw-section-header">
             <h2>Homeowner and tradesperson safeguards</h2>
             <p>Clear written records and payment protections keep both parties covered.</p>
@@ -175,7 +175,7 @@ export default function TrustSafetyPage() {
           </div>
         </section>
 
-        <section id="compliance" className="lw-section-block">
+        <section id="compliance" className="lw-container lw-section-block">
           <div className="lw-section-header">
             <h2>Dispute resolution and UK regulation</h2>
             <p>Escalation steps if completed work differs from your written quote.</p>

@@ -53,9 +53,12 @@
 .ad-snippet-inline { color: var(--color-ink-2); overflow-wrap: anywhere; }
 .ad-resolution { display: flex; align-items: baseline; gap: var(--space-xs); flex-wrap: wrap; color: var(--color-ink-2); }
 
-.ad-rules { display: flex; flex-direction: column; gap: var(--space-sm); }
-.ad-rules li { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; align-items: start; gap: var(--space-sm); }
-.ad-rules li > svg { margin-top: 2px; color: var(--color-muted); }
+.ad-rules { display: flex; flex-direction: column; gap: 0; }
+.ad-rules li { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; align-items: center; gap: var(--space-sm); padding-block: var(--space-xs); }
+.ad-rules li:first-child { padding-top: 0; }
+.ad-rules li:last-child { padding-bottom: 0; }
+.ad-rules li + li { border-top: var(--rule-hair) solid var(--color-rule); }
+.ad-rules li > svg { color: var(--color-muted); }
 
 .ad-inspect { display: flex; flex-direction: column; height: min(60dvh, 560px); border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-card); overflow: hidden; }
 
@@ -102,12 +105,16 @@
 .ad-key { font-size: var(--text-xs); color: var(--color-muted); overflow-wrap: anywhere; max-width: 200px; }
 
 /* Settings */
-.ad-setting { display: flex; flex-direction: column; gap: 2px; }
+.ad-setting { display: flex; flex-direction: column; gap: 2px; padding-block: var(--space-xs); }
+.ad-setting:first-child { padding-top: 0; }
+.ad-setting + .ad-setting { border-top: var(--rule-hair) solid var(--color-rule); }
 .ad-setting .pt-muted { padding-inline-start: 48px; }
-.ad-weight { display: flex; flex-direction: column; gap: 4px; }
+.ad-weight { display: flex; flex-direction: column; gap: 4px; padding-block: var(--space-xs); }
+.ad-weight:first-child { padding-top: 0; }
+.ad-weight + .ad-weight { border-top: var(--rule-hair) solid var(--color-rule); }
 .ad-range {
   width: 100%;
-  height: 44px;
+  height: 32px;
   margin: 0;
   accent-color: var(--color-accent);
   cursor: pointer;
@@ -122,7 +129,6 @@
   .ad-list-link { padding-inline: var(--space-md); }
   .ad-flag { padding-inline: var(--space-md); }
   .ad-dict .lw-input { min-width: 0; }
-  .ad-setting .pt-muted { padding-inline-start: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   .ad-list-link, .ad-chip-x { transition: none; }

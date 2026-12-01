@@ -166,7 +166,7 @@ export default function AdminReports() {
                 <label className="visually-hidden" htmlFor="rep-month">
                   Month
                 </label>
-                <select id="rep-month" className="lw-select" style={{ width: 'auto' }} value={month} onChange={(e) => setMonth(e.target.value)}>
+                <select id="rep-month" className="lw-select pt-select-compact" value={month} onChange={(e) => setMonth(e.target.value)}>
                   <option value="all">All months</option>
                   {months.map((m) => (
                     <option key={m} value={m}>
@@ -184,20 +184,16 @@ export default function AdminReports() {
 
       {tab === 'klarna' && (
         <>
-          <dl className="pt-stats">
-            {byOption.map((o) => (
-              <div className="pt-stat" key={o.k}>
-                <dt>
-                  {KLARNA_LABELS[o.k]}, {o.n} payment{o.n === 1 ? '' : 's'}
-                </dt>
-                <dd>{formatGBP(o.total)}</dd>
-              </div>
-            ))}
-            <div className="pt-stat">
-              <dt>Awaiting payout release</dt>
-              <dd>{klarna.filter((r) => r.payout === 'processing' && r.status === 'PAID').length}</dd>
-            </div>
-          </dl>
+          <StatRow
+            items={[
+              ...byOption.map((o) => ({
+                label: KLARNA_LABELS[o.k],
+                value: formatGBP(o.total),
+                sub: `${o.n} payment${o.n === 1 ? '' : 's'}`,
+              })),
+              { label: 'Awaiting payout release', value: klarna.filter((r) => r.payout === 'processing' && r.status === 'PAID').length },
+            ]}
+          />
           <Panel title="Settled invoices" description="Settled through Klarna webhooks on the platform." flush>
             {loading ? <SkeletonRows rows={4} /> : <Table columns={klarnaCols} rows={klarna} empty="No Klarna payments yet" />}
           </Panel>

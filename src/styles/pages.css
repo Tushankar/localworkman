@@ -381,9 +381,9 @@
   font-size: var(--text-sm);
   font-weight: 600;
   color: var(--color-ink);
-  padding-right: var(--space-sm);
-  margin-right: var(--space-sm);
-  border-right: var(--rule-hair) solid var(--color-rule);
+  padding-inline-end: var(--space-sm);
+  margin-inline-end: var(--space-sm);
+  border-inline-end: var(--rule-hair) solid var(--color-rule);
 }
 .lw-phone-field input {
   border: 0;

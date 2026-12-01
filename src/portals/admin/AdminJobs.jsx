@@ -62,7 +62,7 @@ export default function AdminJobs() {
           <label className="visually-hidden" htmlFor="job-stage">
             Stage
           </label>
-          <select id="job-stage" className="lw-select" style={{ width: 'auto', minWidth: 200 }} value={stage} onChange={(e) => setStage(e.target.value)}>
+          <select id="job-stage" className="lw-select pt-select-compact" value={stage} onChange={(e) => setStage(e.target.value)}>
             <option value="all">All stages ({s.jobs.length})</option>
             <option value="disputed">Open disputes ({s.jobs.filter((j) => j.dispute?.status === 'open').length})</option>
             {STAGES.map((st) => (

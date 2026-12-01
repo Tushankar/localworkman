@@ -86,7 +86,7 @@ export default function AdminModeration() {
             <label className="visually-hidden" htmlFor="mod-cat">
               Category
             </label>
-            <select id="mod-cat" className="lw-select" style={{ width: 'auto', minWidth: 220 }} value={cat} onChange={(e) => setCat(e.target.value)}>
+            <select id="mod-cat" className="lw-select pt-select-compact" value={cat} onChange={(e) => setCat(e.target.value)}>
               <option value="all">All categories</option>
               {CATEGORIES.map((c) => (
                 <option key={c} value={c}>

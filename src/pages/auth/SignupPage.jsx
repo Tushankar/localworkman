@@ -90,8 +90,8 @@ export default function SignupPage() {
         </Link>
       </p>
 
-      <fieldset style={{ border: 0, padding: 0, margin: '0 0 var(--space-md)' }}>
-        <legend className="pt-label" style={{ marginBottom: 5 }}>Join as</legend>
+      <fieldset className="pt-fieldset" style={{ marginBottom: 'var(--space-md)' }}>
+        <legend className="pt-label">Join as</legend>
         <div className="pt-choices pt-choices--row pt-choices--compact">
           {[
             { v: 'customer', title: t('auth.iAmCustomer'), sub: 'Hire local trades, free' },
@@ -152,8 +152,8 @@ export default function SignupPage() {
         {role === 'trader' && (
           <>
             <p className="pt-auth-section">Your business</p>
-            <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
-              <legend className="pt-label" style={{ marginBottom: 5 }}>How do you trade?</legend>
+            <fieldset className="pt-fieldset">
+              <legend className="pt-label">How do you trade?</legend>
               <div className="pt-choices pt-choices--row pt-choices--compact">
                 {[
                   { v: 'sole_trader', title: 'Sole trader', sub: 'Just you, one login' },

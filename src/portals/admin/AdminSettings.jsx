@@ -153,7 +153,7 @@ export default function AdminSettings() {
             {errors.weights && <p className="pt-help is-error" id="set-weights" tabIndex={-1}>{errors.weights}</p>}
             {WEIGHTS.map(([k, label, help]) => (
               <div key={k} className="ad-weight">
-                <div className="pt-row" style={{ justifyContent: 'space-between' }}>
+                <div className="pt-row pt-row--between">
                   <label htmlFor={`w-${k}`} className="pt-label">
                     {label}
                   </label>

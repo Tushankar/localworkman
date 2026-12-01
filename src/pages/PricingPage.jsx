@@ -56,10 +56,14 @@ export default function PricingPage() {
         </div>
       </section>
 
-      <main className="lw-container lw-main-body has-hero-overlap">
-        <PricingTiersGrid proPrice={proPrice} proSubnote={proSubnote} />
+      <main className="lw-main-body has-hero-overlap">
+        <div className="lw-container">
+          <PricingTiersGrid proPrice={proPrice} proSubnote={proSubnote} />
+        </div>
         <PricingClaimForm />
-        <PricingDetailsSections />
+        <div className="lw-container">
+          <PricingDetailsSections />
+        </div>
       </main>
     </PublicInnerLayout>
   );
