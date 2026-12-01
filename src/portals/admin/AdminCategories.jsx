@@ -1,16 +1,26 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { EditIcon, PlusIcon, TagIcon, XIcon } from '../../components/Icons';
+import { slugify } from '../../constants/categoryCatalog';
 import { useMarketplace } from '../../hooks/useMarketplace';
-import { Banner, Dialog, EmptyState, Field, PageHead, Panel, SkeletonRows, Switch, useLoad } from '../../portal/ui';
+import { isCategoryLive, sortedGroups } from '../../services/categoryService';
+import { downloadCSV } from '../../utils/exporters';
+import { Banner, Dialog, EmptyState, Field, PageHead, Panel, Segmented, SkeletonRows, Switch, useLoad, useUrlState } from '../../portal/ui';
+import { ConfirmDialog, ExportButtons, Pager, SearchBox, usePaged } from './adminKit';
 
-const blank = { id: null, name: '', icon: '', subServices: [] };
+const blankCat = (groupId) => ({ id: null, name: '', slug: '', slugTouched: false, groupId, icon: '', sort: '', featured: false, subServices: [] });
+const blankGroup = { id: null, name: '', sort: '' };
 
 export default function AdminCategories() {
   const { t } = useTranslation();
   const { rawState: s, adminUpdate, showToast } = useMarketplace();
   const loading = useLoad('admin-categories');
+  const [q, setQ] = useUrlState('q', '');
+  const [groupFilter, setGroupFilter] = useUrlState('group', 'all');
+  const [filter, setFilter] = useUrlState('filter', 'all');
   const [edit, setEdit] = useState(null);
+  const [editGroup, setEditGroup] = useState(null);
+  const [confirmDelete, setConfirmDelete] = useState(null);
   const [subDraft, setSubDraft] = useState('');
   const [errors, setErrors] = useState({});
   const [undo, setUndo] = useState(null);
@@ -18,37 +28,94 @@ export default function AdminCategories() {
 
   useEffect(() => () => clearTimeout(undoTimer.current), []);
 
+  const groups = useMemo(() => sortedGroups(s), [s]);
+  const groupName = (id) => groups.find((g) => g.id === id)?.name || 'No group';
   const traderCount = (id) => s.traders.filter((tr) => (tr.categoryIds || []).includes(id)).length;
 
+  const tests = {
+    live: (c) => isCategoryLive(s, c),
+    hidden: (c) => !isCategoryLive(s, c),
+    home: (c) => c.featured && isCategoryLive(s, c),
+    empty: (c) => isCategoryLive(s, c) && traderCount(c.id) === 0,
+  };
+
+  const inGroup = useMemo(() => s.categories.filter((c) => groupFilter === 'all' || c.groupId === groupFilter), [s.categories, groupFilter]);
+
+  const list = useMemo(() => {
+    const term = q.trim().toLowerCase();
+    const groupRank = new Map(groups.map((g, i) => [g.id, i]));
+    return inGroup
+      .filter((c) => filter === 'all' || tests[filter](c))
+      .filter((c) => !term || [c.name, c.slug, ...(c.subServices || [])].join(' ').toLowerCase().includes(term))
+      .sort((a, b) => (groupRank.get(a.groupId) ?? 999) - (groupRank.get(b.groupId) ?? 999) || (a.sort ?? 999) - (b.sort ?? 999) || a.name.localeCompare(b.name));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [inGroup, filter, q, groups, s]);
+  const paged = usePaged(list, 25);
+
+  // ---------- category actions ----------
+
+  const patchCategory = (id, fields, action, target) =>
+    adminUpdate({ categories: s.categories.map((c) => (c.id === id ? { ...c, ...fields } : c)) }, action, target);
+
   const setActive = (cat, active) => {
-    adminUpdate({ categories: s.categories.map((c) => (c.id === cat.id ? { ...c, active } : c)) }, active ? 'Activated category' : 'Deactivated category', cat.name);
+    patchCategory(cat.id, { active }, active ? 'Activated category' : 'Deactivated category', cat.name);
+    clearTimeout(undoTimer.current);
     if (!active) {
-      clearTimeout(undoTimer.current);
       setUndo(cat);
       undoTimer.current = setTimeout(() => setUndo(null), 8000);
     } else setUndo(null);
   };
 
+  const setFeatured = (cat, featured) => patchCategory(cat.id, { featured }, featured ? 'Added category to homepage' : 'Removed category from homepage', cat.name);
+
+  const openEdit = (c) => {
+    setErrors({});
+    setSubDraft('');
+    setEdit(
+      c
+        ? { id: c.id, name: c.name, slug: c.slug || slugify(c.name), slugTouched: true, groupId: c.groupId || groups[0]?.id, icon: c.icon || '', sort: c.sort ?? '', featured: !!c.featured, subServices: [...(c.subServices || [])] }
+        : blankCat(groupFilter !== 'all' ? groupFilter : groups[0]?.id)
+    );
+  };
+
   const save = () => {
     const e = {};
     const name = edit.name.trim();
+    const slug = slugify(edit.slug || name);
     if (name.length < 3) e.name = 'Give the category a name customers will search for.';
-    if (s.categories.some((c) => c.id !== edit.id && c.name.toLowerCase() === name.toLowerCase())) e.name = 'A category with this name already exists.';
+    else if (s.categories.some((c) => c.id !== edit.id && c.name.toLowerCase() === name.toLowerCase())) e.name = 'A category with this name already exists.';
+    if (!slug) e.slug = 'Use letters or numbers for the web address.';
+    else if (s.categories.some((c) => c.id !== edit.id && (c.slug || slugify(c.name)) === slug)) e.slug = `/${slug} is already used by another category.`;
+    if (!groups.some((g) => g.id === edit.groupId)) e.groupId = 'Choose a group.';
     if (!edit.subServices.length) e.sub = 'Add at least one sub-service.';
     setErrors(e);
     if (Object.keys(e).length) {
-      document.getElementById(e.name ? 'cat-name' : 'cat-sub')?.focus();
+      document.getElementById(e.name ? 'cat-name' : e.slug ? 'cat-slug' : e.groupId ? 'cat-group' : 'cat-sub')?.focus();
       return;
     }
-    const entry = { ...edit, name, icon: edit.icon.trim().slice(0, 24) };
+    const siblings = s.categories.filter((c) => c.groupId === edit.groupId && c.id !== edit.id);
+    const sort = edit.sort === '' ? Math.max(0, ...siblings.map((c) => c.sort || 0)) + 10 : Number(edit.sort) || 0;
+    const entry = { name, slug, groupId: edit.groupId, icon: edit.icon.trim().slice(0, 24), sort, featured: edit.featured, subServices: edit.subServices };
+
     if (edit.id) {
-      adminUpdate({ categories: s.categories.map((c) => (c.id === edit.id ? { ...c, ...entry } : c)) }, 'Edited category', name);
+      const prev = s.categories.find((c) => c.id === edit.id);
+      // Keep traders' stored primary-trade label in step with a rename
+      const traders =
+        prev && prev.name !== name ? s.traders.map((tr) => (tr.categoryIds?.[0] === edit.id ? { ...tr, category: name } : tr)) : s.traders;
+      adminUpdate({ categories: s.categories.map((c) => (c.id === edit.id ? { ...c, ...entry } : c)), traders }, 'Edited category', name);
       showToast(`${name} updated`);
     } else {
-      const id = `cat-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 20)}-${Date.now().toString(36).slice(-4)}`;
+      const id = `cat-${slug.slice(0, 24)}-${Date.now().toString(36).slice(-4)}`;
       adminUpdate({ categories: [...s.categories, { ...entry, id, active: true }] }, 'Added category', name);
       showToast(`${name} added`);
     }
+    setEdit(null);
+  };
+
+  const remove = (cat) => {
+    adminUpdate({ categories: s.categories.filter((c) => c.id !== cat.id) }, 'Deleted category', cat.name);
+    showToast(`${cat.name} deleted`);
+    setConfirmDelete(null);
     setEdit(null);
   };
 
@@ -60,23 +127,57 @@ export default function AdminCategories() {
     setErrors((p) => ({ ...p, sub: undefined }));
   };
 
+  // ---------- group actions ----------
+
+  const setGroupActive = (g, active) =>
+    adminUpdate({ categoryGroups: s.categoryGroups.map((x) => (x.id === g.id ? { ...x, active } : x)) }, active ? 'Activated category group' : 'Deactivated category group', g.name);
+
+  const saveGroup = () => {
+    const name = editGroup.name.trim();
+    if (name.length < 3) return setErrors({ groupName: 'Give the group a name.' });
+    if (s.categoryGroups.some((g) => g.id !== editGroup.id && g.name.toLowerCase() === name.toLowerCase())) return setErrors({ groupName: 'A group with this name already exists.' });
+    const sort = editGroup.sort === '' ? Math.max(0, ...s.categoryGroups.map((g) => g.sort || 0)) + 10 : Number(editGroup.sort) || 0;
+    if (editGroup.id) {
+      adminUpdate({ categoryGroups: s.categoryGroups.map((g) => (g.id === editGroup.id ? { ...g, name, sort } : g)) }, 'Edited category group', name);
+    } else {
+      const id = `grp-${slugify(name).slice(0, 20)}-${Date.now().toString(36).slice(-4)}`;
+      adminUpdate({ categoryGroups: [...s.categoryGroups, { id, name, sort, active: true, icon: '' }] }, 'Added category group', name);
+    }
+    showToast(`${name} saved`);
+    setEditGroup(null);
+  };
+
+  const exportCsv = () =>
+    downloadCSV(
+      list,
+      [
+        { label: 'ID', value: (c) => c.id },
+        { label: 'Category', value: (c) => c.name },
+        { label: 'Slug', value: (c) => c.slug || '' },
+        { label: 'Group', value: (c) => groupName(c.groupId) },
+        { label: 'Sub-services', value: (c) => (c.subServices || []).join('; ') },
+        { label: 'Traders', value: (c) => traderCount(c.id) },
+        { label: 'Homepage', value: (c) => (c.featured ? 'yes' : 'no') },
+        { label: 'Live', value: (c) => (isCategoryLive(s, c) ? 'yes' : 'no') },
+      ],
+      'categories.csv'
+    );
+
+  const editingCat = edit?.id ? s.categories.find((c) => c.id === edit.id) : null;
+  const editingCount = editingCat ? traderCount(editingCat.id) : 0;
+
   return (
     <>
       <PageHead
         title={t('admin.categories')}
-        description="The trade taxonomy customers search and traders list under. Changes go live without a redeploy."
+        description="The taxonomy customers search and traders list under: groups, categories and sub-services. Changes go live straight away."
         actions={
-          <button
-            type="button"
-            className="lw-btn lw-btn-primary"
-            onClick={() => {
-              setErrors({});
-              setSubDraft('');
-              setEdit({ ...blank });
-            }}
-          >
-            <PlusIcon size={16} /> {t('admin.addCategory')}
-          </button>
+          <>
+            <ExportButtons onCsv={exportCsv} />
+            <button type="button" className="lw-btn lw-btn-primary" onClick={() => openEdit(null)}>
+              <PlusIcon size={16} /> {t('admin.addCategory')}
+            </button>
+          </>
         }
       />
       {undo && (
@@ -89,22 +190,63 @@ export default function AdminCategories() {
             </button>
           }
         >
-          Existing traders keep it on their profile.
+          Traders keep it on their profile, but customers can no longer find or pick it.
         </Banner>
       )}
+
       <Panel flush>
+        <div className="pt-toolbar">
+          <SearchBox label="Search categories" placeholder="Category, web address or sub-service" value={q} onChange={setQ} />
+          <label className="visually-hidden" htmlFor="cat-group-filter">
+            Group
+          </label>
+          <select id="cat-group-filter" className="lw-select" style={{ width: 'auto' }} value={groupFilter} onChange={(e) => setGroupFilter(e.target.value)}>
+            <option value="all">All groups ({s.categories.length})</option>
+            {groups.map((g) => (
+              <option key={g.id} value={g.id}>
+                {g.name} ({s.categories.filter((c) => c.groupId === g.id).length})
+              </option>
+            ))}
+          </select>
+          <div className="pt-spacer" />
+          <Segmented
+            label="Filter categories"
+            value={filter}
+            onChange={setFilter}
+            options={[
+              { value: 'all', label: 'All', count: inGroup.length },
+              { value: 'live', label: 'Live', count: inGroup.filter(tests.live).length },
+              { value: 'home', label: 'On homepage', count: inGroup.filter(tests.home).length },
+              { value: 'empty', label: 'No traders', count: inGroup.filter(tests.empty).length },
+              { value: 'hidden', label: 'Hidden', count: inGroup.filter(tests.hidden).length },
+            ]}
+          />
+        </div>
         {loading ? (
-          <SkeletonRows rows={5} />
-        ) : s.categories.length === 0 ? (
-          <EmptyState icon={TagIcon} title="No categories yet" text="Add the first trade category so traders can list and customers can search." />
+          <SkeletonRows rows={6} />
+        ) : list.length === 0 ? (
+          <EmptyState
+            icon={TagIcon}
+            title={s.categories.length ? 'No categories match' : 'No categories yet'}
+            text={s.categories.length ? 'Nothing fits this search and filter.' : 'Add the first category so traders can list and customers can search.'}
+            action={
+              s.categories.length ? (
+                <button type="button" className="lw-btn lw-btn-outline" onClick={() => { setQ(''); setFilter('all'); setGroupFilter('all'); }}>
+                  Clear filters
+                </button>
+              ) : null
+            }
+          />
         ) : (
           <div className="pt-table-wrap">
             <table className="pt-table pt-table--stack">
               <thead>
                 <tr>
                   <th>Category</th>
+                  <th>Group</th>
                   <th>Sub-services</th>
                   <th className="num">Traders</th>
+                  <th>Homepage</th>
                   <th>Active</th>
                   <th>
                     <span className="visually-hidden">Edit</span>
@@ -112,48 +254,114 @@ export default function AdminCategories() {
                 </tr>
               </thead>
               <tbody>
-                {s.categories.map((c) => (
-                  <tr key={c.id} className={c.active === false ? 'ad-row-off' : ''}>
-                    <td data-label="">
-                      <div className="pt-cell-title">
-                        <strong>{c.name}</strong>
-                        <span>{c.id}</span>
-                      </div>
-                    </td>
-                    <td data-label="Sub-services">
-                      <div className="ad-chips">
-                        {(c.subServices || []).map((x) => (
-                          <span key={x} className="ad-chip">
-                            {x}
-                          </span>
-                        ))}
-                      </div>
-                    </td>
-                    <td data-label="Traders" className="num">
-                      {traderCount(c.id)}
-                    </td>
-                    <td data-label="Active">
-                      <Switch checked={c.active !== false} onChange={(v) => setActive(c, v)} label={<span className="visually-hidden">Active: {c.name}</span>} />
-                    </td>
-                    <td data-label="">
-                      <button
-                        type="button"
-                        className="lw-btn lw-btn-outline lw-btn-sm"
-                        onClick={() => {
-                          setErrors({});
-                          setSubDraft('');
-                          setEdit({ id: c.id, name: c.name, icon: /^[\w\s-]*$/.test(c.icon || '') ? c.icon || '' : '', subServices: [...(c.subServices || [])] });
-                        }}
-                      >
-                        <EditIcon size={14} /> Edit
-                      </button>
-                    </td>
-                  </tr>
-                ))}
+                {paged.rows.map((c) => {
+                  const groupOff = groups.find((g) => g.id === c.groupId)?.active === false;
+                  const subs = c.subServices || [];
+                  return (
+                    <tr key={c.id} className={isCategoryLive(s, c) ? '' : 'ad-row-off'}>
+                      <td data-label="">
+                        <div className="pt-cell-title">
+                          <strong>{c.name}</strong>
+                          <span>/{c.slug || slugify(c.name)}</span>
+                        </div>
+                      </td>
+                      <td data-label="Group">
+                        {groupName(c.groupId)}
+                        {groupOff && <span className="pt-muted pt-small"> (group hidden)</span>}
+                      </td>
+                      <td data-label="Sub-services">
+                        <div className="ad-chips">
+                          {subs.slice(0, 4).map((x) => (
+                            <span key={x} className="ad-chip">
+                              {x}
+                            </span>
+                          ))}
+                          {subs.length > 4 && <span className="ad-chip">+{subs.length - 4}</span>}
+                        </div>
+                      </td>
+                      <td data-label="Traders" className="num">
+                        {traderCount(c.id)}
+                      </td>
+                      <td data-label="Homepage">
+                        <Switch checked={!!c.featured} onChange={(v) => setFeatured(c, v)} label={<span className="visually-hidden">Show {c.name} on the homepage</span>} />
+                      </td>
+                      <td data-label="Active">
+                        <Switch checked={c.active !== false} onChange={(v) => setActive(c, v)} label={<span className="visually-hidden">Active: {c.name}</span>} />
+                      </td>
+                      <td data-label="">
+                        <button type="button" className="lw-btn lw-btn-outline lw-btn-sm" onClick={() => openEdit(c)}>
+                          <EditIcon size={14} /> Edit
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
         )}
+        <Pager {...paged} />
+      </Panel>
+
+      <Panel
+        title="Groups"
+        description="Top-level sections for the homepage, footer and trade pickers. Hiding a group hides every category in it."
+        actions={
+          <button type="button" className="lw-btn lw-btn-outline lw-btn-sm" onClick={() => { setErrors({}); setEditGroup({ ...blankGroup }); }}>
+            <PlusIcon size={14} /> Add group
+          </button>
+        }
+        flush
+      >
+        <div className="pt-table-wrap">
+          <table className="pt-table pt-table--stack">
+            <thead>
+              <tr>
+                <th>Group</th>
+                <th className="num">Order</th>
+                <th className="num">Categories</th>
+                <th className="num">Traders</th>
+                <th>Active</th>
+                <th>
+                  <span className="visually-hidden">Edit</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {groups.map((g) => {
+                const cats = s.categories.filter((c) => c.groupId === g.id);
+                const ids = new Set(cats.map((c) => c.id));
+                const traders = s.traders.filter((tr) => (tr.categoryIds || []).some((id) => ids.has(id))).length;
+                return (
+                  <tr key={g.id} className={g.active === false ? 'ad-row-off' : ''}>
+                    <td data-label="">
+                      <strong>{g.name}</strong>
+                    </td>
+                    <td data-label="Order" className="num">
+                      {g.sort}
+                    </td>
+                    <td data-label="Categories" className="num">
+                      <button type="button" className="lw-btn-link" onClick={() => { setGroupFilter(g.id); setFilter('all'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>
+                        {cats.length}
+                      </button>
+                    </td>
+                    <td data-label="Traders" className="num">
+                      {traders}
+                    </td>
+                    <td data-label="Active">
+                      <Switch checked={g.active !== false} onChange={(v) => setGroupActive(g, v)} label={<span className="visually-hidden">Active: {g.name}</span>} />
+                    </td>
+                    <td data-label="">
+                      <button type="button" className="lw-btn lw-btn-outline lw-btn-sm" onClick={() => { setErrors({}); setEditGroup({ id: g.id, name: g.name, sort: g.sort ?? '' }); }}>
+                        <EditIcon size={14} /> Edit
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       </Panel>
 
       <Dialog
@@ -162,6 +370,18 @@ export default function AdminCategories() {
         title={edit?.id ? `Edit ${edit.name || 'category'}` : t('admin.addCategory')}
         footer={
           <>
+            {editingCat && (
+              <button
+                type="button"
+                className="lw-btn lw-btn-outline"
+                style={{ marginInlineEnd: 'auto' }}
+                disabled={editingCount > 0}
+                title={editingCount > 0 ? `${editingCount} trader(s) list under this category. Hide it instead.` : undefined}
+                onClick={() => setConfirmDelete(editingCat)}
+              >
+                Delete
+              </button>
+            )}
             <button type="button" className="lw-btn lw-btn-outline" onClick={() => setEdit(null)}>
               {t('action.cancel')}
             </button>
@@ -174,12 +394,51 @@ export default function AdminCategories() {
         {edit && (
           <div className="pt-form">
             <Field label="Name" error={errors.name} htmlFor="cat-name">
-              {(a) => <input {...a} className="lw-input" value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} placeholder="Roofers & Guttering" />}
+              {(a) => (
+                <input
+                  {...a}
+                  className="lw-input"
+                  value={edit.name}
+                  onChange={(e) => setEdit({ ...edit, name: e.target.value, slug: edit.slugTouched ? edit.slug : slugify(e.target.value) })}
+                  placeholder="Roofers & Guttering"
+                />
+              )}
             </Field>
-            <Field label="Icon key" optional help="The asset name for this category's icon, such as wrench or roof." htmlFor="cat-icon">
-              {(a) => <input {...a} className="lw-input" value={edit.icon} onChange={(e) => setEdit({ ...edit, icon: e.target.value.replace(/[^\w\s-]/g, '') })} placeholder="roof" />}
-            </Field>
-            <Field label="Sub-services" error={errors.sub} help="Press Enter to add each one." htmlFor="cat-sub">
+            <div className="pt-form-row">
+              <Field label="Group" error={errors.groupId} htmlFor="cat-group">
+                {(a) => (
+                  <select {...a} className="lw-select" value={edit.groupId || ''} onChange={(e) => setEdit({ ...edit, groupId: e.target.value })}>
+                    {groups.map((g) => (
+                      <option key={g.id} value={g.id}>
+                        {g.name}
+                        {g.active === false ? ' (hidden)' : ''}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </Field>
+              <Field label="Web address" error={errors.slug} help="Used in search and SEO links." htmlFor="cat-slug">
+                {(a) => (
+                  <div className="pt-input-prefix">
+                    <span>/</span>
+                    <input {...a} className="lw-input" value={edit.slug} onChange={(e) => setEdit({ ...edit, slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ''), slugTouched: true })} placeholder="roofers-and-guttering" />
+                  </div>
+                )}
+              </Field>
+            </div>
+            <div className="pt-form-row">
+              <Field label="Order in group" optional help="Lower numbers show first. Blank puts it last." htmlFor="cat-sort">
+                {(a) => <input {...a} className="lw-input" inputMode="numeric" value={edit.sort} onChange={(e) => setEdit({ ...edit, sort: e.target.value.replace(/\D/g, '').slice(0, 4) })} placeholder="10" />}
+              </Field>
+              <Field label="Icon key" optional help="The asset name for this category's icon, such as wrench or roof." htmlFor="cat-icon">
+                {(a) => <input {...a} className="lw-input" value={edit.icon} onChange={(e) => setEdit({ ...edit, icon: e.target.value })} placeholder="roof" />}
+              </Field>
+            </div>
+            <label className="pt-check">
+              <input type="checkbox" checked={edit.featured} onChange={(e) => setEdit({ ...edit, featured: e.target.checked })} />
+              <span>Show on the homepage</span>
+            </label>
+            <Field label="Sub-services" error={errors.sub} help="Press Enter to add each one. Customers pick these when they ask for a quote." htmlFor="cat-sub">
               {(a) => (
                 <div className="pt-stack" style={{ gap: 'var(--space-xs)' }}>
                   <div className="pt-row" style={{ flexWrap: 'nowrap' }}>
@@ -215,9 +474,51 @@ export default function AdminCategories() {
                 </div>
               )}
             </Field>
+            {editingCount > 0 && (
+              <p className="pt-muted pt-small" style={{ margin: 0 }}>
+                {editingCount} trader{editingCount === 1 ? '' : 's'} list under this category, so it can be hidden but not deleted.
+              </p>
+            )}
           </div>
         )}
       </Dialog>
+
+      <Dialog
+        open={!!editGroup}
+        onClose={() => setEditGroup(null)}
+        title={editGroup?.id ? `Edit ${editGroup.name || 'group'}` : 'Add group'}
+        footer={
+          <>
+            <button type="button" className="lw-btn lw-btn-outline" onClick={() => setEditGroup(null)}>
+              {t('action.cancel')}
+            </button>
+            <button type="button" className="lw-btn lw-btn-primary" onClick={saveGroup}>
+              {t('action.save')}
+            </button>
+          </>
+        }
+      >
+        {editGroup && (
+          <div className="pt-form">
+            <Field label="Name" error={errors.groupName} htmlFor="grp-name">
+              {(a) => <input {...a} className="lw-input" value={editGroup.name} onChange={(e) => setEditGroup({ ...editGroup, name: e.target.value })} placeholder="Motoring & Garages" />}
+            </Field>
+            <Field label="Order" optional help="Lower numbers show first on the homepage and in pickers." htmlFor="grp-sort">
+              {(a) => <input {...a} className="lw-input" inputMode="numeric" value={editGroup.sort} onChange={(e) => setEditGroup({ ...editGroup, sort: e.target.value.replace(/\D/g, '').slice(0, 4) })} placeholder="10" />}
+            </Field>
+          </div>
+        )}
+      </Dialog>
+
+      <ConfirmDialog
+        open={!!confirmDelete}
+        onClose={() => setConfirmDelete(null)}
+        title={`Delete ${confirmDelete?.name}?`}
+        description="No trader lists under it. Past jobs keep their category name. This cannot be undone."
+        confirmLabel="Delete category"
+        danger
+        onConfirm={() => remove(confirmDelete)}
+      />
     </>
   );
 }
