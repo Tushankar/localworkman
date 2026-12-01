@@ -126,4 +126,4 @@
 }
 
 /* Panels side by side in a grid are aligned by the grid gap, not the stacking margin */
-.pt-grid > .pt-panel + .pt-panel { margin-top: 0; }
+

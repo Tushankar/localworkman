@@ -172,9 +172,6 @@
   .tr-logo-row { flex-direction: column; }
 }
 
-/* Grids and stacks space with gap; cancel the sibling margin so columns align */
-.pt-grid > .pt-panel + .pt-panel,
-.pt-stack > .pt-panel + .pt-panel { margin-top: 0; }
 .tr-assignee { color: var(--color-muted); }
 .tr-assign { min-width: 150px; height: 34px; }
 @media (min-width: 60.01rem) {

@@ -1025,7 +1025,8 @@ export const adminSetUserStatus = (state, admin, userId, status) => {
   const user = findUser(state, userId);
   if (!user || user.role === 'admin') return fail(state, 'Cannot change this account.');
   let s = { ...state, users: state.users.map((u) => (u.id === userId ? { ...u, status } : u)) };
-  if (user.traderId) s = { ...s, traders: s.traders.map((t) => (t.id === user.traderId ? { ...t, suspended: status === 'suspended' } : t)) };
+  // Only the owner's suspension hides the business; a team member just loses access
+  if (user.traderId && findTrader(s, user.traderId)?.ownerId === user.id) s = { ...s, traders: s.traders.map((t) => (t.id === user.traderId ? { ...t, suspended: status === 'suspended' } : t)) };
   s = notify(s, userId, status === 'suspended' ? 'Your account has been suspended by Local Workman.' : 'Your account has been reinstated.', '/');
   return ok(audit(s, admin, status === 'suspended' ? 'Suspended user' : 'Reinstated user', user.name));
 };

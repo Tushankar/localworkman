@@ -4,6 +4,7 @@
 
 export const COMMON = {
   EN: {
+    'nav.messages': 'Messages',
     'nav.team': 'Team',
     'nav.myJobs': 'My jobs',
     'nav.overview': 'Overview',
@@ -89,6 +90,7 @@ export const COMMON = {
     'klarna.split3': 'Pay in 3, interest-free',
   },
   PL: {
+    'nav.messages': 'Wiadomości',
     'nav.team': 'Zespół',
     'nav.myJobs': 'Moje zlecenia',
     'nav.overview': 'Przegląd',
@@ -174,6 +176,7 @@ export const COMMON = {
     'klarna.split3': '3 raty bez odsetek',
   },
   RO: {
+    'nav.messages': 'Mesaje',
     'nav.team': 'Echipă',
     'nav.myJobs': 'Lucrările mele',
     'nav.overview': 'Prezentare',
@@ -259,6 +262,7 @@ export const COMMON = {
     'klarna.split3': '3 rate fără dobândă',
   },
   ES: {
+    'nav.messages': 'Mensajes',
     'nav.team': 'Equipo',
     'nav.myJobs': 'Mis trabajos',
     'nav.overview': 'Resumen',
@@ -344,6 +348,7 @@ export const COMMON = {
     'klarna.split3': '3 plazos sin intereses',
   },
   AR: {
+    'nav.messages': 'الرسائل',
     'nav.team': 'الفريق',
     'nav.myJobs': 'أعمالي',
     'nav.overview': 'نظرة عامة',
@@ -429,6 +434,7 @@ export const COMMON = {
     'klarna.split3': '3 دفعات بدون فوائد',
   },
   UR: {
+    'nav.messages': 'پیغامات',
     'nav.team': 'ٹیم',
     'nav.myJobs': 'میرے کام',
     'nav.overview': 'جائزہ',
@@ -514,6 +520,7 @@ export const COMMON = {
     'klarna.split3': '3 بلا سود اقساط',
   },
   BN: {
+    'nav.messages': 'বার্তা',
     'nav.team': 'দল',
     'nav.myJobs': 'আমার কাজ',
     'nav.overview': 'সংক্ষিপ্ত বিবরণ',

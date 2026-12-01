@@ -302,6 +302,7 @@
   min-width: 0;
 }
 .pt-panel + .pt-panel { margin-top: var(--space-md); }
+.pt-grid > .pt-panel + .pt-panel, .pt-stack > .pt-panel + .pt-panel, .pt-inbox + .pt-panel { margin-top: 0; }
 .pt-panel-head {
   display: flex;
   align-items: center;

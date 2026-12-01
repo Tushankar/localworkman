@@ -7,6 +7,7 @@ import {
   CalendarIcon,
   CardIcon,
   ChartIcon,
+  ChatIcon,
   FileIcon,
   FlagIcon,
   GlobeIcon,
@@ -27,7 +28,7 @@ import {
   UsersIcon,
 } from '../../components/Icons';
 import { useMarketplace, portalPathFor } from '../../hooks/useMarketplace';
-import { effectiveSubscription } from '../../services/marketplaceService';
+import { effectiveSubscription, unreadCountFor } from '../../services/marketplaceService';
 import { AccountMenu, LanguageSwitcher, LocationSwitcher, NotificationsBell } from './TopbarControls';
 
 // ---------- navigation per role ----------
@@ -35,10 +36,13 @@ import { AccountMenu, LanguageSwitcher, LocationSwitcher, NotificationsBell } fr
 function useNav(role) {
   const { rawState, myTrader, myJobs, canManageBusiness } = useMarketplace();
   return useMemo(() => {
+    const party = role === 'trader' ? 'trader' : 'customer';
+    const unreadMsgs = myJobs.reduce((n, j) => n + unreadCountFor(j, party), 0);
     if (role === 'customer') {
       return [
         { to: '/customer', key: 'nav.overview', icon: HomeIcon, end: true },
         { to: '/customer/jobs', key: 'nav.jobs', icon: BriefcaseIcon },
+        { to: '/customer/messages', key: 'nav.messages', icon: ChatIcon, count: unreadMsgs },
         { to: '/search', key: 'nav.findTrader', icon: SearchIcon },
         { to: '/customer/payments', key: 'nav.payments', icon: CardIcon },
         { to: '/customer/settings', key: 'nav.settings', icon: SettingsIcon },
@@ -51,7 +55,8 @@ function useNav(role) {
         return [
           { group: 'Workspace' },
           { to: '/trader', key: 'nav.dashboard', icon: GridIcon, end: true },
-          { to: '/trader/leads', key: 'nav.myJobs', icon: InboxIcon, count: newLeads },
+          { to: '/trader/leads', key: 'nav.myJobs', icon: InboxIcon, count: newLeads, match: ['/trader/jobs'] },
+          { to: '/trader/messages', key: 'nav.messages', icon: ChatIcon, count: unreadMsgs },
           { to: '/trader/schedule', key: 'nav.schedule', icon: CalendarIcon },
           { group: 'Account' },
           { to: '/trader/settings', key: 'nav.settings', icon: SettingsIcon },
@@ -60,7 +65,8 @@ function useNav(role) {
       return [
         { group: 'Workspace' },
         { to: '/trader', key: 'nav.dashboard', icon: GridIcon, end: true },
-        { to: '/trader/leads', key: 'nav.leads', icon: InboxIcon, count: newLeads },
+        { to: '/trader/leads', key: 'nav.leads', icon: InboxIcon, count: newLeads, match: ['/trader/jobs'] },
+        { to: '/trader/messages', key: 'nav.messages', icon: ChatIcon, count: unreadMsgs },
         { to: '/trader/schedule', key: 'nav.schedule', icon: CalendarIcon },
         { group: 'Business' },
         { to: '/trader/storefront', key: 'nav.storefront', icon: StoreIcon },
@@ -123,7 +129,7 @@ function useActiveLabel(items) {
   const { t } = useTranslation();
   const match = items
     .filter((i) => i.to)
-    .filter((i) => (i.end ? pathname === i.to : pathname === i.to || pathname.startsWith(`${i.to}/`)))
+    .filter((i) => (i.end ? pathname === i.to : pathname === i.to || pathname.startsWith(`${i.to}/`) || (i.match || []).some((m) => pathname.startsWith(m))))
     .sort((a, b) => b.to.length - a.to.length)[0];
   return match ? t(match.key) : '';
 }
@@ -235,6 +241,12 @@ function TabLinks({ items }) {
   return items.map((it) => (
     <NavLink key={it.to} to={it.to} end={it.end} className="pt-nav-link">
       {t(it.key)}
+      {it.count > 0 && (
+        <span className="pt-nav-count">
+          {it.count}
+          <span className="visually-hidden"> unread</span>
+        </span>
+      )}
     </NavLink>
   ));
 }

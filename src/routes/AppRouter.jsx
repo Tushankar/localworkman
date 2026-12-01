@@ -18,6 +18,7 @@ const JoinTeamPage = lazy(() => import('../pages/auth/JoinTeamPage'));
 
 // Shared portal pages
 const NotificationsPage = lazy(() => import('../portal/NotificationsPage'));
+const MessagesPage = lazy(() => import('../portal/messages/MessagesPage'));
 
 // Customer portal
 const CustomerOverview = lazy(() => import('../portals/customer/CustomerOverview'));
@@ -105,6 +106,8 @@ export default function AppRouter() {
             <Route path="/customer" element={<CustomerOverview />} />
             <Route path="/customer/jobs" element={<CustomerJobs />} />
             <Route path="/customer/jobs/:id" element={<CustomerJobRoom />} />
+            <Route path="/customer/messages" element={<MessagesPage />} />
+            <Route path="/customer/messages/:id" element={<MessagesPage />} />
             <Route path="/customer/payments" element={<CustomerPayments />} />
             <Route path="/customer/settings" element={<CustomerSettings />} />
             <Route path="/customer/notifications" element={<NotificationsPage />} />
@@ -124,6 +127,8 @@ export default function AppRouter() {
             <Route path="/trader" element={<TraderDashboard />} />
             <Route path="/trader/leads" element={<TraderLeads />} />
             <Route path="/trader/jobs/:id" element={<TraderJobRoom />} />
+            <Route path="/trader/messages" element={<MessagesPage />} />
+            <Route path="/trader/messages/:id" element={<MessagesPage />} />
             <Route path="/trader/schedule" element={<TraderSchedule />} />
             <Route path="/trader/storefront" element={<TraderStorefront />} />
             <Route path="/trader/reviews" element={<TraderReviews />} />
