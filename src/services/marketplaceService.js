@@ -1,0 +1,837 @@
+// Pure state transitions for the whole marketplace (acts as the mock REST/Socket backend).
+// Every function takes the current state and returns { state, ok, error?, result? }.
+
+import { CLOSED_STAGES } from '../constants/defaultState';
+import { formatGBP } from '../utils/formatters';
+import { daysBetween, isoAhead, nowIso } from '../utils/time';
+import { moderateText } from './moderationService';
+
+const rand = () => Math.random().toString(36).slice(2, 9);
+
+const bump = (state, key) => {
+  const n = (state.counters?.[key] || 1) + 0;
+  return [n, { ...state, counters: { ...state.counters, [key]: n + 1 } }];
+};
+
+const ok = (state, result) => ({ ok: true, state, result });
+const fail = (state, error, extra = {}) => ({ ok: false, state, error, ...extra });
+
+export const findUser = (state, id) => state.users.find((u) => u.id === id);
+export const findTrader = (state, id) => state.traders.find((t) => t.id === id);
+export const findJob = (state, id) => state.jobs.find((j) => j.id === id);
+export const traderOwner = (state, traderId) => findUser(state, findTrader(state, traderId)?.ownerId);
+export const adminIds = (state) => state.users.filter((u) => u.role === 'admin').map((u) => u.id);
+
+// ---------- subscription helpers ----------
+
+export const effectiveSubscription = (trader, settings) => {
+  const sub = trader?.subscription;
+  if (!sub) return 'incomplete';
+  if (sub.status === 'past_due' && sub.pastDueSince) {
+    return daysBetween(sub.pastDueSince) > (settings?.graceDays ?? 7) ? 'paused' : 'past_due';
+  }
+  return sub.status;
+};
+
+export const graceDaysLeft = (trader, settings) => {
+  const sub = trader?.subscription;
+  if (!sub?.pastDueSince) return null;
+  return Math.max(0, Math.ceil((settings?.graceDays ?? 7) - daysBetween(sub.pastDueSince)));
+};
+
+export const isTraderListed = (state, trader) => {
+  if (!trader || trader.suspended) return false;
+  const owner = findUser(state, trader.ownerId);
+  if (owner && owner.status !== 'active') return false;
+  return ['active', 'past_due'].includes(effectiveSubscription(trader, state.settings));
+};
+
+// ---------- generic helpers ----------
+
+const notify = (state, userIds, text, link) => {
+  const ids = (Array.isArray(userIds) ? userIds : [userIds]).filter(Boolean);
+  if (!ids.length) return state;
+  let s = state;
+  const added = ids.map((userId) => {
+    const [n, s2] = bump(s, 'notif');
+    s = s2;
+    return { id: `n${n}`, userId, text, link, at: nowIso(), read: false };
+  });
+  return { ...s, notifications: [...added, ...s.notifications].slice(0, 300) };
+};
+
+export const audit = (state, actor, action, target) => {
+  const [n, s] = bump(state, 'audit');
+  return {
+    ...s,
+    auditLog: [{ id: `AUD-${n}`, at: nowIso(), actor: actor?.name || 'System', action, target }, ...s.auditLog].slice(0, 500),
+  };
+};
+
+const addFlag = (state, flag) => {
+  const [n, s] = bump(state, 'mod');
+  const entry = { id: `MOD-${n}`, at: nowIso(), status: 'Open', ...flag };
+  const s2 = { ...s, moderationQueue: [entry, ...s.moderationQueue] };
+  return notify(s2, adminIds(s2), `AI flag ${entry.id}: ${entry.category} — ${entry.user}`, '/admin/moderation');
+};
+
+const patchJob = (state, jobId, fn) => ({
+  ...state,
+  jobs: state.jobs.map((j) => (j.id === jobId ? { ...fn(j), updatedAt: nowIso() } : j)),
+});
+
+const message = (sender, author, text, kind = 'text') => ({
+  id: `m-${rand()}`,
+  sender,
+  author,
+  at: nowIso(),
+  text,
+  kind,
+});
+
+const withEvent = (job, { msg, timeline }) => ({
+  ...job,
+  messages: msg ? [...job.messages, msg] : job.messages,
+  timeline: timeline ? [...(job.timeline || []), { at: nowIso(), text: timeline }] : job.timeline,
+});
+
+const actorParty = (state, job, actor) => {
+  if (!actor) return null;
+  if (actor.role === 'admin') return 'admin';
+  if (actor.role === 'customer' && job.customerId === actor.id) return 'customer';
+  if (actor.role === 'trader' && findTrader(state, job.traderId)?.ownerId === actor.id) return 'trader';
+  return null;
+};
+
+const contactAllowedFor = (state, job) =>
+  state.settings.moderation.allowContactAfterBooking &&
+  ['SCHEDULED', 'WORK COMPLETED', 'PAID & CLOSED'].includes(job?.stage);
+
+// Moderate free text; on violation, log a flag and return a failure
+const moderateOrFlag = (state, actor, text, { jobId = null, context = 'chat', contactAllowed = false } = {}) => {
+  const res = moderateText(text, { rules: state.settings.moderation, contactAllowed });
+  if (res.allowed) return null;
+  const s = addFlag(state, {
+    jobId,
+    userId: actor?.id || null,
+    user: actor?.name || 'Unknown',
+    role: actor?.role || 'guest',
+    context,
+    category: res.category,
+    trigger: res.trigger,
+    snippet: String(text).slice(0, 120),
+  });
+  return fail(s, `AI Moderation blocked this ${context === 'chat' ? 'message' : context}: ${res.category} (${res.trigger}).`, { moderation: res });
+};
+
+// ---------- auth ----------
+
+export const authenticate = (state, { email, password }) => {
+  const user = state.users.find((u) => u.email.toLowerCase() === String(email).trim().toLowerCase());
+  if (!user || user.password !== password) return fail(state, 'Email or password is incorrect.');
+  if (user.status === 'suspended') return fail(state, 'This account has been suspended. Contact support@localworkman.co.uk.');
+  return ok(state, user);
+};
+
+export const authenticatePhone = (state, { phone }) => {
+  const digits = String(phone).replace(/\D/g, '').replace(/^44/, '').replace(/^0/, '');
+  const user = state.users.find((u) => String(u.phone).replace(/\D/g, '').replace(/^44/, '').replace(/^0/, '') === digits);
+  if (!user) return fail(state, 'No account found for that mobile number. Create one below.');
+  if (user.status === 'suspended') return fail(state, 'This account has been suspended.');
+  return ok(state, user);
+};
+
+export const registerAccount = (state, data) => {
+  const email = String(data.email || '').trim().toLowerCase();
+  if (!data.name?.trim()) return fail(state, 'Please enter your name.');
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return fail(state, 'Enter a valid email address.');
+  if (String(data.password || '').length < 8) return fail(state, 'Password must be at least 8 characters.');
+  if (state.users.some((u) => u.email.toLowerCase() === email)) return fail(state, 'An account with this email already exists — sign in instead.');
+
+  const userId = `u-${rand()}`;
+  const user = {
+    id: userId,
+    role: data.role === 'trader' ? 'trader' : 'customer',
+    name: data.name.trim(),
+    email,
+    password: data.password,
+    phone: data.phone?.trim() || '',
+    status: 'active',
+    joined: nowIso(),
+    warnings: 0,
+    addresses: data.postcode
+      ? [{ id: 'a1', label: 'Home', line: data.address?.trim() || '', postcode: data.postcode.trim().toUpperCase(), isDefault: true }]
+      : [],
+    notifyPrefs: { email: true, sms: true, push: true },
+  };
+
+  let s = { ...state, users: [...state.users, user] };
+
+  if (user.role === 'trader') {
+    const traderId = `t-${rand()}`;
+    const cat = state.categories.find((c) => c.id === data.categoryId) || state.categories[0];
+    user.traderId = traderId;
+    const trader = {
+      id: traderId,
+      ownerId: userId,
+      name: data.businessName?.trim() || `${user.name} Trades`,
+      category: cat.name,
+      categoryIds: [cat.id],
+      area: data.postcode ? `${state.city.split(',')[0]}, ${data.postcode.toUpperCase()}` : state.city,
+      postcodes: data.postcode ? [data.postcode.trim().toUpperCase().split(' ')[0]] : [],
+      cert: '',
+      insurance: '',
+      rating: 0,
+      reviews: 0,
+      nlp: 75,
+      avgReplyMins: 30,
+      reliability: 85,
+      distance: Number((1 + Math.random() * 8).toFixed(1)),
+      callout: '£60',
+      phone: user.phone,
+      verified: false,
+      kyc: 'pending',
+      suspended: false,
+      radius: 10,
+      x: 20 + Math.round(Math.random() * 60),
+      y: 20 + Math.round(Math.random() * 60),
+      bio: '',
+      services: [],
+      documents: [],
+      subscription: { status: 'incomplete', startedOn: null, renewsOn: null, pastDueSince: null, cancelAtPeriodEnd: false, card: null, invoices: [] },
+      reviewReplies: {},
+    };
+    s = { ...s, users: s.users.map((u) => (u.id === userId ? user : u)), traders: [...s.traders, trader] };
+    s = notify(s, adminIds(s), `New trader sign-up: ${trader.name} (KYC pending)`, `/admin/traders/${traderId}`);
+  }
+  return ok(s, user);
+};
+
+export const updateUserProfile = (state, actor, fields) => {
+  const s = {
+    ...state,
+    users: state.users.map((u) =>
+      u.id === actor.id
+        ? {
+            ...u,
+            name: fields.name?.trim() || u.name,
+            phone: fields.phone ?? u.phone,
+            notifyPrefs: fields.notifyPrefs || u.notifyPrefs,
+            ...(fields.password ? { password: fields.password } : {}),
+          }
+        : u
+    ),
+  };
+  return ok(s);
+};
+
+export const saveAddresses = (state, actor, addresses) =>
+  ok({ ...state, users: state.users.map((u) => (u.id === actor.id ? { ...u, addresses } : u)) });
+
+// ---------- job lifecycle ----------
+
+export const createJobRequest = (state, actor, data) => {
+  if (actor?.role !== 'customer') return fail(state, 'Only customer accounts can request quotes.');
+  const trader = findTrader(state, data.traderId);
+  if (!trader) return fail(state, 'Please choose a trader.');
+  if (!isTraderListed(state, trader)) return fail(state, `${trader.name} is not accepting new requests right now.`);
+  if (!data.description?.trim() || data.description.trim().length < 10) return fail(state, 'Describe the job in at least 10 characters.');
+
+  const blocked = moderateOrFlag(state, actor, `${data.title || ''} ${data.description}`, { context: 'job description' });
+  if (blocked) return blocked;
+
+  const [n, s0] = bump(state, 'job');
+  const id = `JOB-${n}`;
+  const category = data.category || trader.category;
+  const title = data.title?.trim() || `${data.subService || category} request`;
+  const job = {
+    id,
+    title,
+    category,
+    description: data.description.trim(),
+    customerId: actor.id,
+    customer: actor.name,
+    traderId: trader.id,
+    traderName: trader.name,
+    postcode: data.postcode?.trim().toUpperCase() || '',
+    address: data.address?.trim() || '',
+    urgency: data.urgency,
+    preferredWindow: data.preferredWindow,
+    distance: `${trader.distance} miles`,
+    stage: 'NEW INQUIRY',
+    createdAt: nowIso(),
+    updatedAt: nowIso(),
+    photos: data.photos || [],
+    proposal: null,
+    quoteHistory: [],
+    invoice: null,
+    klarna: { option: 'paynow', status: 'UNPAID', ref: '', paidAt: null, payoutStatus: null },
+    review: null,
+    dispute: null,
+    messages: [message('customer', actor.name, data.description.trim())],
+    timeline: [{ at: nowIso(), text: 'Job request submitted' }],
+  };
+  let s = { ...s0, jobs: [job, ...s0.jobs] };
+  s = notify(s, trader.ownerId, `New job request from ${actor.name} — ${title}`, `/trader/jobs/${id}`);
+  return ok(s, job);
+};
+
+export const sendJobMessage = (state, actor, jobId, text) => {
+  const job = findJob(state, jobId);
+  const party = actorParty(state, job, actor);
+  if (!job || !party) return fail(state, 'You do not have access to this job.');
+  const trimmed = String(text || '').trim();
+  if (!trimmed) return fail(state, 'Message is empty.');
+  if (party !== 'admin') {
+    const blocked = moderateOrFlag(state, actor, trimmed, { jobId, context: 'chat', contactAllowed: contactAllowedFor(state, job) });
+    if (blocked) return blocked;
+  }
+  const author = party === 'trader' ? job.traderName : party === 'admin' ? 'Local Workman Support' : actor.name;
+  let s = patchJob(state, jobId, (j) => withEvent(j, { msg: message(party, author, trimmed) }));
+  const recipient = party === 'customer' ? findTrader(s, job.traderId)?.ownerId : party === 'trader' ? job.customerId : [job.customerId, findTrader(s, job.traderId)?.ownerId];
+  const link = (role) => `/${role}/jobs/${jobId}`;
+  if (party === 'customer') s = notify(s, recipient, `${actor.name}: “${trimmed.slice(0, 60)}”`, link('trader'));
+  else if (party === 'trader') s = notify(s, recipient, `${job.traderName}: “${trimmed.slice(0, 60)}”`, link('customer'));
+  else {
+    s = notify(s, job.customerId, `Support message on ${jobId}`, link('customer'));
+    s = notify(s, findTrader(s, job.traderId)?.ownerId, `Support message on ${jobId}`, link('trader'));
+  }
+  return ok(s);
+};
+
+export const traderSendQuote = (state, actor, jobId, { base, parts, arrival, notes }) => {
+  const job = findJob(state, jobId);
+  if (actorParty(state, job, actor) !== 'trader') return fail(state, 'You do not have access to this job.');
+  if (!['NEW INQUIRY', 'IN NEGOTIATION'].includes(job.stage)) return fail(state, 'Quotes can only be sent before the booking is locked.');
+  const b = Math.max(0, Number(base) || 0);
+  const p = Math.max(0, Number(parts) || 0);
+  const total = Math.round((b + p) * 100) / 100;
+  if (total <= 0) return fail(state, 'Quote total must be more than £0.');
+  if (!String(arrival || '').trim()) return fail(state, 'Choose an arrival window.');
+  if (notes?.trim()) {
+    const blocked = moderateOrFlag(state, actor, notes, { jobId, context: 'quote notes' });
+    if (blocked) return blocked;
+  }
+
+  const version = (job.proposal?.version || 0) + 1;
+  const prevTotal = job.proposal?.total;
+  let s = patchJob(state, jobId, (j) =>
+    withEvent(
+      {
+        ...j,
+        stage: 'IN NEGOTIATION',
+        proposal: { version, base: b, parts: p, total, arrival: arrival.trim(), notes: notes?.trim() || '', status: 'SENT', counter: null },
+        quoteHistory: [...(j.quoteHistory || []), { version, by: 'trader', type: 'quote', total, at: nowIso() }],
+      },
+      {
+        msg: message('trader', j.traderName, `Formal proposal v${version} sent: ${formatGBP(total)} inc. VAT — arrival ${arrival.trim()}.`, 'proposal'),
+        timeline: `Quote v${version} sent — ${formatGBP(total)}`,
+      }
+    )
+  );
+  s = notify(s, job.customerId, `${job.traderName} sent ${version > 1 ? 'a revised' : 'a'} quote for ${formatGBP(total)}`, `/customer/jobs/${jobId}`);
+
+  // Fraud & anomaly flag: unusual price jump between versions
+  const pct = state.settings.moderation.priceAnomalyPct || 50;
+  if (prevTotal && total > prevTotal * (1 + pct / 100)) {
+    s = addFlag(s, {
+      jobId,
+      userId: actor.id,
+      user: job.traderName,
+      role: 'trader',
+      context: 'pricing',
+      category: 'Price Anomaly',
+      trigger: `Quote rose ${Math.round((total / prevTotal - 1) * 100)}% (${formatGBP(prevTotal)} → ${formatGBP(total)})`,
+      snippet: `Revised quote v${version} on ${jobId}`,
+    });
+  }
+  return ok(s);
+};
+
+export const customerAcceptQuote = (state, actor, jobId) => {
+  const job = findJob(state, jobId);
+  if (actorParty(state, job, actor) !== 'customer') return fail(state, 'You do not have access to this job.');
+  if (job.proposal?.status !== 'SENT') return fail(state, 'There is no open proposal to accept.');
+  let s = patchJob(state, jobId, (j) =>
+    withEvent(
+      {
+        ...j,
+        stage: 'SCHEDULED',
+        proposal: { ...j.proposal, status: 'LOCKED', counter: null },
+        quoteHistory: [...j.quoteHistory, { version: j.proposal.version, by: 'customer', type: 'accepted', total: j.proposal.total, at: nowIso() }],
+      },
+      {
+        msg: message('system', 'Local Workman', `${actor.name} accepted proposal v${job.proposal.version} — ${formatGBP(job.proposal.total)} locked. Job scheduled for ${job.proposal.arrival}.`, 'system'),
+        timeline: 'Proposal locked — scheduled',
+      }
+    )
+  );
+  s = notify(s, findTrader(s, job.traderId)?.ownerId, `${actor.name} accepted your ${formatGBP(job.proposal.total)} quote — job scheduled`, `/trader/jobs/${jobId}`);
+  return ok(s);
+};
+
+export const customerCounterOffer = (state, actor, jobId, { amount, note }) => {
+  const job = findJob(state, jobId);
+  if (actorParty(state, job, actor) !== 'customer') return fail(state, 'You do not have access to this job.');
+  if (job.proposal?.status !== 'SENT') return fail(state, 'You can only counter an open proposal.');
+  const amt = Math.round(Number(amount) * 100) / 100;
+  if (!amt || amt <= 0) return fail(state, 'Enter a valid counter-offer amount.');
+  if (amt >= job.proposal.total) return fail(state, 'A counter-offer should be lower than the current quote.');
+  if (note?.trim()) {
+    const blocked = moderateOrFlag(state, actor, note, { jobId, context: 'chat' });
+    if (blocked) return blocked;
+  }
+  let s = patchJob(state, jobId, (j) =>
+    withEvent(
+      {
+        ...j,
+        proposal: { ...j.proposal, status: 'COUNTERED', counter: { amount: amt, note: note?.trim() || '', at: nowIso() } },
+        quoteHistory: [...j.quoteHistory, { version: j.proposal.version, by: 'customer', type: 'counter', total: amt, note: note?.trim() || '', at: nowIso() }],
+      },
+      {
+        msg: message('customer', actor.name, `Counter-offer: ${formatGBP(amt)}${note?.trim() ? ` — “${note.trim()}”` : ''}`, 'counter'),
+        timeline: `Customer countered — ${formatGBP(amt)}`,
+      }
+    )
+  );
+  s = notify(s, findTrader(s, job.traderId)?.ownerId, `${actor.name} countered your quote with ${formatGBP(amt)}`, `/trader/jobs/${jobId}`);
+  return ok(s);
+};
+
+export const customerDeclineQuote = (state, actor, jobId) => {
+  const job = findJob(state, jobId);
+  if (actorParty(state, job, actor) !== 'customer') return fail(state, 'You do not have access to this job.');
+  if (job.proposal?.status !== 'SENT') return fail(state, 'There is no open proposal to decline.');
+  let s = patchJob(state, jobId, (j) =>
+    withEvent(
+      {
+        ...j,
+        proposal: { ...j.proposal, status: 'DECLINED' },
+        quoteHistory: [...j.quoteHistory, { version: j.proposal.version, by: 'customer', type: 'declined', total: j.proposal.total, at: nowIso() }],
+      },
+      {
+        msg: message('system', 'Local Workman', `${actor.name} declined proposal v${job.proposal.version}. ${job.traderName} can send a revised quote.`, 'system'),
+        timeline: `Quote v${job.proposal.version} declined`,
+      }
+    )
+  );
+  s = notify(s, findTrader(s, job.traderId)?.ownerId, `${actor.name} declined your quote on ${jobId}`, `/trader/jobs/${jobId}`);
+  return ok(s);
+};
+
+export const traderRespondToCounter = (state, actor, jobId, accept) => {
+  const job = findJob(state, jobId);
+  if (actorParty(state, job, actor) !== 'trader') return fail(state, 'You do not have access to this job.');
+  if (job.proposal?.status !== 'COUNTERED') return fail(state, 'There is no counter-offer to respond to.');
+  const counter = job.proposal.counter;
+  let s;
+  if (accept) {
+    s = patchJob(state, jobId, (j) => {
+      const diff = j.proposal.total - counter.amount;
+      return withEvent(
+        {
+          ...j,
+          stage: 'SCHEDULED',
+          proposal: {
+            ...j.proposal,
+            base: Math.max(0, Math.round((j.proposal.base - diff) * 100) / 100),
+            total: counter.amount,
+            status: 'LOCKED',
+            counter: null,
+          },
+          quoteHistory: [...j.quoteHistory, { version: j.proposal.version, by: 'trader', type: 'counter-accepted', total: counter.amount, at: nowIso() }],
+        },
+        {
+          msg: message('system', 'Local Workman', `${j.traderName} accepted the counter-offer — ${formatGBP(counter.amount)} locked. Job scheduled for ${j.proposal.arrival}.`, 'system'),
+          timeline: 'Counter accepted — scheduled',
+        }
+      );
+    });
+    s = notify(s, job.customerId, `${job.traderName} accepted your ${formatGBP(counter.amount)} counter-offer — job scheduled`, `/customer/jobs/${jobId}`);
+  } else {
+    s = patchJob(state, jobId, (j) =>
+      withEvent(
+        {
+          ...j,
+          proposal: { ...j.proposal, status: 'SENT', counter: null },
+          quoteHistory: [...j.quoteHistory, { version: j.proposal.version, by: 'trader', type: 'counter-declined', total: counter.amount, at: nowIso() }],
+        },
+        {
+          msg: message('system', 'Local Workman', `${j.traderName} declined the ${formatGBP(counter.amount)} counter-offer. Original proposal of ${formatGBP(j.proposal.total)} still stands.`, 'system'),
+          timeline: 'Counter declined',
+        }
+      )
+    );
+    s = notify(s, job.customerId, `${job.traderName} declined your counter-offer — original quote stands`, `/customer/jobs/${jobId}`);
+  }
+  return ok(s);
+};
+
+export const traderDeclineLead = (state, actor, jobId, reason) => {
+  const job = findJob(state, jobId);
+  if (actorParty(state, job, actor) !== 'trader') return fail(state, 'You do not have access to this job.');
+  if (!['NEW INQUIRY', 'IN NEGOTIATION'].includes(job.stage)) return fail(state, 'Only open leads can be declined.');
+  let s = patchJob(state, jobId, (j) =>
+    withEvent(
+      { ...j, stage: 'DECLINED' },
+      {
+        msg: message('system', 'Local Workman', `${j.traderName} is unable to take this job${reason ? `: ${reason}` : '.'}`, 'system'),
+        timeline: 'Lead declined by trader',
+      }
+    )
+  );
+  s = notify(s, job.customerId, `${job.traderName} can’t take ${jobId} — browse other trades`, `/customer/jobs/${jobId}`);
+  return ok(s);
+};
+
+export const customerCancelJob = (state, actor, jobId, reason) => {
+  const job = findJob(state, jobId);
+  if (actorParty(state, job, actor) !== 'customer') return fail(state, 'You do not have access to this job.');
+  if (['WORK COMPLETED', ...CLOSED_STAGES].includes(job.stage)) return fail(state, 'This job can no longer be cancelled.');
+  let s = patchJob(state, jobId, (j) =>
+    withEvent(
+      { ...j, stage: 'CANCELLED' },
+      {
+        msg: message('system', 'Local Workman', `${actor.name} cancelled this job${reason ? `: ${reason}` : '.'}`, 'system'),
+        timeline: 'Job cancelled by customer',
+      }
+    )
+  );
+  s = notify(s, findTrader(s, job.traderId)?.ownerId, `${actor.name} cancelled ${jobId}`, `/trader/jobs/${jobId}`);
+  return ok(s);
+};
+
+export const traderCompleteAndInvoice = (state, actor, jobId, { completionNote } = {}) => {
+  const job = findJob(state, jobId);
+  if (actorParty(state, job, actor) !== 'trader') return fail(state, 'You do not have access to this job.');
+  if (job.stage !== 'SCHEDULED' || job.proposal?.status !== 'LOCKED') return fail(state, 'Only scheduled jobs with a locked proposal can be invoiced.');
+  const [n, s0] = bump(state, 'invoice');
+  const number = `INV-${n}`;
+  const amount = job.proposal.total;
+  let s = patchJob(s0, jobId, (j) => {
+    let jj = { ...j, stage: 'WORK COMPLETED', invoice: { number, amount, issuedAt: nowIso(), dueAt: isoAhead({ days: 14 }), status: 'DUE' } };
+    if (completionNote?.trim()) jj = withEvent(jj, { msg: message('trader', j.traderName, completionNote.trim()) });
+    return withEvent(jj, {
+      msg: message('system', 'Local Workman', `Work marked complete. Klarna invoice ${number} issued for ${formatGBP(amount)} — matching the locked quote.`, 'system'),
+      timeline: `Work completed — invoice ${number} issued`,
+    });
+  });
+  s = notify(s, job.customerId, `${job.traderName} completed the job — invoice ${number} for ${formatGBP(amount)} is ready to pay with Klarna`, `/customer/jobs/${jobId}`);
+  return ok(s, { number });
+};
+
+export const customerPayInvoice = (state, actor, jobId, option) => {
+  const job = findJob(state, jobId);
+  if (actorParty(state, job, actor) !== 'customer') return fail(state, 'You do not have access to this job.');
+  if (job.stage !== 'WORK COMPLETED' || job.invoice?.status !== 'DUE') return fail(state, 'There is no invoice due on this job.');
+  const ref = `KLR-UK-${Math.floor(10000 + Math.random() * 89999)}`;
+  const labels = { paynow: 'Pay Now', pay30: 'Pay in 30 Days', split3: 'Pay in 3' };
+  let s = patchJob(state, jobId, (j) =>
+    withEvent(
+      {
+        ...j,
+        stage: 'PAID & CLOSED',
+        invoice: { ...j.invoice, status: 'PAID' },
+        klarna: { option, status: 'PAID', ref, paidAt: nowIso(), payoutStatus: 'processing' },
+      },
+      {
+        msg: message('system', 'Klarna UK', `Invoice ${j.invoice.number} settled via Klarna (${labels[option] || option}). Ref ${ref}. Trader payout is processing.`, 'system'),
+        timeline: `Paid via Klarna — ${ref}`,
+      }
+    )
+  );
+  s = notify(s, findTrader(s, job.traderId)?.ownerId, `${actor.name} paid ${job.invoice.number} (${formatGBP(job.invoice.amount)}) via Klarna — payout processing`, `/trader/jobs/${jobId}`);
+  return ok(s, { ref });
+};
+
+export const submitReview = (state, actor, jobId, { rating, text }) => {
+  const job = findJob(state, jobId);
+  if (actorParty(state, job, actor) !== 'customer') return fail(state, 'You do not have access to this job.');
+  if (job.klarna?.status !== 'PAID') return fail(state, 'Reviews unlock once the Klarna invoice has been paid.');
+  if (job.review) return fail(state, 'You have already reviewed this job.');
+  const r = Math.min(5, Math.max(1, Number(rating) || 5));
+  if (!String(text || '').trim()) return fail(state, 'Please write a few words about the job.');
+  const blocked = moderateOrFlag(state, actor, text, { jobId, context: 'review' });
+  if (blocked) return blocked;
+  let s = patchJob(state, jobId, (j) =>
+    withEvent({ ...j, review: { rating: r, text: text.trim(), at: nowIso() } }, { timeline: `Verified ${r}★ review published` })
+  );
+  s = {
+    ...s,
+    traders: s.traders.map((t) => {
+      if (t.id !== job.traderId) return t;
+      const count = (t.reviews || 0) + 1;
+      const rating2 = Math.round((((t.rating || 0) * (t.reviews || 0) + r) / count) * 100) / 100;
+      return { ...t, reviews: count, rating: rating2 };
+    }),
+  };
+  s = notify(s, findTrader(s, job.traderId)?.ownerId, `${actor.name} left a verified ${r}★ review`, '/trader/reviews');
+  return ok(s);
+};
+
+export const traderReplyToReview = (state, actor, jobId, text) => {
+  const job = findJob(state, jobId);
+  if (actorParty(state, job, actor) !== 'trader') return fail(state, 'You do not have access to this job.');
+  const blocked = moderateOrFlag(state, actor, text, { jobId, context: 'review reply' });
+  if (blocked) return blocked;
+  return ok({
+    ...state,
+    traders: state.traders.map((t) =>
+      t.id === job.traderId ? { ...t, reviewReplies: { ...(t.reviewReplies || {}), [jobId]: { text: text.trim(), at: nowIso() } } } : t
+    ),
+  });
+};
+
+export const raiseDispute = (state, actor, jobId, reason) => {
+  const job = findJob(state, jobId);
+  const party = actorParty(state, job, actor);
+  if (!party || party === 'admin') return fail(state, 'You do not have access to this job.');
+  if (job.dispute?.status === 'open') return fail(state, 'A dispute is already open on this job.');
+  if (!['SCHEDULED', 'WORK COMPLETED', 'PAID & CLOSED'].includes(job.stage)) return fail(state, 'Disputes can be raised once a job is booked.');
+  if (String(reason || '').trim().length < 10) return fail(state, 'Please describe the problem (at least 10 characters).');
+  const [n, s0] = bump(state, 'dispute');
+  const id = `DSP-${n}`;
+  let s = patchJob(s0, jobId, (j) =>
+    withEvent(
+      { ...j, dispute: { id, raisedBy: party, raisedById: actor.id, reason: reason.trim(), status: 'open', resolution: '', at: nowIso() } },
+      {
+        msg: message('system', 'Local Workman', `${party === 'trader' ? j.traderName : actor.name} opened dispute ${id}. Our team will review within 48 hours.`, 'system'),
+        timeline: `Dispute ${id} opened by ${party}`,
+      }
+    )
+  );
+  const other = party === 'customer' ? findTrader(s, job.traderId)?.ownerId : job.customerId;
+  s = notify(s, other, `A dispute (${id}) was opened on ${jobId}`, `/${party === 'customer' ? 'trader' : 'customer'}/jobs/${jobId}`);
+  s = notify(s, adminIds(s), `Dispute ${id} opened on ${jobId}`, `/admin/jobs/${jobId}`);
+  // Frequent dispute initiators get flagged automatically
+  const count = s.jobs.filter((j) => j.dispute?.raisedById === actor.id).length;
+  if (count >= 3) {
+    s = addFlag(s, { jobId, userId: actor.id, user: actor.name, role: actor.role, context: 'behaviour', category: 'Fraud / Anomaly', trigger: `${count} disputes raised`, snippet: reason.slice(0, 120) });
+  }
+  return ok(s, { id });
+};
+
+export const markNotificationsRead = (state, actor, ids = null) =>
+  ok({
+    ...state,
+    notifications: state.notifications.map((n) =>
+      n.userId === actor.id && (!ids || ids.includes(n.id)) ? { ...n, read: true } : n
+    ),
+  });
+
+// ---------- trader account ----------
+
+export const updateStorefront = (state, actor, fields) => {
+  const trader = findTrader(state, actor.traderId);
+  if (!trader) return fail(state, 'Trader profile not found.');
+  const blocked = moderateOrFlag(state, actor, `${fields.name || ''} ${fields.bio || ''}`, { context: 'profile' });
+  if (blocked) return blocked;
+  const cats = state.categories.filter((c) => (fields.categoryIds || []).includes(c.id));
+  const s = {
+    ...state,
+    traders: state.traders.map((t) =>
+      t.id === trader.id
+        ? {
+            ...t,
+            ...fields,
+            name: fields.name?.trim() || t.name,
+            radius: Math.min(50, Math.max(1, Number(fields.radius) || t.radius)),
+            category: cats[0]?.name || t.category,
+          }
+        : t
+    ),
+  };
+  return ok(s);
+};
+
+export const uploadTraderDocument = (state, actor, { name, type }) => {
+  const trader = findTrader(state, actor.traderId);
+  if (!trader) return fail(state, 'Trader profile not found.');
+  const doc = { id: `d-${rand()}`, name, type, status: 'pending', uploaded: nowIso() };
+  let s = {
+    ...state,
+    traders: state.traders.map((t) =>
+      t.id === trader.id ? { ...t, documents: [...t.documents, doc], kyc: t.kyc === 'verified' ? 'verified' : 'pending' } : t
+    ),
+  };
+  s = notify(s, adminIds(s), `${trader.name} uploaded “${name}” for review`, `/admin/traders/${trader.id}`);
+  return ok(s);
+};
+
+const patchSub = (state, traderId, fn) => ({
+  ...state,
+  traders: state.traders.map((t) => (t.id === traderId ? { ...t, subscription: fn(t.subscription || {}) } : t)),
+});
+
+export const startSubscription = (state, actor, cardInfo) => {
+  const trader = findTrader(state, actor.traderId);
+  if (!trader) return fail(state, 'Trader profile not found.');
+  const digits = String(cardInfo.number || '').replace(/\s/g, '');
+  if (!/^\d{16}$/.test(digits)) return fail(state, 'Enter a 16-digit card number (test: 4242 4242 4242 4242).');
+  if (digits === '4000000000000002') return fail(state, 'Your card was declined (Stripe test card). Try 4242 4242 4242 4242.');
+  if (!/^\d{2}\/\d{2}$/.test(cardInfo.exp || '')) return fail(state, 'Expiry must be MM/YY.');
+  if (!/^\d{3,4}$/.test(cardInfo.cvc || '')) return fail(state, 'Enter the 3-digit CVC.');
+  const price = state.settings.subscriptionPrice;
+  const inv = { id: `in_${rand()}`, date: nowIso(), amount: price, vat: Math.round((price / 6) * 100) / 100, status: 'paid' };
+  let s = patchSub(state, trader.id, (sub) => ({
+    ...sub,
+    status: 'active',
+    startedOn: sub.startedOn || nowIso(),
+    renewsOn: isoAhead({ days: 30 }),
+    pastDueSince: null,
+    cancelAtPeriodEnd: false,
+    card: { brand: digits.startsWith('5') ? 'Mastercard' : 'Visa', last4: digits.slice(-4), exp: cardInfo.exp },
+    invoices: [inv, ...(sub.invoices || [])],
+  }));
+  s = notify(s, actor.id, `Subscription active — £${price}.00 paid. Your storefront is now live in search.`, '/trader/billing');
+  return ok(s);
+};
+
+export const updateCard = (state, actor, cardInfo) => {
+  const digits = String(cardInfo.number || '').replace(/\s/g, '');
+  if (!/^\d{16}$/.test(digits)) return fail(state, 'Enter a 16-digit card number.');
+  if (!/^\d{2}\/\d{2}$/.test(cardInfo.exp || '')) return fail(state, 'Expiry must be MM/YY.');
+  return ok(patchSub(state, actor.traderId, (sub) => ({ ...sub, card: { brand: digits.startsWith('5') ? 'Mastercard' : 'Visa', last4: digits.slice(-4), exp: cardInfo.exp } })));
+};
+
+export const setCancelAtPeriodEnd = (state, actor, cancel) =>
+  ok(patchSub(state, actor.traderId, (sub) => ({ ...sub, cancelAtPeriodEnd: cancel })));
+
+export const retrySubscriptionPayment = (state, actor) => {
+  const trader = findTrader(state, actor.traderId);
+  const price = state.settings.subscriptionPrice;
+  let s = patchSub(state, trader.id, (sub) => ({
+    ...sub,
+    status: 'active',
+    pastDueSince: null,
+    renewsOn: isoAhead({ days: 30 }),
+    invoices: [
+      { id: `in_${rand()}`, date: nowIso(), amount: price, vat: Math.round((price / 6) * 100) / 100, status: 'paid' },
+      ...(sub.invoices || []).map((i) => (i.status === 'failed' ? { ...i, status: 'void' } : i)),
+    ],
+  }));
+  s = notify(s, actor.id, 'Payment succeeded — subscription active again.', '/trader/billing');
+  return ok(s);
+};
+
+// Demo helper: simulate the Stripe `invoice.payment_failed` webhook
+export const simulateFailedRenewal = (state, actor) => {
+  const price = state.settings.subscriptionPrice;
+  let s = patchSub(state, actor.traderId, (sub) => ({
+    ...sub,
+    status: 'past_due',
+    pastDueSince: nowIso(),
+    invoices: [{ id: `in_${rand()}`, date: nowIso(), amount: price, vat: Math.round((price / 6) * 100) / 100, status: 'failed' }, ...(sub.invoices || [])],
+  }));
+  s = notify(s, actor.id, `Renewal payment failed — ${state.settings.graceDays}-day grace period started. Update your card to stay visible.`, '/trader/billing');
+  return ok(s);
+};
+
+// ---------- admin ----------
+
+export const adminSetUserStatus = (state, admin, userId, status) => {
+  const user = findUser(state, userId);
+  if (!user || user.role === 'admin') return fail(state, 'Cannot change this account.');
+  let s = { ...state, users: state.users.map((u) => (u.id === userId ? { ...u, status } : u)) };
+  if (user.traderId) s = { ...s, traders: s.traders.map((t) => (t.id === user.traderId ? { ...t, suspended: status === 'suspended' } : t)) };
+  s = notify(s, userId, status === 'suspended' ? 'Your account has been suspended by Local Workman.' : 'Your account has been reinstated.', '/');
+  return ok(audit(s, admin, status === 'suspended' ? 'Suspended user' : 'Reinstated user', user.name));
+};
+
+export const adminWarnUser = (state, admin, userId, reason) => {
+  const user = findUser(state, userId);
+  if (!user) return fail(state, 'User not found.');
+  let s = { ...state, users: state.users.map((u) => (u.id === userId ? { ...u, warnings: (u.warnings || 0) + 1 } : u)) };
+  s = notify(s, userId, `Account warning: ${reason || 'Community guidelines breach'}`, user.role === 'trader' ? '/trader' : '/customer');
+  return ok(audit(s, admin, 'Warned user', `${user.name} — ${reason || ''}`));
+};
+
+export const adminSetKyc = (state, admin, traderId, kyc) => {
+  const trader = findTrader(state, traderId);
+  if (!trader) return fail(state, 'Trader not found.');
+  let s = {
+    ...state,
+    traders: state.traders.map((t) =>
+      t.id === traderId
+        ? {
+            ...t,
+            kyc,
+            verified: kyc === 'verified',
+            documents: kyc === 'verified' ? t.documents.map((d) => (d.status === 'pending' ? { ...d, status: 'approved' } : d)) : t.documents,
+          }
+        : t
+    ),
+  };
+  s = notify(s, trader.ownerId, kyc === 'verified' ? 'Your trade credentials are verified — Verified badge is live.' : kyc === 'rejected' ? 'Verification rejected — please re-upload valid documents.' : 'Verification set back to pending.', '/trader/storefront');
+  return ok(audit(s, admin, `KYC → ${kyc}`, trader.name));
+};
+
+export const adminReviewDocument = (state, admin, traderId, docId, status) => {
+  const trader = findTrader(state, traderId);
+  const s = {
+    ...state,
+    traders: state.traders.map((t) =>
+      t.id === traderId ? { ...t, documents: t.documents.map((d) => (d.id === docId ? { ...d, status } : d)) } : t
+    ),
+  };
+  const doc = trader.documents.find((d) => d.id === docId);
+  return ok(audit(notify(s, trader.ownerId, `Document “${doc?.name}” ${status}`, '/trader/storefront'), admin, `Document ${status}`, `${trader.name} — ${doc?.name}`));
+};
+
+export const adminSetSubscription = (state, admin, traderId, status) => {
+  const trader = findTrader(state, traderId);
+  let s = patchSub(state, traderId, (sub) => ({
+    ...sub,
+    status,
+    pastDueSince: status === 'past_due' ? nowIso() : null,
+    renewsOn: status === 'active' ? isoAhead({ days: 30 }) : sub.renewsOn,
+    card: sub.card || { brand: 'Visa', last4: '0000', exp: '12/29' },
+  }));
+  s = notify(s, trader.ownerId, `Subscription status updated to ${status.replace('_', ' ')} by Local Workman.`, '/trader/billing');
+  return ok(audit(s, admin, `Subscription → ${status}`, trader.name));
+};
+
+export const adminResolveFlag = (state, admin, flagId, action) => {
+  const flag = state.moderationQueue.find((m) => m.id === flagId);
+  if (!flag) return fail(state, 'Flag not found.');
+  const statusMap = { resolve: 'Resolved', dismiss: 'Dismissed', warn: 'Warned', suspend: 'Suspended' };
+  let s = { ...state, moderationQueue: state.moderationQueue.map((m) => (m.id === flagId ? { ...m, status: statusMap[action] || 'Resolved', resolvedBy: admin.name, resolvedAt: nowIso() } : m)) };
+  if (action === 'warn' && flag.userId) s = adminWarnUser(s, admin, flag.userId, `${flag.category} (${flag.id})`).state;
+  if (action === 'suspend' && flag.userId) s = adminSetUserStatus(s, admin, flag.userId, 'suspended').state;
+  return ok(audit(s, admin, `Flag ${statusMap[action]}`, `${flag.id} — ${flag.user}`));
+};
+
+export const adminResolveDispute = (state, admin, jobId, { resolution, refund }) => {
+  const job = findJob(state, jobId);
+  if (job?.dispute?.status !== 'open') return fail(state, 'No open dispute on this job.');
+  if (!String(resolution || '').trim()) return fail(state, 'Write a resolution note for both parties.');
+  let s = patchJob(state, jobId, (j) =>
+    withEvent(
+      {
+        ...j,
+        dispute: { ...j.dispute, status: 'resolved', resolution: resolution.trim(), refund: !!refund, resolvedAt: nowIso() },
+        klarna: refund && j.klarna.status === 'PAID' ? { ...j.klarna, status: 'REFUNDED', payoutStatus: 'reversed' } : j.klarna,
+      },
+      {
+        msg: message('admin', 'Local Workman Support', `Dispute ${j.dispute.id} resolved: ${resolution.trim()}${refund ? ' A full Klarna refund has been issued.' : ''}`, 'system'),
+        timeline: `Dispute ${j.dispute.id} resolved${refund ? ' — refunded' : ''}`,
+      }
+    )
+  );
+  s = notify(s, [job.customerId, findTrader(s, job.traderId)?.ownerId], `Dispute ${job.dispute.id} resolved`, `/customer/jobs/${jobId}`);
+  return ok(audit(s, admin, refund ? 'Resolved dispute with refund' : 'Resolved dispute', `${job.dispute.id} / ${jobId}`));
+};
+
+export const adminSetJobStage = (state, admin, jobId, stage) => {
+  const s = patchJob(state, jobId, (j) => withEvent({ ...j, stage }, { timeline: `Stage overridden to ${stage} by admin` }));
+  return ok(audit(s, admin, `Job stage → ${stage}`, jobId));
+};
+
+export const adminMarkPayout = (state, admin, jobId) => {
+  const s = patchJob(state, jobId, (j) => ({ ...j, klarna: { ...j.klarna, payoutStatus: 'paid_out' } }));
+  const job = findJob(state, jobId);
+  return ok(audit(notify(s, findTrader(s, job.traderId)?.ownerId, `Payout for ${job.invoice?.number} sent to your bank`, `/trader/jobs/${jobId}`), admin, 'Released payout', jobId));
+};
+
+export const adminUpdateCollections = (state, admin, patch, action, target) =>
+  ok(audit({ ...state, ...patch }, admin, action, target));

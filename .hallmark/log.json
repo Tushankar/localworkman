@@ -1,0 +1,18 @@
+[
+ {
+  "mode": "redesign",
+  "depth": "full",
+  "scope": "site",
+  "shape": "Offer + Ecosystem Index + Index-First",
+  "theme": "brand",
+  "genre": "modern-minimal",
+  "axes": "light/grotesk-sans/chromatic-indigo",
+  "hero": "Banner",
+  "nav": "balanced bar",
+  "footer": "hairline colophon",
+  "signature": "verified UK directory cards and tabular GBP pricing",
+  "waived": [],
+  "prompt": "UK tradesperson directory search pricing vetting and business profiles",
+  "date": "2026-11-30"
+ }
+]

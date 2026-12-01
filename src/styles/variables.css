@@ -1,0 +1,31 @@
+/* Localworkman UK — Shared Stripe-Aligned Design Variables */
+:root {
+  --lw-navy: #0a2540;
+  --lw-navy-dark: #061b31;
+  --lw-ink: #061b31;
+  --lw-ink-dash: #1a2c44;
+  --lw-muted: #425466;
+  --lw-subtle: #59697d;
+  --lw-blurple: #533afd;
+  --lw-blurple-hover: #432ad8;
+  --lw-blurple-dark: #432ad8;
+  --lw-blurple-soft: #675dff;
+  --lw-blurple-stroke: #675dff;
+  --lw-blurple-tint: #f5f3ff;
+  --lw-crimson: #533afd;
+  --lw-crimson-dark: #432ad8;
+  --lw-slate: #3c4f69;
+  --lw-indigo: #675dff;
+  --lw-border: #e3e8ee;
+  --lw-hairline: #d4dee9;
+  --lw-surface: #f6f9fc;
+  --lw-surface-muted: #f6f8fa;
+  --lw-green: #0e6245;
+  --lw-green-bg: #eefdf8;
+  --lw-warn: #92400e;
+  --lw-warn-bg: #fef3c7;
+  --lw-gold: #b13600;
+  --lw-danger: #b13600;
+  --lw-danger-bg: #fff1f2;
+  --lw-klarna: #ffb3c7;
+}
