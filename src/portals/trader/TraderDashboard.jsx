@@ -93,13 +93,13 @@ export default function TraderDashboard() {
           <Panel
             flush
             title={t('trader.needsReply')}
-            description="Customers who are waiting on a quote or an answer. Fast replies raise your match score."
+            description={canManageBusiness ? 'Customers who are waiting on a quote or an answer. Fast replies raise your match score.' : 'Your assigned customers who are waiting on a quote or an answer.'}
             actions={<Link to="/trader/leads?view=table&stage=NEW%20INQUIRY" className="pt-link">{t('action.viewAll')}</Link>}
           >
             {loading ? (
               <SkeletonRows rows={3} />
             ) : data.needsReply.length === 0 ? (
-              <EmptyState icon={InboxIcon} title="Nobody is waiting on you" text="New requests from customers in your postcodes land here first, with a notification." />
+              <EmptyState icon={InboxIcon} title="Nobody is waiting on you" text={canManageBusiness ? 'New requests from customers in your postcodes land here first, with a notification.' : 'When a job is assigned to you and needs a reply, it shows here first.'} />
             ) : (
               <table className="pt-table pt-table--stack">
                 <thead>

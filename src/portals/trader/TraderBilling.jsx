@@ -220,7 +220,7 @@ export default function TraderBilling() {
                     {formatGBP(inv.amount)}
                   </td>
                   <td data-label="Status">
-                    <Badge tone={INV_TONE[inv.status] || 'neutral'}>{inv.status}</Badge>
+                    <Badge tone={INV_TONE[inv.status] || 'neutral'}>{inv.status.charAt(0).toUpperCase() + inv.status.slice(1)}</Badge>
                   </td>
                   <td data-label="Receipt">
                     <button type="button" className="lw-btn pt-btn-ghost lw-btn-sm" onClick={() => receipt(inv)}>
@@ -237,7 +237,7 @@ export default function TraderBilling() {
       {status === 'active' && !hasFailed && (
         <p className="tr-demo">
           <button type="button" className="lw-btn pt-btn-ghost lw-btn-sm" onClick={() => simulateFailedRenewal()}>
-            Demo only: simulate a failed renewal
+            Demo: fail next renewal
           </button>
         </p>
       )}

@@ -1,4 +1,6 @@
-/* trader portal screens. Loaded after portal.css; tokens only, no literal colours or fonts. */
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: brand (design.md, locked) · scope: app · screens: trader onboarding, dashboard, pipeline, job room, schedule, storefront, reviews, billing, team, settings · signature: the leads pipeline board · states: loading, empty, error, full · v2.0.0 */
+/* Hallmark · pre-emit critique: P5 H4 E5 S4 R5 V4 · weakest: H, page heads fixed at the shared 25px; data carries each screen */
+/* Trader portal screens. Loaded after portal.css; tokens only, no literal colours or fonts. */
 
 /* Onboarding: focused layout, no sidebar */
 .tr-onb .pt-topbar { padding-inline: var(--space-lg); }
@@ -9,11 +11,11 @@
 .tr-summary-lines { font-size: var(--text-sm); padding-block: var(--space-sm); border-block: var(--rule-hair) solid var(--color-rule); }
 .tr-ticks { list-style: none; margin: var(--space-md) 0 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-xs); color: var(--color-ink-2); }
 .tr-ticks li { display: flex; gap: var(--space-xs); align-items: flex-start; }
-.tr-ticks svg { flex-shrink: 0; margin-top: 3px; color: var(--color-verified); }
-.tr-secure { display: flex; align-items: center; gap: 6px; margin: 0; }
+.tr-ticks svg { flex-shrink: 0; margin-top: 4px; color: var(--color-verified); }
+.tr-secure { display: flex; align-items: center; gap: var(--space-2xs); margin: 0; }
 
 .tr-fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
-.tr-fieldset > legend { margin-bottom: 6px; }
+.tr-fieldset > legend { margin-bottom: var(--space-xs); }
 .tr-fieldset:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 4px; border-radius: var(--radius-sm); }
 
 /* Logo */
@@ -38,7 +40,7 @@
 .tr-file:focus-within { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 
 /* Chips and toggles */
-.tr-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.tr-chips { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
 .tr-chips:empty { display: none; }
 .tr-chip {
   display: inline-flex;
@@ -72,7 +74,7 @@
 .tr-toggle {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-xs);
   min-height: 32px;
   padding: 0 var(--space-sm);
   border: var(--rule-hair) solid var(--color-rule-strong);
@@ -129,12 +131,12 @@
 
 /* Leads toolbar */
 .tr-leadbar { display: flex; align-items: center; gap: var(--space-sm); flex-wrap: wrap; margin-bottom: var(--space-md); }
-.tr-leadbar .pt-seg button { display: inline-flex; align-items: center; gap: 6px; }
+.tr-leadbar .pt-seg button { display: inline-flex; align-items: center; gap: var(--space-2xs); }
 .tr-hint { margin-inline-start: auto; }
 
 /* Job room */
 .tr-desc { margin: var(--space-md) 0 0; padding-top: var(--space-md); border-top: var(--rule-hair) solid var(--color-rule); color: var(--color-ink-2); white-space: pre-wrap; }
-.tr-quote-total { display: flex; flex-direction: column; gap: 6px; padding: var(--space-sm) var(--space-md); border-radius: var(--radius-sm); background: var(--color-paper-2); }
+.tr-quote-total { display: flex; flex-direction: column; gap: var(--space-xs); padding: var(--space-sm) var(--space-md); border-radius: var(--radius-sm); background: var(--color-paper-2); }
 .tr-quote-total .pt-proposal-total strong { font-size: var(--text-xl); }
 
 /* Reviews */
@@ -168,4 +170,21 @@
   .tr-list li { padding-inline: var(--space-md); align-items: flex-start; }
   .tr-onb .pt-topbar { padding-inline: var(--space-md); }
   .tr-logo-row { flex-direction: column; }
+}
+
+/* Grids and stacks space with gap; cancel the sibling margin so columns align */
+.pt-grid > .pt-panel + .pt-panel,
+.pt-stack > .pt-panel + .pt-panel { margin-top: 0; }
+.tr-assignee { color: var(--color-muted); }
+.tr-assign { min-width: 150px; height: 34px; }
+@media (min-width: 60.01rem) {
+  .pt-board { grid-template-columns: repeat(5, minmax(184px, 1fr)); }
+}
+
+/* Remaining control states */
+.tr-chip button:active, .tr-toggle:active { transform: translateY(1px); }
+.tr-toggle:has(input:disabled), .tr-range:disabled, .tr-assign:disabled { opacity: 0.55; cursor: not-allowed; }
+.tr-demo .lw-btn { white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) {
+  .tr-chip button, .tr-toggle { transition: none; }
 }
