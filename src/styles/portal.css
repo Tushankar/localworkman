@@ -10,6 +10,11 @@ body:has(.pt-app) {
   scrollbar-width: none;
   -ms-overflow-style: none;
 }
+html:has(.pt-app--side),
+body:has(.pt-app--side) {
+  height: 100dvh;
+  overflow: clip;
+}
 html:has(.pt-app)::-webkit-scrollbar,
 body:has(.pt-app)::-webkit-scrollbar {
   display: none;
@@ -562,7 +567,7 @@ body:has(.pt-app)::-webkit-scrollbar {
   font-variant-numeric: tabular-nums;
 }
 .pt-table th, .pt-table td {
-  padding: var(--space-sm) var(--space-xs);
+  padding: var(--space-sm) var(--space-2xs);
   text-align: start;
   vertical-align: middle;
   border-bottom: var(--rule-hair) solid var(--color-rule);
@@ -583,7 +588,7 @@ body:has(.pt-app)::-webkit-scrollbar {
 .pt-table td.num, .pt-table th.num { text-align: end; white-space: nowrap; }
 .pt-cell-title { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
 @media (min-width: 60.01rem) {
-  .pt-table--stack td:first-child .pt-cell-title { min-width: 165px; }
+  .pt-table--stack td:first-child .pt-cell-title { min-width: 140px; }
 }
 .pt-cell-title a, .pt-cell-title strong { color: var(--color-ink); font-size: var(--text-sm); font-weight: 600; line-height: 1.35; }
 .pt-cell-title a { border-radius: 4px; }
