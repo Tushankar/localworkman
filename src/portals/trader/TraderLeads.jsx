@@ -8,16 +8,18 @@ import { downloadCSV, downloadTablePDF, JOB_CSV_COLUMNS } from '../../utils/expo
 import { formatGBP } from '../../utils/formatters';
 import { fmtDate, timeAgo } from '../../utils/time';
 import { EmptyState, PageHead, Panel, Segmented, Skeleton, SkeletonRows, StageBadge, useLoad, useUrlState } from '../../portal/ui';
+import { hasTraderPermission, TEAM_ROLES, teamRoleOf } from '../../services/marketplaceService';
 import { isCompany, useTeam, useTraderJobs } from './common';
 
 const value = (j) => (j.proposal ? formatGBP(j.proposal.total) : null);
 
 export default function TraderLeads() {
   const { t } = useTranslation();
-  const { myTrader, currentUser, canManageBusiness, assignJob } = useMarketplace();
+  const { myTrader, currentUser, assignJob } = useMarketplace();
   const jobs = useTraderJobs();
   const team = useTeam();
-  const showAssign = canManageBusiness && isCompany(myTrader);
+  const canLeads = hasTraderPermission(currentUser, 'leads');
+  const showAssign = hasTraderPermission(currentUser, 'assign') && isCompany(myTrader);
   const [who, setWho] = useUrlState('who', 'all');
   const nameOf = (id) => team.find((m) => m.id === id)?.name;
   const [view, setView] = useUrlState('view', 'board');
@@ -44,8 +46,8 @@ export default function TraderLeads() {
   return (
     <>
       <PageHead
-        title={canManageBusiness ? t('nav.leads') : t('nav.myJobs')}
-        description={canManageBusiness ? 'Every enquiry from first message to payment. Stages move as you quote, the customer locks, you invoice and Klarna pays.' : 'Jobs assigned to you. Chat with the customer, send quotes and mark work complete.'}
+        title={canLeads ? t('nav.leads') : t('nav.myJobs')}
+        description={canLeads ? 'Every enquiry from first message to payment. Stages move as you quote, the customer locks, you invoice and Klarna pays.' : 'Jobs assigned to you. Chat with the customer, send quotes and mark work complete.'}
         actions={
           <>
             <button type="button" className="lw-btn lw-btn-outline" onClick={() => downloadCSV(filtered, JOB_CSV_COLUMNS, `${exportName}.csv`)}>
@@ -247,7 +249,7 @@ export default function TraderLeads() {
                             <option value="">Unassigned</option>
                             {team.map((m) => (
                               <option key={m.id} value={m.id}>
-                                {m.name}
+                                {m.name} ({TEAM_ROLES[teamRoleOf(m)]})
                               </option>
                             ))}
                           </select>

@@ -26,6 +26,21 @@ export const adminIds = (state) => state.users.filter((u) => u.role === 'admin')
 
 export const ACCOUNT_TYPES = { sole_trader: 'Sole trader', company: 'Limited company' };
 export const TEAM_ROLES = { owner: 'Owner', admin: 'Admin', engineer: 'Engineer' };
+export const TRADER_PERMISSIONS = [
+  { key: 'leads', label: 'All leads & messages', help: 'View and reply to every company enquiry, quote and booked job.' },
+  { key: 'assign', label: 'Assign team members', help: 'Assign or reassign open jobs across team seats.' },
+  { key: 'storefront', label: 'Storefront & verification', help: 'Edit public profile details, services, postcodes and documents.' },
+  { key: 'reviews', label: 'Customer reviews', help: 'Read customer ratings and publish public replies.' },
+  { key: 'billing', label: 'Billing & subscription', help: 'Manage the £50/month Stripe subscription and payment card.' },
+  { key: 'team', label: 'Team & access', help: 'Invite members, change seats and manage member permissions.' },
+];
+const ALL_TRUE_PERMS = Object.fromEntries(TRADER_PERMISSIONS.map((p) => [p.key, true]));
+const ENGINEER_DEFAULT_PERMS = Object.fromEntries(TRADER_PERMISSIONS.map((p) => [p.key, false]));
+export const DEFAULT_ROLE_PERMISSIONS = {
+  owner: ALL_TRUE_PERMS,
+  admin: ALL_TRUE_PERMS,
+  engineer: ENGINEER_DEFAULT_PERMS,
+};
 // Companies House: 8 digits, or 2 letters + 6 digits (SC, NI, OC…). VAT: GB + 9 or 12 digits.
 export const COMPANY_NUMBER_RE = /^(?:[A-Z]{2}\d{6}|\d{8})$/i;
 export const VAT_NUMBER_RE = /^(?:GB)?\d{9}(?:\d{3})?$/i;
@@ -36,27 +51,49 @@ export const REQUIRED_DOCS = {
 };
 
 export const teamRoleOf = (user) => (user?.role === 'trader' ? user.teamRole || 'owner' : null);
+export const memberPermissions = (user) => {
+  const role = teamRoleOf(user);
+  if (!role) return {};
+  if (role === 'owner') return { ...ALL_TRUE_PERMS };
+  const base = DEFAULT_ROLE_PERMISSIONS[role] || ENGINEER_DEFAULT_PERMS;
+  return { ...base, ...(user.permissions || {}) };
+};
+export const hasTraderPermission = (user, perm) => {
+  if (user?.role !== 'trader' || user.status !== 'active') return false;
+  const role = teamRoleOf(user);
+  if (role === 'owner') return true;
+  return !!memberPermissions(user)[perm];
+};
+export const accessSummary = (user) => {
+  const role = teamRoleOf(user);
+  if (role === 'owner') return 'Full access';
+  const perms = memberPermissions(user);
+  const count = TRADER_PERMISSIONS.filter((p) => perms[p.key]).length;
+  if (count === TRADER_PERMISSIONS.length) return 'Full business access';
+  if (count === 0) return 'Assigned jobs only';
+  return `${count} of ${TRADER_PERMISSIONS.length} permissions`;
+};
 /** Owner and company admins run the business: storefront, billing, team, all leads */
 export const canManageBusiness = (user) => ['owner', 'admin'].includes(teamRoleOf(user));
 export const teamMembers = (state, traderId) => state.users.filter((u) => u.role === 'trader' && u.traderId === traderId);
 
-/** Who at the trading business hears about a job: owner + admins, plus the assigned engineer */
+/** Who at the trading business hears about a job: managers with leads access, plus the assigned engineer */
 export const traderRecipients = (state, jobOrRef) => {
   const traderId = jobOrRef?.traderId;
   const managers = teamMembers(state, traderId)
-    .filter((u) => canManageBusiness(u) && u.status === 'active')
+    .filter((u) => hasTraderPermission(u, 'leads') && u.status === 'active')
     .map((u) => u.id);
   const assigned = jobOrRef?.assignedTo ? [jobOrRef.assignedTo] : [];
   return [...new Set([...managers, ...assigned])];
 };
 
-/** Jobs a user may see: customers their own, managers the whole business, engineers only assigned work */
+/** Jobs a user may see: customers their own, managers/lead-access the whole business, engineers only assigned work */
 export const visibleJobsFor = (state, user) => {
   if (!user) return [];
   if (user.role === 'admin') return state.jobs;
   if (user.role === 'customer') return state.jobs.filter((j) => j.customerId === user.id);
   const mine = state.jobs.filter((j) => j.traderId === user.traderId);
-  return canManageBusiness(user) ? mine : mine.filter((j) => j.assignedTo === user.id);
+  return hasTraderPermission(user, 'leads') ? mine : mine.filter((j) => j.assignedTo === user.id);
 };
 
 // ---------- subscription helpers ----------
@@ -137,7 +174,7 @@ const actorParty = (state, job, actor) => {
   if (!actor) return null;
   if (actor.role === 'admin') return 'admin';
   if (actor.role === 'customer' && job.customerId === actor.id) return 'customer';
-  if (actor.role === 'trader' && actor.traderId === job.traderId && (canManageBusiness(actor) || job.assignedTo === actor.id)) return 'trader';
+  if (actor.role === 'trader' && actor.traderId === job.traderId && (hasTraderPermission(actor, 'leads') || job.assignedTo === actor.id)) return 'trader';
   return null;
 };
 
@@ -713,7 +750,7 @@ export const markNotificationsRead = (state, actor, ids = null) =>
 // ---------- trader account ----------
 
 export const updateStorefront = (state, actor, fields) => {
-  if (!canManageBusiness(actor)) return fail(state, 'Only the account owner or a company admin can change this.');
+  if (!hasTraderPermission(actor, 'storefront')) return fail(state, 'You do not have permission to edit the storefront.');
   const trader = findTrader(state, actor.traderId);
   if (!trader) return fail(state, 'Trader profile not found.');
   const blocked = moderateOrFlag(state, actor, `${fields.name || ''} ${fields.bio || ''}`, { context: 'profile' });
@@ -737,7 +774,7 @@ export const updateStorefront = (state, actor, fields) => {
 };
 
 export const uploadTraderDocument = (state, actor, { name, type }) => {
-  if (!canManageBusiness(actor)) return fail(state, 'Only the account owner or a company admin can change this.');
+  if (!hasTraderPermission(actor, 'storefront')) return fail(state, 'You do not have permission to upload credentials.');
   const trader = findTrader(state, actor.traderId);
   if (!trader) return fail(state, 'Trader profile not found.');
   const doc = { id: `d-${rand()}`, name, type, status: 'pending', uploaded: nowIso() };
@@ -757,7 +794,7 @@ const patchSub = (state, traderId, fn) => ({
 });
 
 export const startSubscription = (state, actor, cardInfo) => {
-  if (!canManageBusiness(actor)) return fail(state, 'Only the account owner or a company admin can change this.');
+  if (!hasTraderPermission(actor, 'billing')) return fail(state, 'You do not have permission to manage billing.');
   const trader = findTrader(state, actor.traderId);
   if (!trader) return fail(state, 'Trader profile not found.');
   const digits = String(cardInfo.number || '').replace(/\s/g, '');
@@ -782,7 +819,7 @@ export const startSubscription = (state, actor, cardInfo) => {
 };
 
 export const updateCard = (state, actor, cardInfo) => {
-  if (!canManageBusiness(actor)) return fail(state, 'Only the account owner or a company admin can change this.');
+  if (!hasTraderPermission(actor, 'billing')) return fail(state, 'You do not have permission to update the payment card.');
   const digits = String(cardInfo.number || '').replace(/\s/g, '');
   if (!/^\d{16}$/.test(digits)) return fail(state, 'Enter a 16-digit card number.');
   if (!/^\d{2}\/\d{2}$/.test(cardInfo.exp || '')) return fail(state, 'Expiry must be MM/YY.');
@@ -790,12 +827,12 @@ export const updateCard = (state, actor, cardInfo) => {
 };
 
 export const setCancelAtPeriodEnd = (state, actor, cancel) => {
-  if (!canManageBusiness(actor)) return fail(state, 'Only the account owner or a company admin can change this.');
+  if (!hasTraderPermission(actor, 'billing')) return fail(state, 'You do not have permission to change subscription status.');
   return ok(patchSub(state, actor.traderId, (sub) => ({ ...sub, cancelAtPeriodEnd: cancel })));
 };
 
 export const retrySubscriptionPayment = (state, actor) => {
-  if (!canManageBusiness(actor)) return fail(state, 'Only the account owner or a company admin can change this.');
+  if (!hasTraderPermission(actor, 'billing')) return fail(state, 'You do not have permission to manage billing.');
   const trader = findTrader(state, actor.traderId);
   const price = state.settings.subscriptionPrice;
   let s = patchSub(state, trader.id, (sub) => ({
@@ -814,7 +851,7 @@ export const retrySubscriptionPayment = (state, actor) => {
 
 // Demo helper: simulate the Stripe `invoice.payment_failed` webhook
 export const simulateFailedRenewal = (state, actor) => {
-  if (!canManageBusiness(actor)) return fail(state, 'Only the account owner or a company admin can change this.');
+  if (!hasTraderPermission(actor, 'billing')) return fail(state, 'You do not have permission to manage billing.');
   const price = state.settings.subscriptionPrice;
   let s = patchSub(state, actor.traderId, (sub) => ({
     ...sub,
@@ -921,9 +958,10 @@ export const acceptVisitTime = (state, actor, jobId, messageId, slot) => {
 // ---------- company teams ----------
 
 export const inviteTeamMember = (state, actor, { name, email, teamRole }) => {
-  if (!canManageBusiness(actor)) return fail(state, 'Only the account owner or a company admin can invite people.');
+  if (!hasTraderPermission(actor, 'team')) return fail(state, 'You do not have permission to invite team members.');
   const trader = findTrader(state, actor.traderId);
   if (trader?.accountType !== 'company') return fail(state, 'Team members are available on limited company accounts.');
+  if (teamRole === 'admin' && teamRoleOf(actor) !== 'owner') return fail(state, 'Only the account owner can invite a company admin.');
   const mail = String(email || '').trim().toLowerCase();
   if (!String(name || '').trim()) return fail(state, 'Enter the person’s name.');
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) return fail(state, 'Enter a valid email address.');
@@ -936,7 +974,7 @@ export const inviteTeamMember = (state, actor, { name, email, teamRole }) => {
 };
 
 export const revokeInvite = (state, actor, inviteId) => {
-  if (!canManageBusiness(actor)) return fail(state, 'Only the account owner or a company admin can do this.');
+  if (!hasTraderPermission(actor, 'team')) return fail(state, 'You do not have permission to revoke invites.');
   return ok({
     ...state,
     traders: state.traders.map((t) =>
@@ -985,37 +1023,66 @@ export const acceptInvite = (state, { inviteId, name, phone, password }) => {
 };
 
 export const setTeamRole = (state, actor, userId, teamRole) => {
-  if (!canManageBusiness(actor)) return fail(state, 'Only the account owner or a company admin can change roles.');
+  if (!hasTraderPermission(actor, 'team')) return fail(state, 'You do not have permission to change team roles.');
   const member = findUser(state, userId);
-  if (!member || member.traderId !== actor.traderId) return fail(state, 'Team member not found.');
+  if (!member || member.traderId !== actor.traderId || member.status === 'removed') return fail(state, 'Team member not found.');
   if (teamRoleOf(member) === 'owner') return fail(state, 'The owner’s role cannot be changed.');
   if (!['admin', 'engineer'].includes(teamRole)) return fail(state, 'Choose Admin or Engineer.');
-  const s = { ...state, users: state.users.map((u) => (u.id === userId ? { ...u, teamRole } : u)) };
+  if ((teamRole === 'admin' || teamRoleOf(member) === 'admin') && teamRoleOf(actor) !== 'owner') {
+    return fail(state, 'Only the account owner can promote or demote company admins.');
+  }
+  const s = {
+    ...state,
+    users: state.users.map((u) => (u.id === userId ? { ...u, teamRole, permissions: undefined } : u)),
+  };
   return ok(notify(s, userId, `Your role at ${findTrader(s, actor.traderId)?.name} is now ${TEAM_ROLES[teamRole]}`, '/trader'));
 };
 
-export const removeTeamMember = (state, actor, userId) => {
-  if (!canManageBusiness(actor)) return fail(state, 'Only the account owner or a company admin can remove people.');
+export const setMemberPermissions = (state, actor, userId, permissions) => {
+  if (!hasTraderPermission(actor, 'team')) return fail(state, 'You do not have permission to change member access.');
   const member = findUser(state, userId);
-  if (!member || member.traderId !== actor.traderId) return fail(state, 'Team member not found.');
+  if (!member || member.traderId !== actor.traderId || member.status === 'removed') return fail(state, 'Team member not found.');
+  if (teamRoleOf(member) === 'owner') return fail(state, 'The owner always has full access.');
+  if (teamRoleOf(member) === 'admin' && teamRoleOf(actor) !== 'owner') {
+    return fail(state, 'Only the account owner can change another admin’s access.');
+  }
+  const nextPerms = Object.fromEntries(TRADER_PERMISSIONS.map((p) => [p.key, !!permissions?.[p.key]]));
+  const s = { ...state, users: state.users.map((u) => (u.id === userId ? { ...u, permissions: nextPerms } : u)) };
+  return ok(notify(s, userId, `Your workspace permissions at ${findTrader(s, actor.traderId)?.name} were updated`, '/trader'));
+};
+
+export const removeTeamMember = (state, actor, userId) => {
+  if (!hasTraderPermission(actor, 'team')) return fail(state, 'You do not have permission to remove team members.');
+  const member = findUser(state, userId);
+  if (!member || member.traderId !== actor.traderId || member.status === 'removed') return fail(state, 'Team member not found.');
   if (teamRoleOf(member) === 'owner') return fail(state, 'The owner cannot be removed.');
   if (member.id === actor.id) return fail(state, 'You cannot remove yourself.');
-  // Access ends at once; their assigned open jobs return to the unassigned pool
+  if (teamRoleOf(member) === 'admin' && teamRoleOf(actor) !== 'owner') {
+    return fail(state, 'Only the account owner can remove a company admin.');
+  }
+  // Access ends at once; only open jobs return to Unassigned while closed jobs keep attribution
   return ok({
     ...state,
     users: state.users.map((u) => (u.id === userId ? { ...u, status: 'removed', traderId: null } : u)),
-    jobs: state.jobs.map((j) => (j.assignedTo === userId ? { ...j, assignedTo: null } : j)),
+    jobs: state.jobs.map((j) => (j.assignedTo === userId && !CLOSED_STAGES.includes(j.stage) ? { ...j, assignedTo: null } : j)),
   });
 };
 
 export const assignJob = (state, actor, jobId, userId) => {
-  if (!canManageBusiness(actor)) return fail(state, 'Only the account owner or a company admin can assign jobs.');
+  if (!hasTraderPermission(actor, 'assign')) return fail(state, 'You do not have permission to assign jobs.');
   const job = findJob(state, jobId);
   if (!job || job.traderId !== actor.traderId) return fail(state, 'Job not found.');
-  const member = userId ? findUser(state, userId) : null;
-  if (userId && (!member || member.traderId !== actor.traderId || member.status !== 'active')) return fail(state, 'Choose someone on your team.');
-  let s = patchJob(state, jobId, (j) => withEvent({ ...j, assignedTo: userId || null }, { timeline: member ? `Assigned to ${member.name}` : 'Unassigned' }));
+  if (CLOSED_STAGES.includes(job.stage)) return fail(state, 'Completed or closed jobs cannot be reassigned.');
+  const nextId = userId || null;
+  if ((job.assignedTo || null) === nextId) return ok(state);
+  const member = nextId ? findUser(state, nextId) : null;
+  if (nextId && (!member || member.traderId !== actor.traderId || member.status !== 'active')) return fail(state, 'Choose an active person on your team.');
+  const prevId = job.assignedTo;
+  let s = patchJob(state, jobId, (j) => withEvent({ ...j, assignedTo: nextId }, { timeline: member ? `Assigned to ${member.name}` : 'Unassigned' }));
   if (member && member.id !== actor.id) s = notify(s, member.id, `${actor.name} assigned you ${jobId}: ${job.title}`, `/trader/jobs/${jobId}`);
+  if (prevId && prevId !== nextId && prevId !== actor.id) {
+    s = notify(s, prevId, member ? `${jobId} was reassigned to ${member.name}` : `${jobId} was moved to Unassigned`, '/trader/leads');
+  }
   return ok(s);
 };
 
@@ -1167,6 +1234,53 @@ export const adminMarkPayout = (state, admin, jobId) => {
   if (job.dispute?.status === 'open') return fail(state, `Resolve dispute ${job.dispute.id} before releasing the payout.`);
   const s = patchJob(state, jobId, (j) => ({ ...j, klarna: { ...j.klarna, payoutStatus: 'paid_out', paidOutAt: nowIso() } }));
   return ok(audit(notify(s, traderRecipients(s, job), `Payout for ${job.invoice?.number} sent to your bank`, `/trader/jobs/${jobId}`), admin, 'Released payout', jobId));
+};
+
+export const adminAssignJob = (state, admin, jobId, userId) => {
+  if (!isAdmin(admin)) return fail(state, ADMIN_ONLY);
+  const job = findJob(state, jobId);
+  if (!job) return fail(state, 'Job not found.');
+  const trader = findTrader(state, job.traderId);
+  if (trader?.accountType !== 'company') return fail(state, 'Sole trader accounts only have the owner login.');
+  if (CLOSED_STAGES.includes(job.stage)) return fail(state, 'Completed or closed jobs cannot be reassigned.');
+  const nextId = userId || null;
+  if ((job.assignedTo || null) === nextId) return ok(state);
+  const member = nextId ? findUser(state, nextId) : null;
+  if (nextId && (!member || member.traderId !== trader.id || member.status !== 'active')) return fail(state, 'Choose an active team member.');
+  const prevId = job.assignedTo;
+  let s = patchJob(state, jobId, (j) => withEvent({ ...j, assignedTo: nextId }, { timeline: member ? `Assigned to ${member.name} by support` : 'Unassigned by support' }));
+  if (member) s = notify(s, member.id, `Support assigned you ${jobId}: ${job.title}`, `/trader/jobs/${jobId}`);
+  if (prevId && prevId !== nextId) {
+    s = notify(s, prevId, member ? `${jobId} was reassigned to ${member.name}` : `${jobId} was moved to Unassigned`, '/trader/leads');
+  }
+  return ok(audit(s, admin, member ? 'Assigned job' : 'Unassigned job', `${jobId} (${member ? member.name : trader.name})`));
+};
+
+export const adminSetTeamRole = (state, admin, traderId, userId, teamRole) => {
+  if (!isAdmin(admin)) return fail(state, ADMIN_ONLY);
+  const trader = findTrader(state, traderId);
+  const member = findUser(state, userId);
+  if (!trader || !member || member.traderId !== traderId) return fail(state, 'Team member not found.');
+  if (teamRoleOf(member) === 'owner') return fail(state, 'The owner’s role cannot be changed.');
+  if (!['admin', 'engineer'].includes(teamRole)) return fail(state, 'Choose Admin or Engineer.');
+  let s = {
+    ...state,
+    users: state.users.map((u) => (u.id === userId ? { ...u, teamRole, permissions: undefined } : u)),
+  };
+  s = notify(s, userId, `Your role at ${trader.name} was set to ${TEAM_ROLES[teamRole]}`, '/trader');
+  return ok(audit(s, admin, `Team role → ${TEAM_ROLES[teamRole]}`, `${member.name} (${trader.name})`));
+};
+
+export const adminSetMemberPermissions = (state, admin, traderId, userId, permissions) => {
+  if (!isAdmin(admin)) return fail(state, ADMIN_ONLY);
+  const trader = findTrader(state, traderId);
+  const member = findUser(state, userId);
+  if (!trader || !member || member.traderId !== traderId) return fail(state, 'Team member not found.');
+  if (teamRoleOf(member) === 'owner') return fail(state, 'The owner always has full access.');
+  const nextPerms = Object.fromEntries(TRADER_PERMISSIONS.map((p) => [p.key, !!permissions?.[p.key]]));
+  let s = { ...state, users: state.users.map((u) => (u.id === userId ? { ...u, permissions: nextPerms } : u)) };
+  s = notify(s, userId, `Your workspace permissions at ${trader.name} were updated`, '/trader');
+  return ok(audit(s, admin, 'Updated team access', `${member.name} (${trader.name})`));
 };
 
 export const adminUpdateCollections = (state, admin, patch, action, target) =>

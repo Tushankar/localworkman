@@ -3,9 +3,9 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CheckIcon, FileIcon } from '../../components/Icons';
 import { useMarketplace } from '../../hooks/useMarketplace';
-import { ACCOUNT_TYPES, REQUIRED_DOCS, TEAM_ROLES, teamMembers, teamRoleOf } from '../../services/marketplaceService';
+import { ACCOUNT_TYPES, accessSummary, REQUIRED_DOCS, TEAM_ROLES, teamMembers, teamRoleOf } from '../../services/marketplaceService';
 import { fmtDate, timeAgo } from '../../utils/time';
-import { Badge, EmptyState, Panel } from '../../portal/ui';
+import { Badge, EmptyState, Panel, PermissionsDialog } from '../../portal/ui';
 import { ConfirmDialog, DOC_TONE, KYC_TONE } from './adminKit';
 import Strikes from './Strikes';
 
@@ -207,9 +207,12 @@ export function KycPanel({ trader }) {
 }
 
 export function TeamPanel({ trader }) {
-  const { rawState: s, setUserStatus, adminUpdate, showToast } = useMarketplace();
+  const { rawState: s, setUserStatus, adminUpdate, adminSetTeamRole, adminSetMemberPermissions, showToast } = useMarketplace();
   const [target, setTarget] = useState(null);
-  const members = teamMembers(s, trader.id).sort((a, b) => (a.id === trader.ownerId ? -1 : b.id === trader.ownerId ? 1 : 0));
+  const [accessTarget, setAccessTarget] = useState(null);
+  const members = teamMembers(s, trader.id)
+    .filter((u) => u.status !== 'removed')
+    .sort((a, b) => (a.id === trader.ownerId ? -1 : b.id === trader.ownerId ? 1 : 0));
   const invites = (trader.invites || []).filter((i) => i.status === 'pending');
 
   const apply = () => {
@@ -226,16 +229,17 @@ export function TeamPanel({ trader }) {
   };
 
   return (
-    <Panel title="Team" description={`${members.filter((m) => m.status !== 'removed').length} seat${members.length === 1 ? '' : 's'}${invites.length ? `, ${invites.length} invite pending` : ''}`} flush>
+    <Panel title="Team & access" description={`${members.length} active seat${members.length === 1 ? '' : 's'}${invites.length ? `, ${invites.length} invite pending` : ''}`} flush>
       <div className="pt-table-wrap">
         <table className="pt-table pt-table--stack">
           <thead>
             <tr>
               <th>Member</th>
               <th>Role</th>
+              <th>Access</th>
               <th>Status</th>
               <th>Strikes</th>
-              <th>
+              <th className="num">
                 <span className="visually-hidden">Actions</span>
               </th>
             </tr>
@@ -243,6 +247,7 @@ export function TeamPanel({ trader }) {
           <tbody>
             {members.map((m) => {
               const role = m.id === trader.ownerId ? 'owner' : teamRoleOf(m);
+              const isOwner = role === 'owner';
               return (
                 <tr key={m.id}>
                   <td data-label="">
@@ -253,23 +258,55 @@ export function TeamPanel({ trader }) {
                       </span>
                     </div>
                   </td>
-                  <td data-label="Role">{TEAM_ROLES[role] || role}</td>
+                  <td data-label="Role">
+                    {isOwner ? (
+                      <Badge tone="info">{TEAM_ROLES.owner}</Badge>
+                    ) : (
+                      <>
+                        <label htmlFor={`adm-role-${m.id}`} className="visually-hidden">
+                          Role for {m.name}
+                        </label>
+                        <select
+                          id={`adm-role-${m.id}`}
+                          className="lw-select tr-assign"
+                          value={role}
+                          onChange={(e) => {
+                            const res = adminSetTeamRole(trader.id, m.id, e.target.value);
+                            if (res.ok) showToast(`${m.name} set to ${TEAM_ROLES[e.target.value]}`);
+                          }}
+                        >
+                          <option value="admin">{TEAM_ROLES.admin}</option>
+                          <option value="engineer">{TEAM_ROLES.engineer}</option>
+                        </select>
+                      </>
+                    )}
+                  </td>
+                  <td data-label="Access">
+                    <span className="pt-small pt-muted">{accessSummary(m)}</span>
+                  </td>
                   <td data-label="Status">
                     <Badge tone={m.status === 'active' ? 'ok' : m.status === 'suspended' ? 'danger' : 'off'}>{cap(m.status)}</Badge>
                   </td>
                   <td data-label="Strikes">
                     <Strikes user={m} compact />
                   </td>
-                  <td data-label="">
-                    {m.status !== 'removed' && (
-                      <button
-                        type="button"
-                        className={`lw-btn lw-btn-sm ${m.status === 'suspended' ? 'lw-btn-outline' : 'pt-btn-danger'}`}
-                        onClick={() => setTarget({ user: m, next: m.status === 'suspended' ? 'active' : 'suspended' })}
-                      >
-                        {m.status === 'suspended' ? 'Reinstate' : 'Suspend'}
-                      </button>
-                    )}
+                  <td data-label="" className="num">
+                    <div className="pt-row" style={{ justifyContent: 'flex-end' }}>
+                      {!isOwner && (
+                        <button type="button" className="lw-btn lw-btn-outline lw-btn-sm" onClick={() => setAccessTarget(m)}>
+                          Manage access
+                        </button>
+                      )}
+                      {m.status !== 'removed' && (
+                        <button
+                          type="button"
+                          className={`lw-btn lw-btn-sm ${m.status === 'suspended' ? 'lw-btn-outline' : 'pt-btn-danger'}`}
+                          onClick={() => setTarget({ user: m, next: m.status === 'suspended' ? 'active' : 'suspended' })}
+                        >
+                          {m.status === 'suspended' ? 'Reinstate' : 'Suspend'}
+                        </button>
+                      )}
+                    </div>
                   </td>
                 </tr>
               );
@@ -285,6 +322,9 @@ export function TeamPanel({ trader }) {
                   </div>
                 </td>
                 <td data-label="Role">{TEAM_ROLES[i.teamRole] || i.teamRole}</td>
+                <td data-label="Access">
+                  <span className="pt-small pt-muted">{i.teamRole === 'admin' ? 'Full business access' : 'Assigned jobs only'}</span>
+                </td>
                 <td data-label="Status">
                   <Badge tone="warn">Invite pending</Badge>
                 </td>
@@ -317,6 +357,17 @@ export function TeamPanel({ trader }) {
         }
         confirmLabel={target?.next === 'suspended' ? 'Suspend' : 'Reinstate'}
         onConfirm={apply}
+      />
+
+      <PermissionsDialog
+        open={!!accessTarget}
+        member={accessTarget}
+        onClose={() => setAccessTarget(null)}
+        onSave={(member, draft) => {
+          const res = adminSetMemberPermissions(trader.id, member.id, draft);
+          if (res.ok) showToast(`Updated permissions for ${member.name}`);
+          setAccessTarget(null);
+        }}
       />
     </Panel>
   );

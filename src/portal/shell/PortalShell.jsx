@@ -28,13 +28,13 @@ import {
   UsersIcon,
 } from '../../components/Icons';
 import { useMarketplace, portalPathFor } from '../../hooks/useMarketplace';
-import { effectiveSubscription, unreadCountFor } from '../../services/marketplaceService';
+import { effectiveSubscription, hasTraderPermission, unreadCountFor } from '../../services/marketplaceService';
 import { AccountMenu, LanguageSwitcher, LocationSwitcher, NotificationsBell } from './TopbarControls';
 
 // ---------- navigation per role ----------
 
 function useNav(role) {
-  const { rawState, myTrader, myJobs, canManageBusiness } = useMarketplace();
+  const { rawState, currentUser, myTrader, myJobs } = useMarketplace();
   return useMemo(() => {
     const party = role === 'trader' ? 'trader' : 'customer';
     const unreadMsgs = myJobs.reduce((n, j) => n + unreadCountFor(j, party), 0);
@@ -50,29 +50,24 @@ function useNav(role) {
     }
     if (role === 'trader') {
       const newLeads = myJobs.filter((j) => j.stage === 'NEW INQUIRY').length;
-      // Engineers on a company account see only their assigned work
-      if (!canManageBusiness) {
-        return [
-          { group: 'Workspace' },
-          { to: '/trader', key: 'nav.dashboard', icon: GridIcon, end: true },
-          { to: '/trader/leads', key: 'nav.myJobs', icon: InboxIcon, count: newLeads, match: ['/trader/jobs'] },
-          { to: '/trader/messages', key: 'nav.messages', icon: ChatIcon, count: unreadMsgs },
-          { to: '/trader/schedule', key: 'nav.schedule', icon: CalendarIcon },
-          { group: 'Account' },
-          { to: '/trader/settings', key: 'nav.settings', icon: SettingsIcon },
-        ];
-      }
+      const canLeads = hasTraderPermission(currentUser, 'leads');
+      const canStorefront = hasTraderPermission(currentUser, 'storefront');
+      const canReviews = hasTraderPermission(currentUser, 'reviews');
+      const canBilling = hasTraderPermission(currentUser, 'billing');
+      const canTeam = hasTraderPermission(currentUser, 'team') && myTrader?.accountType === 'company';
+      const businessLinks = [
+        ...(canStorefront ? [{ to: '/trader/storefront', key: 'nav.storefront', icon: StoreIcon }] : []),
+        ...(canReviews ? [{ to: '/trader/reviews', key: 'nav.reviews', icon: StarIcon }] : []),
+        ...(canBilling ? [{ to: '/trader/billing', key: 'nav.billing', icon: CardIcon }] : []),
+        ...(canTeam ? [{ to: '/trader/team', key: 'nav.team', icon: UsersIcon }] : []),
+      ];
       return [
         { group: 'Workspace' },
         { to: '/trader', key: 'nav.dashboard', icon: GridIcon, end: true },
-        { to: '/trader/leads', key: 'nav.leads', icon: InboxIcon, count: newLeads, match: ['/trader/jobs'] },
+        { to: '/trader/leads', key: canLeads ? 'nav.leads' : 'nav.myJobs', icon: InboxIcon, count: newLeads, match: ['/trader/jobs'] },
         { to: '/trader/messages', key: 'nav.messages', icon: ChatIcon, count: unreadMsgs },
         { to: '/trader/schedule', key: 'nav.schedule', icon: CalendarIcon },
-        { group: 'Business' },
-        { to: '/trader/storefront', key: 'nav.storefront', icon: StoreIcon },
-        { to: '/trader/reviews', key: 'nav.reviews', icon: StarIcon },
-        { to: '/trader/billing', key: 'nav.billing', icon: CardIcon },
-        ...(myTrader?.accountType === 'company' ? [{ to: '/trader/team', key: 'nav.team', icon: UsersIcon }] : []),
+        ...(businessLinks.length > 0 ? [{ group: 'Business' }, ...businessLinks] : []),
         { group: 'Account' },
         { to: '/trader/settings', key: 'nav.settings', icon: SettingsIcon },
       ];
@@ -98,7 +93,7 @@ function useNav(role) {
       { to: '/admin/settings', key: 'nav.platformSettings', icon: SettingsIcon },
       { to: '/admin/audit', key: 'nav.audit', icon: ListIcon },
     ];
-  }, [role, rawState, myTrader, myJobs, canManageBusiness]);
+  }, [role, rawState, currentUser, myTrader, myJobs]);
 }
 
 function NavItems({ items }) {
@@ -257,17 +252,23 @@ function TabLinks({ items }) {
 
 // ---------- route guard ----------
 
-// Business pages only the owner or a company admin may open
-const MANAGER_ONLY = ['/trader/storefront', '/trader/reviews', '/trader/billing', '/trader/team', '/trader/onboarding'];
+// Route-level permission checks for company team seats
+const TRADER_ROUTE_PERM = [
+  ['/trader/storefront', 'storefront'],
+  ['/trader/reviews', 'reviews'],
+  ['/trader/billing', 'billing'],
+  ['/trader/team', 'team'],
+];
 
 export function RequireRole({ role, children }) {
   const { currentUser, myTrader, rawState, canManageBusiness } = useMarketplace();
   const { pathname, search } = useLocation();
   if (!currentUser) return <Navigate to={`/login?next=${encodeURIComponent(pathname + search)}`} replace />;
   if (currentUser.role !== role) return <Navigate to={portalPathFor(currentUser.role)} replace />;
-  // Traders finish onboarding (profile, documents, £50 subscription) before the workspace opens
-  if (role === 'trader' && !canManageBusiness && MANAGER_ONLY.some((p) => pathname.startsWith(p))) {
-    return <Navigate to="/trader" replace />;
+  if (role === 'trader') {
+    const req = TRADER_ROUTE_PERM.find(([prefix]) => pathname.startsWith(prefix));
+    if (req && !hasTraderPermission(currentUser, req[1])) return <Navigate to="/trader" replace />;
+    if (pathname.startsWith('/trader/onboarding') && !canManageBusiness) return <Navigate to="/trader" replace />;
   }
   if (role === 'trader' && canManageBusiness && myTrader && effectiveSubscription(myTrader, rawState.settings) === 'incomplete' && !pathname.startsWith('/trader/onboarding')) {
     return <Navigate to="/trader/onboarding" replace />;

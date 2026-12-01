@@ -205,6 +205,7 @@ export function useMarketplace() {
       inviteTeamMember: bind(svc.inviteTeamMember),
       revokeInvite: bind(svc.revokeInvite),
       setTeamRole: bind(svc.setTeamRole),
+      setMemberPermissions: bind(svc.setMemberPermissions),
       removeTeamMember: bind(svc.removeTeamMember),
       assignJob: bind(svc.assignJob),
       // admin
@@ -217,6 +218,9 @@ export function useMarketplace() {
       resolveDispute: bind(svc.adminResolveDispute),
       setJobStage: bind(svc.adminSetJobStage),
       markPayout: bind(svc.adminMarkPayout),
+      adminAssignJob: bind(svc.adminAssignJob),
+      adminSetTeamRole: bind(svc.adminSetTeamRole),
+      adminSetMemberPermissions: bind(svc.adminSetMemberPermissions),
       // generic admin collection edit with audit trail: (patch, action, target)
       adminUpdate: bind(svc.adminUpdateCollections),
     };

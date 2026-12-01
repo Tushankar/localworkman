@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { isCompany, useTeam } from './common';
+import { hasTraderPermission, TEAM_ROLES, teamRoleOf } from '../../services/marketplaceService';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router-dom';
 import { AlertIcon, ChatIcon, DownloadIcon, ReceiptIcon } from '../../components/Icons';
@@ -531,11 +532,11 @@ function DisputeButton({ job }) {
 }
 
 function AssignPanel({ job }) {
-  const { myTrader, canManageBusiness, currentUser, assignJob } = useMarketplace();
+  const { myTrader, currentUser, assignJob } = useMarketplace();
   const team = useTeam();
   if (!isCompany(myTrader)) return null;
   const assignee = team.find((m) => m.id === job.assignedTo);
-  if (!canManageBusiness) {
+  if (!hasTraderPermission(currentUser, 'assign')) {
     return (
       <Panel title="Assigned to">
         <p style={{ margin: 0 }}>{job.assignedTo === currentUser.id ? 'You' : assignee?.name || 'Unassigned'}</p>
@@ -544,14 +545,13 @@ function AssignPanel({ job }) {
   }
   const closed = CLOSED_STAGES.includes(job.stage);
   return (
-    <Panel title="Assigned to" description={closed ? undefined : 'The engineer sees this job, its chat and its quotes, and gets its notifications.'}>
+    <Panel title="Assigned to" description={closed ? undefined : 'The assigned seat sees this job, its chat and its quotes, and receives notifications.'}>
       <label htmlFor={`assign-${job.id}`} className="visually-hidden">Assign this job</label>
       <select id={`assign-${job.id}`} className="lw-select" value={job.assignedTo || ''} disabled={closed} onChange={(e) => assignJob(job.id, e.target.value || null)}>
         <option value="">Unassigned</option>
         {team.map((m) => (
           <option key={m.id} value={m.id}>
-            {m.name}
-            {m.id === currentUser.id ? ' (you)' : ''}
+            {m.name} ({TEAM_ROLES[teamRoleOf(m)]}){m.id === currentUser.id ? ' — you' : ''}
           </option>
         ))}
       </select>

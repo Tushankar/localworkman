@@ -1179,6 +1179,18 @@ html[dir="rtl"] .pt-bar-fill { transform-origin: right center; }
 .pt-notif-list { list-style: none; margin: 0; padding: 0; }
 .pt-notif-list li + li { border-top: var(--rule-hair) solid var(--color-rule); }
 .pt-notif-list .pt-notif { padding: var(--space-md) var(--space-lg); border-radius: 0; }
+.pt-perm-list { list-style: none; margin: 0; padding: 0; }
+.pt-perm-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  padding: var(--space-sm) 0;
+  border-bottom: var(--rule-hair) solid var(--color-rule);
+}
+.pt-perm-list li:first-child { padding-top: 0; }
+.pt-perm-list li:last-child { border-bottom: 0; padding-bottom: 0; }
+.pt-perm-list li > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .pt-panel--stat-skel { margin-bottom: var(--space-lg); }
 
 /* ============ Responsive ============ */

@@ -68,7 +68,6 @@ export default function AdminTraderDetail() {
       <div className="pt-grid pt-grid--main">
         <div className="pt-stack">
           <KycPanel trader={tr} />
-          <TeamPanel trader={tr} />
 
           <Panel title="Storefront">
             <dl className="pt-dl">
@@ -186,9 +185,13 @@ export default function AdminTraderDetail() {
         </div>
       </div>
 
-      <Panel title="Jobs" flush>
-        {loading ? <SkeletonRows rows={3} /> : jobs.length === 0 ? <EmptyState icon={BriefcaseIcon} title="No jobs yet" text="Leads sent to this trader will appear here." /> : <JobsTable jobs={jobs} show={{ customer: true, trader: false, payout: true, assigned: tr.accountType === 'company' }} />}
-      </Panel>
+      <div className="pt-stack">
+        <TeamPanel trader={tr} />
+
+        <Panel title="Jobs" flush>
+          {loading ? <SkeletonRows rows={3} /> : jobs.length === 0 ? <EmptyState icon={BriefcaseIcon} title="No jobs yet" text="Leads sent to this trader will appear here." /> : <JobsTable jobs={jobs} show={{ customer: true, trader: false, payout: true, assigned: tr.accountType === 'company' }} />}
+        </Panel>
+      </div>
 
       <ConfirmDialog
         open={subOpen}

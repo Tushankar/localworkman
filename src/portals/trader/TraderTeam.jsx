@@ -3,10 +3,10 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { CheckIcon, PlusIcon, UsersIcon } from '../../components/Icons';
 import { useMarketplace } from '../../hooks/useMarketplace';
-import { TEAM_ROLES, teamRoleOf } from '../../services/marketplaceService';
+import { accessSummary, TEAM_ROLES, teamMembers, teamRoleOf } from '../../services/marketplaceService';
 import { fmtDate } from '../../utils/time';
-import { Badge, Dialog, EmptyState, Field, PageHead, Panel, SkeletonRows, useLoad } from '../../portal/ui';
-import { isCompany, useTeam, useTraderJobs } from './common';
+import { Badge, Dialog, EmptyState, Field, PageHead, Panel, PermissionsDialog, SkeletonRows, useLoad } from '../../portal/ui';
+import { isCompany, useTraderJobs } from './common';
 
 const ROLE_TONE = { owner: 'info', admin: 'sch', engineer: 'neutral' };
 const OPEN = ['NEW INQUIRY', 'IN NEGOTIATION', 'SCHEDULED', 'WORK COMPLETED'];
@@ -20,12 +20,20 @@ function copy(text, onDone) {
 
 export default function TraderTeam() {
   const { t } = useTranslation();
-  const { myTrader, currentUser, setTeamRole, removeTeamMember, revokeInvite, showToast } = useMarketplace();
-  const team = useTeam();
+  const { rawState, myTrader, currentUser, setTeamRole, setMemberPermissions, removeTeamMember, revokeInvite, showToast } = useMarketplace();
+  const team = useMemo(
+    () =>
+      (myTrader ? teamMembers(rawState, myTrader.id).filter((m) => m.status !== 'removed') : []).sort((a, b) =>
+        a.id === myTrader?.ownerId ? -1 : b.id === myTrader?.ownerId ? 1 : 0
+      ),
+    [rawState, myTrader]
+  );
+  const myRole = teamRoleOf(currentUser);
   const jobs = useTraderJobs();
   const loading = useLoad('trader-team');
   const [inviteOpen, setInviteOpen] = useState(false);
   const [removing, setRemoving] = useState(null);
+  const [accessTarget, setAccessTarget] = useState(null);
 
   const openCount = useMemo(() => {
     const m = {};
@@ -79,7 +87,8 @@ export default function TraderTeam() {
                 <tr>
                   <th scope="col">Name</th>
                   <th scope="col">Role</th>
-                  <th scope="col">Joined</th>
+                  <th scope="col">Access</th>
+                  <th scope="col">Status</th>
                   <th scope="col" className="num">Open jobs</th>
                   <th scope="col" className="num">
                     <span className="visually-hidden">Actions</span>
@@ -91,6 +100,7 @@ export default function TraderTeam() {
                   const role = teamRoleOf(m);
                   const isOwner = role === 'owner';
                   const isMe = m.id === currentUser.id;
+                  const canEditSeat = !isOwner && !isMe && (myRole === 'owner' || role === 'engineer');
                   return (
                     <tr key={m.id}>
                       <td data-label="">
@@ -103,34 +113,54 @@ export default function TraderTeam() {
                               {m.name}
                               {isMe ? ' (you)' : ''}
                             </strong>
-                            <span>{m.email}</span>
+                            <span>
+                              {m.email}, joined {fmtDate(m.joined)}
+                            </span>
                           </div>
                         </div>
                       </td>
                       <td data-label="Role">
-                        {isOwner || isMe ? (
+                        {isOwner || isMe || !canEditSeat ? (
                           <Badge tone={ROLE_TONE[role]}>{TEAM_ROLES[role]}</Badge>
                         ) : (
                           <>
                             <label htmlFor={`role-${m.id}`} className="visually-hidden">
                               Role for {m.name}
                             </label>
-                            <select id={`role-${m.id}`} className="lw-select tr-assign" value={role} onChange={(e) => setTeamRole(m.id, e.target.value)}>
-                              <option value="admin">{TEAM_ROLES.admin}</option>
+                            <select
+                              id={`role-${m.id}`}
+                              className="lw-select tr-assign"
+                              value={role}
+                              onChange={(e) => {
+                                const res = setTeamRole(m.id, e.target.value);
+                                if (res.ok) showToast(`${m.name} is now ${TEAM_ROLES[e.target.value]}`);
+                              }}
+                            >
+                              {myRole === 'owner' && <option value="admin">{TEAM_ROLES.admin}</option>}
                               <option value="engineer">{TEAM_ROLES.engineer}</option>
                             </select>
                           </>
                         )}
                       </td>
-                      <td data-label="Joined">{fmtDate(m.joined)}</td>
+                      <td data-label="Access">
+                        <span className="pt-small pt-muted">{accessSummary(m)}</span>
+                      </td>
+                      <td data-label="Status">
+                        <Badge tone={m.status === 'active' ? 'ok' : 'danger'}>{m.status === 'active' ? 'Active' : 'Suspended'}</Badge>
+                      </td>
                       <td data-label="Open jobs" className="num">
                         {openCount[m.id] || 0}
                       </td>
                       <td data-label="" className="num">
-                        {!isOwner && !isMe && (
-                          <button type="button" className="lw-btn pt-btn-ghost lw-btn-sm" onClick={() => setRemoving(m)}>
-                            Remove
-                          </button>
+                        {canEditSeat && (
+                          <div className="pt-row" style={{ justifyContent: 'flex-end' }}>
+                            <button type="button" className="lw-btn lw-btn-outline lw-btn-sm" onClick={() => setAccessTarget(m)}>
+                              Access
+                            </button>
+                            <button type="button" className="lw-btn pt-btn-ghost lw-btn-sm" onClick={() => setRemoving(m)}>
+                              Remove
+                            </button>
+                          </div>
                         )}
                       </td>
                     </tr>
@@ -200,7 +230,35 @@ export default function TraderTeam() {
         )}
       </Panel>
 
-      <InviteDialog open={inviteOpen} onClose={() => setInviteOpen(false)} />
+      <Panel title="Role & access levels" description="Only the account owner can promote, restrict or remove company admins.">
+        <dl className="pt-dl">
+          <dt>
+            <Badge tone="info">Owner</Badge>
+          </dt>
+          <dd>Full control over billing, storefront, all leads, job assignments, and admin seats.</dd>
+          <dt>
+            <Badge tone="sch">Admin</Badge>
+          </dt>
+          <dd>Manages company leads, job assignments, storefront and engineer seats; per-seat access can be tailored.</dd>
+          <dt>
+            <Badge>Engineer</Badge>
+          </dt>
+          <dd>Sees only assigned jobs, customer messages and quotes unless granted extra workspace permissions.</dd>
+        </dl>
+      </Panel>
+
+      <InviteDialog open={inviteOpen} onClose={() => setInviteOpen(false)} canInviteAdmin={myRole === 'owner'} />
+
+      <PermissionsDialog
+        open={!!accessTarget}
+        member={accessTarget}
+        onClose={() => setAccessTarget(null)}
+        onSave={(member, draft) => {
+          const res = setMemberPermissions(member.id, draft);
+          if (res.ok) showToast(`Updated permissions for ${member.name}`);
+          setAccessTarget(null);
+        }}
+      />
 
       <Dialog
         open={!!removing}
@@ -236,7 +294,7 @@ export default function TraderTeam() {
   );
 }
 
-function InviteDialog({ open, onClose }) {
+function InviteDialog({ open, onClose, canInviteAdmin }) {
   const { t } = useTranslation();
   const { inviteTeamMember } = useMarketplace();
   const [f, setF] = useState({ name: '', email: '', teamRole: 'engineer' });
@@ -328,7 +386,7 @@ function InviteDialog({ open, onClose }) {
           <legend className="pt-label">Role</legend>
           <div className="pt-choices">
             {[
-              { v: 'admin', title: TEAM_ROLES.admin, sub: 'Everything you can do: leads, quotes, storefront, billing and the team.' },
+              ...(canInviteAdmin ? [{ v: 'admin', title: TEAM_ROLES.admin, sub: 'Runs the business with you: leads, quotes, storefront, billing and engineer seats.' }] : []),
               { v: 'engineer', title: TEAM_ROLES.engineer, sub: 'Only the jobs assigned to them: the chat, quotes and marking work complete.' },
             ].map((o) => (
               <label key={o.v} className="pt-choice">

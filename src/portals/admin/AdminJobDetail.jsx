@@ -4,6 +4,7 @@ import { Link, useParams } from 'react-router-dom';
 import { DownloadIcon } from '../../components/Icons';
 import { CLOSED_STAGES, JOB_STAGES } from '../../constants/defaultState';
 import { useMarketplace } from '../../hooks/useMarketplace';
+import { TEAM_ROLES, teamMembers, teamRoleOf } from '../../services/marketplaceService';
 import { ChatThread, Composer } from '../../portal/job/ChatThread';
 import { downloadInvoicePDF, downloadJobDossierPDF } from '../../utils/exporters';
 import { formatGBP, KLARNA_LABELS } from '../../utils/formatters';
@@ -13,18 +14,26 @@ import { ConfirmDialog, NotFound } from './adminKit';
 import { assigneeName, KlarnaBadge, PayoutBadge } from './JobsTable';
 
 const ALL_STAGES = [...JOB_STAGES, ...CLOSED_STAGES.filter((x) => !JOB_STAGES.includes(x))];
+const OPEN_STAGES = ['NEW INQUIRY', 'IN NEGOTIATION', 'SCHEDULED', 'WORK COMPLETED'];
 
 export default function AdminJobDetail() {
   const { id } = useParams();
   const { t } = useTranslation();
-  const { rawState: s, setJobStage, markPayout, showToast } = useMarketplace();
+  const { rawState: s, setJobStage, markPayout, adminAssignJob, showToast } = useMarketplace();
   const [stageOpen, setStageOpen] = useState(false);
   const [stageDraft, setStageDraft] = useState('');
   const [payoutOpen, setPayoutOpen] = useState(false);
+  const [assignOpen, setAssignOpen] = useState(false);
+  const [assignDraft, setAssignDraft] = useState('');
 
   const job = s.jobs.find((j) => j.id === id);
   if (!job) return <NotFound title="Job not found" backTo="/admin/jobs" backLabel={t('admin.jobs')} />;
   const trader = s.traders.find((tr) => tr.id === job.traderId);
+  const isCo = trader?.accountType === 'company';
+  const closed = CLOSED_STAGES.includes(job.stage);
+  const activeMembers = isCo ? teamMembers(s, trader.id).filter((u) => u.status === 'active') : [];
+  const assignedUser = job.assignedTo ? s.users.find((u) => u.id === job.assignedTo) : null;
+  const openByMember = (uid) => s.jobs.filter((j) => j.assignedTo === uid && OPEN_STAGES.includes(j.stage)).length;
 
   return (
     <>
@@ -81,7 +90,24 @@ export default function AdminJobDetail() {
         </section>
 
         <div className="pt-stack">
-          <Panel title="Parties and terms">
+          <Panel
+            title="Parties and terms"
+            footer={
+              isCo &&
+              !closed && (
+                <button
+                  type="button"
+                  className="lw-btn lw-btn-outline lw-btn-sm"
+                  onClick={() => {
+                    setAssignDraft(job.assignedTo || '');
+                    setAssignOpen(true);
+                  }}
+                >
+                  {job.assignedTo ? 'Reassign member' : 'Assign team member'}
+                </button>
+              )
+            }
+          >
             <dl className="pt-dl">
               <dt>Customer</dt>
               <dd>
@@ -96,7 +122,26 @@ export default function AdminJobDetail() {
                 </Link>
               </dd>
               <dt>Assigned to</dt>
-              <dd>{assigneeName(s.users, job) ? <Link className="pt-link" to={`/admin/traders/${job.traderId}`}>{assigneeName(s.users, job)}</Link> : 'Not assigned'}</dd>
+              <dd>
+                {assignedUser ? (
+                  <span className="pt-row pt-row--tight">
+                    <Link className="pt-link" to={`/admin/traders/${job.traderId}`}>
+                      {assignedUser.name}
+                    </Link>
+                    {assignedUser.status !== 'removed' && (
+                      <Badge tone={teamRoleOf(assignedUser) === 'owner' ? 'info' : teamRoleOf(assignedUser) === 'admin' ? 'sch' : 'neutral'}>
+                        {TEAM_ROLES[teamRoleOf(assignedUser)]}
+                      </Badge>
+                    )}
+                  </span>
+                ) : job.assignedTo ? (
+                  assigneeName(s.users, job)
+                ) : isCo ? (
+                  'Unassigned'
+                ) : (
+                  'Owner (sole trader)'
+                )}
+              </dd>
               <dt>Address</dt>
               <dd>
                 {job.address}, {job.postcode}
@@ -228,6 +273,36 @@ export default function AdminJobDetail() {
           setPayoutOpen(false);
         }}
       />
+
+      <ConfirmDialog
+        open={assignOpen}
+        onClose={() => setAssignOpen(false)}
+        title="Assign team member"
+        description={`Select which active seat at ${job.traderName} handles ${job.id}. Engineers see only jobs assigned to them; the change is written to the audit log.`}
+        confirmLabel="Apply assignment"
+        confirmDisabled={assignDraft === (job.assignedTo || '')}
+        onConfirm={() => {
+          const res = adminAssignJob(job.id, assignDraft || null);
+          if (res.ok) {
+            const m = activeMembers.find((u) => u.id === assignDraft);
+            showToast(m ? `${job.id} assigned to ${m.name}` : `${job.id} moved to Unassigned`);
+          }
+          setAssignOpen(false);
+        }}
+      >
+        <Field label="Assigned seat" htmlFor="admin-job-assign" help="Only active seats on this limited company account are eligible.">
+          {(a) => (
+            <select {...a} id="admin-job-assign" className="lw-select" value={assignDraft} onChange={(e) => setAssignDraft(e.target.value)}>
+              <option value="">Unassigned (managers only)</option>
+              {activeMembers.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.name} ({TEAM_ROLES[teamRoleOf(m)]}, {openByMember(m.id)} open)
+                </option>
+              ))}
+            </select>
+          )}
+        </Field>
+      </ConfirmDialog>
     </>
   );
 }
