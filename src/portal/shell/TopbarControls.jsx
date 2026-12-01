@@ -1,0 +1,280 @@
+import { useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Link, useNavigate } from 'react-router-dom';
+import {
+  BellIcon,
+  CheckIcon,
+  ChevronRightIcon,
+  GlobeIcon,
+  LogoutIcon,
+  PinIcon,
+  SettingsIcon,
+  StoreIcon,
+} from '../../components/Icons';
+import { LANGUAGE_OPTIONS } from '../../constants/i18n';
+import { useClickOutside } from '../../hooks/useClickOutside';
+import { portalPathFor, useMarketplace } from '../../hooks/useMarketplace';
+import { initials } from '../../utils/formatters';
+import { detectNearestUKHub } from '../../utils/geolocation';
+import { timeAgo } from '../../utils/time';
+
+function usePopover() {
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+  useClickOutside(ref, () => setOpen(false), open);
+  const onKeyDown = (e) => {
+    if (e.key === 'Escape') setOpen(false);
+  };
+  return { open, setOpen, ref, onKeyDown };
+}
+
+/** Spec §4.1 multi-location switcher: city list, postcode filter, HTML5 detect */
+export function LocationSwitcher() {
+  const { t } = useTranslation();
+  const { state, setCity, showToast } = useMarketplace();
+  const pop = usePopover();
+  const [q, setQ] = useState('');
+  const [detecting, setDetecting] = useState(false);
+
+  const list = useMemo(() => {
+    const s = q.trim().toLowerCase();
+    return state.ukLocations.filter((l) => !s || l.city.toLowerCase().includes(s) || l.tag.toLowerCase().includes(s));
+  }, [q, state.ukLocations]);
+
+  const choose = (city) => {
+    setCity(city);
+    pop.setOpen(false);
+    setQ('');
+    showToast(`Location set to ${city}`);
+  };
+
+  return (
+    <div className="pt-pop-host" ref={pop.ref} onKeyDown={pop.onKeyDown}>
+      <button type="button" className="pt-chipbtn" aria-expanded={pop.open} aria-haspopup="dialog" onClick={() => pop.setOpen((o) => !o)}>
+        <PinIcon size={16} />
+        <span className="visually-hidden">{t('shell.location')}: </span>
+        <span>{state.city}</span>
+      </button>
+      {pop.open && (
+        <div className="pt-pop" role="dialog" aria-label={t('shell.location')}>
+          <div style={{ padding: 'var(--space-xs)' }}>
+            <label htmlFor="loc-q" className="visually-hidden">
+              {t('shell.postcode')}
+            </label>
+            <input
+              id="loc-q"
+              className="lw-input"
+              placeholder="NW1, Leeds"
+              value={q}
+              autoFocus
+              autoComplete="postal-code"
+              onChange={(e) => setQ(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && list[0]) choose(list[0].city);
+              }}
+            />
+          </div>
+          <button
+            type="button"
+            className="pt-pop-item"
+            aria-busy={detecting || undefined}
+            onClick={() => {
+              setDetecting(true);
+              detectNearestUKHub(
+                state.ukLocations,
+                (city) => {
+                  setDetecting(false);
+                  choose(city);
+                },
+                (city, msg) => {
+                  setDetecting(false);
+                  setCity(city);
+                  pop.setOpen(false);
+                  showToast(msg);
+                }
+              );
+            }}
+          >
+            <PinIcon size={16} /> {detecting ? 'Detecting…' : t('shell.detectLocation')}
+          </button>
+          <div className="pt-pop-sep" />
+          {list.length === 0 && <p className="pt-muted" style={{ padding: 'var(--space-xs) var(--space-sm)', margin: 0 }}>No city matches “{q}”. Try a postcode area such as NW1.</p>}
+          {list.map((l) => (
+            <button key={l.city} type="button" className="pt-pop-item" aria-selected={l.city === state.city} onClick={() => choose(l.city)}>
+              {l.city}
+              <small>{l.tag}</small>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Spec §4.1 multi-language switcher, filtered by languages enabled in Admin */
+export function LanguageSwitcher({ compact = false }) {
+  const { t } = useTranslation();
+  const { rawState, langCode, setLanguage } = useMarketplace();
+  const pop = usePopover();
+  const enabled = rawState.settings?.enabledLanguages || {};
+  const options = LANGUAGE_OPTIONS.filter((o) => enabled[o.code] !== false || o.code === 'EN');
+  const current = LANGUAGE_OPTIONS.find((o) => o.code === langCode);
+
+  return (
+    <div className="pt-pop-host" ref={pop.ref} onKeyDown={pop.onKeyDown}>
+      <button
+        type="button"
+        className={compact ? 'pt-iconbtn' : 'pt-chipbtn'}
+        aria-expanded={pop.open}
+        aria-haspopup="menu"
+        aria-label={`${t('shell.language')}: ${current?.label}`}
+        onClick={() => pop.setOpen((o) => !o)}
+      >
+        <GlobeIcon size={16} />
+        {!compact && <span>{langCode}</span>}
+      </button>
+      {pop.open && (
+        <div className="pt-pop" role="menu" style={{ width: 240 }}>
+          {options.map((o) => (
+            <button
+              key={o.code}
+              type="button"
+              role="menuitemradio"
+              aria-checked={o.code === langCode}
+              className="pt-pop-item"
+              onClick={() => {
+                setLanguage(o.code);
+                pop.setOpen(false);
+              }}
+            >
+              {o.label}
+              {o.code === langCode ? <CheckIcon size={14} /> : <small>{o.tag}</small>}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// Notifications may be written with another role's link; keep the reader in their portal
+const linkFor = (link, role) => (link || '/').replace(/^\/(customer|trader|admin)(?=\/|$)/, portalPathFor(role));
+
+export function NotificationsBell() {
+  const { t } = useTranslation();
+  const { currentUser, myNotifications, markNotificationsRead } = useMarketplace();
+  const navigate = useNavigate();
+  const pop = usePopover();
+  const unread = myNotifications.filter((n) => !n.read).length;
+  const latest = myNotifications.slice(0, 8);
+
+  return (
+    <div className="pt-pop-host" ref={pop.ref} onKeyDown={pop.onKeyDown}>
+      <button
+        type="button"
+        className="pt-iconbtn"
+        aria-expanded={pop.open}
+        aria-haspopup="dialog"
+        aria-label={`${t('shell.notifications')}${unread ? `, ${unread} unread` : ''}`}
+        onClick={() => pop.setOpen((o) => !o)}
+      >
+        <BellIcon size={18} />
+        {unread > 0 && <span className="pt-dot-count">{unread > 9 ? '9+' : unread}</span>}
+      </button>
+      {pop.open && (
+        <div className="pt-pop" role="dialog" aria-label={t('shell.notifications')}>
+          <div className="pt-pop-head">
+            <span>{t('shell.notifications')}</span>
+            {unread > 0 && (
+              <button type="button" className="lw-btn pt-btn-ghost lw-btn-sm" onClick={() => markNotificationsRead()}>
+                {t('shell.markAllRead')}
+              </button>
+            )}
+          </div>
+          {latest.length === 0 && <p className="pt-muted" style={{ margin: 0, padding: 'var(--space-md) var(--space-sm)' }}>{t('shell.noNotifications')}</p>}
+          {latest.map((n) => (
+            <button
+              key={n.id}
+              type="button"
+              className={`pt-pop-item pt-notif ${n.read ? '' : 'is-unread'}`}
+              onClick={() => {
+                if (!n.read) markNotificationsRead([n.id]);
+                pop.setOpen(false);
+                navigate(linkFor(n.link, currentUser.role));
+              }}
+            >
+              <span className="pt-unread-mark" aria-hidden="true" />
+              <span className="pt-notif-text">
+                <span>{n.text}</span>
+                <time dateTime={n.at}>{timeAgo(n.at)}</time>
+              </span>
+            </button>
+          ))}
+          <div className="pt-pop-sep" />
+          <Link to={`${portalPathFor(currentUser.role)}/notifications`} className="pt-pop-item" onClick={() => pop.setOpen(false)}>
+            {t('action.viewAll')} <ChevronRightIcon size={14} />
+          </Link>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function AccountMenu() {
+  const { t } = useTranslation();
+  const { currentUser, myTrader, logout } = useMarketplace();
+  const navigate = useNavigate();
+  const pop = usePopover();
+  const base = portalPathFor(currentUser.role);
+
+  return (
+    <div className="pt-pop-host" ref={pop.ref} onKeyDown={pop.onKeyDown}>
+      <button
+        type="button"
+        className="pt-iconbtn"
+        style={{ width: 'auto', padding: '0 4px' }}
+        aria-expanded={pop.open}
+        aria-haspopup="menu"
+        aria-label={`Account: ${currentUser.name}`}
+        onClick={() => pop.setOpen((o) => !o)}
+      >
+        <span className="pt-avatar">{initials(currentUser.name)}</span>
+      </button>
+      {pop.open && (
+        <div className="pt-pop" role="menu" style={{ width: 280 }}>
+          <div style={{ padding: 'var(--space-xs) var(--space-sm)' }}>
+            <div className="pt-strong">{currentUser.name}</div>
+            <div className="pt-muted pt-small">{currentUser.email}</div>
+            {myTrader && <div className="pt-muted pt-small">{myTrader.name}</div>}
+          </div>
+          <div className="pt-pop-sep" />
+          {currentUser.role !== 'admin' && (
+            <Link role="menuitem" to={`${base}/settings`} className="pt-pop-item" onClick={() => pop.setOpen(false)}>
+              <SettingsIcon size={16} /> {t('nav.settings')}
+            </Link>
+          )}
+          {myTrader && (
+            <Link role="menuitem" to={`/trader-profile?id=${myTrader.id}`} className="pt-pop-item" onClick={() => pop.setOpen(false)}>
+              <StoreIcon size={16} /> View my public profile
+            </Link>
+          )}
+          <Link role="menuitem" to="/" className="pt-pop-item" onClick={() => pop.setOpen(false)}>
+            <GlobeIcon size={16} /> {t('nav.viewSite')}
+          </Link>
+          <div className="pt-pop-sep" />
+          <button
+            type="button"
+            role="menuitem"
+            className="pt-pop-item"
+            onClick={() => {
+              logout();
+              navigate('/');
+            }}
+          >
+            <LogoutIcon size={16} /> {t('nav.signOut')}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}

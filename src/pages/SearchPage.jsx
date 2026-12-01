@@ -404,7 +404,7 @@ export default function SearchPage() {
                     className="lw-input"
                     value={queryTerm}
                     onChange={(e) => setQueryTerm(e.target.value)}
-                    placeholder="e.g. boiler repair, rewire"
+                    placeholder="e.g. boiler repair"
                     autoComplete="off"
                   />
                   {queryTerm && (
@@ -457,9 +457,9 @@ export default function SearchPage() {
                 </div>
               </div>
 
-              <fieldset className="filter-group">
-                <legend className="filter-title">Accreditations</legend>
-                <div className="lw-check-list">
+              <div className="filter-group" role="group" aria-labelledby="accLabel">
+                <span className="filter-title" id="accLabel">Accreditations</span>
+                <div className="lw-filter-options">
                   {ACCREDITATIONS.map((a) => {
                     const count = accreditationCounts[a.id] || 0;
                     return (
@@ -478,11 +478,11 @@ export default function SearchPage() {
                     );
                   })}
                 </div>
-              </fieldset>
+              </div>
 
-              <fieldset className="filter-group">
-                <legend className="filter-title">Trust and response</legend>
-                <div className="lw-check-list">
+              <div className="filter-group" role="group" aria-labelledby="trustLabel">
+                <span className="filter-title" id="trustLabel">Trust and response</span>
+                <div className="lw-filter-options">
                   <label className="lw-switch-filter">
                     <span className="lw-check-label">
                       <span>Verified businesses only</span>
@@ -508,7 +508,7 @@ export default function SearchPage() {
                     />
                   </label>
                 </div>
-              </fieldset>
+              </div>
 
               <div className="filter-cta">
                 <p>Free and no obligation. Compare written quotes in GBP.</p>
@@ -604,7 +604,12 @@ export default function SearchPage() {
 
                     <div className="lw-listing-body">
                       <div>
-                        {b.category && <span className="lw-listing-cat">{b.category}</span>}
+                        <div className="lw-listing-eyebrow">
+                          {b.category && <span className="lw-listing-cat">{b.category}</span>}
+                          {idx === 0 && sortMode === 'recommended' && !usedFallback && (
+                            <span className="lw-top-badge">Best match</span>
+                          )}
+                        </div>
                         <div className="lw-listing-title-row">
                           <Link
                             to={`${ROUTES.TRADER_PROFILE}?id=${b.id}`}
@@ -618,9 +623,6 @@ export default function SearchPage() {
                             </span>
                           )}
                           {b.cert && <span className="lw-badge paid">{b.cert}</span>}
-                          {idx === 0 && sortMode === 'recommended' && !usedFallback && (
-                            <span className="lw-top-badge">Best match</span>
-                          )}
                         </div>
 
                         <div className="lw-listing-meta">

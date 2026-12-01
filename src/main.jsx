@@ -7,6 +7,10 @@ import './styles/homepage.css';
 import './styles/search.css';
 import './styles/profile.css';
 import './styles/pages.css';
+import './styles/portal.css';
+import './styles/portal-customer.css';
+import './styles/portal-trader.css';
+import './styles/portal-admin.css';
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

@@ -26,9 +26,19 @@ const marketplaceSlice = createSlice({
   },
 });
 
+// Demo mode: ?demo=<userId> signs straight in (for client walkthroughs and
+// screenshots). Remove together with the demo-accounts panel before launch.
+const demoUserFromUrl = () => {
+  try {
+    return new URLSearchParams(window.location.search).get('demo');
+  } catch {
+    return null;
+  }
+};
+
 const sessionSlice = createSlice({
   name: 'session',
-  initialState: () => ({ userId: loadSessionUserId() }),
+  initialState: () => ({ userId: demoUserFromUrl() || loadSessionUserId() }),
   reducers: {
     signedIn: (state, action) => {
       state.userId = action.payload;

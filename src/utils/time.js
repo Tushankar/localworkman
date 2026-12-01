@@ -16,6 +16,7 @@ export const timeAgo = (iso) => {
   if (diff < 45) return 'Just now';
   if (diff < 3600) return `${Math.round(diff / 60)} min ago`;
   if (diff < 86400) return `${Math.round(diff / 3600)} hr ago`;
+  if (diff < 86400 * 2) return 'Yesterday';
   if (diff < 86400 * 7) return `${Math.round(diff / 86400)} days ago`;
   return fmtDate(iso);
 };
