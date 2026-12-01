@@ -1,11 +1,13 @@
 import { Link } from 'react-router-dom';
+import { useMarketplace } from '../hooks/useMarketplace';
 import { useSearchPath } from '../hooks/useSearchPath';
+import { homeLabelOf, homepageCategories } from '../services/categoryService';
 
-const CATEGORIES = [
+// Hand-drawn icons for catalogue categories (by category id). Which categories
+// show, their order and labels come from Admin > Categories ("Show on homepage").
+const ART_LIST = [
   {
-    id: 'restaurants',
-    label: 'Pubs & Dining',
-    searchTerm: 'Pubs & Dining',
+    catId: 'cat-pubs-and-dining',
     svg: (
       <svg viewBox="0 0 64 64" fill="none">
         <circle cx="32" cy="32" r="22" fill="#FDE68A" stroke="#1E293B" strokeWidth="2" />
@@ -18,9 +20,7 @@ const CATEGORIES = [
     ),
   },
   {
-    id: 'hotels',
-    label: 'Hotels & B&Bs',
-    searchTerm: 'Hotels & B&Bs',
+    catId: 'cat-hotels-and-b-and-bs',
     svg: (
       <svg viewBox="0 0 64 64" fill="none">
         <path d="M17 12l1.2 2.5 2.8.4-2 2 .5 2.7-2.5-1.3-2.5 1.3.5-2.7-2-2 2.8-.4zM24.5 10l1.2 2.5 2.8.4-2 2 .5 2.7-2.5-1.3-2.5 1.3.5-2.7-2-2 2.8-.4zM32 9l1.2 2.5 2.8.4-2 2 .5 2.7-2.5-1.3-2.5 1.3.5-2.7-2-2 2.8-.4zM39.5 10l1.2 2.5 2.8.4-2 2 .5 2.7-2.5-1.3-2.5 1.3.5-2.7-2-2 2.8-.4zM47 12l1.2 2.5 2.8.4-2 2 .5 2.7-2.5-1.3-2.5 1.3.5-2.7-2-2 2.8-.4z" fill="#FBBF24" />
@@ -37,9 +37,7 @@ const CATEGORIES = [
     ),
   },
   {
-    id: 'beauty-spa',
-    label: 'Beauty & Salons',
-    searchTerm: 'Beauty & Salons',
+    catId: 'cat-beauty-salons',
     svg: (
       <svg viewBox="0 0 64 64" fill="none">
         <circle cx="32" cy="14" r="7" fill="#4A3F8C" stroke="#1E293B" strokeWidth="2" />
@@ -55,9 +53,7 @@ const CATEGORIES = [
     ),
   },
   {
-    id: 'home-garden',
-    label: 'Home & Garden',
-    searchTerm: 'Home & Garden',
+    catId: 'cat-garden-landscapers',
     svg: (
       <svg viewBox="0 0 64 64" fill="none">
         <path d="M46 16h10l-2-8h-6l-2 8z" fill="#FDE68A" stroke="#1E293B" strokeWidth="1.8" strokeLinejoin="round" />
@@ -73,10 +69,8 @@ const CATEGORIES = [
     ),
   },
   {
-    id: 'plumbers',
-    label: 'Plumbers',
+    catId: 'cat-plumb',
     urgent: '24/7',
-    searchTerm: 'Plumbers',
     svg: (
       <svg viewBox="0 0 64 64" fill="none">
         <circle cx="32" cy="32" r="21" fill="#EFF6FF" />
@@ -89,9 +83,7 @@ const CATEGORIES = [
     ),
   },
   {
-    id: 'wedding-venues',
-    label: 'Wedding Venues',
-    searchTerm: 'Wedding Venues',
+    catId: 'cat-wedding-venues',
     isWedding: true,
     svg: (
       <svg viewBox="0 0 64 64" fill="none">
@@ -103,9 +95,7 @@ const CATEGORIES = [
     ),
   },
   {
-    id: 'tutors',
-    label: 'Tutors & Schools',
-    searchTerm: 'Tutors & Schools',
+    catId: 'cat-private-tutors',
     svg: (
       <svg viewBox="0 0 64 64" fill="none">
         <path d="M18 30v12c4 4 24 4 28 0V30" fill="#34D399" stroke="#1E293B" strokeWidth="2" strokeLinejoin="round" />
@@ -117,9 +107,7 @@ const CATEGORIES = [
     ),
   },
   {
-    id: 'tool-hire',
-    label: 'Tool & Van Hire',
-    searchTerm: 'Tool & Van Hire',
+    catId: 'cat-tool-and-van-hire',
     svg: (
       <svg viewBox="0 0 64 64" fill="none">
         <circle cx="36" cy="18" r="8" fill="#93C5FD" stroke="#1E293B" strokeWidth="2" />
@@ -131,9 +119,7 @@ const CATEGORIES = [
     ),
   },
   {
-    id: 'clinics',
-    label: 'GPs & Clinics',
-    searchTerm: 'GPs & Clinics',
+    catId: 'cat-private-gps',
     svg: (
       <svg viewBox="0 0 64 64" fill="none">
         <rect x="11" y="21" width="42" height="32" rx="2" fill="#F1F5F9" stroke="#1E293B" strokeWidth="2" />
@@ -152,9 +138,7 @@ const CATEGORIES = [
     ),
   },
   {
-    id: 'builders',
-    label: 'Builders',
-    searchTerm: 'Builders',
+    catId: 'cat-builders',
     svg: (
       <svg viewBox="0 0 64 64" fill="none">
         <path d="M14 53c0-9 5-14 14-14s14 5 14 14" fill="#0F3C78" stroke="#1E293B" strokeWidth="2" />
@@ -168,9 +152,7 @@ const CATEGORIES = [
     ),
   },
   {
-    id: 'vets',
-    label: 'Vets & Pet Care',
-    searchTerm: 'Vets & Pet Care',
+    catId: 'cat-vets-and-pet-care',
     svg: (
       <svg viewBox="0 0 64 64" fill="none">
         <path d="M14 28l18-14 18 14v24H14V28z" fill="#DBEAFE" stroke="#1E293B" strokeWidth="2" strokeLinejoin="round" />
@@ -184,9 +166,7 @@ const CATEGORIES = [
     ),
   },
   {
-    id: 'student-lets',
-    label: 'Student Lets',
-    searchTerm: 'Student Lets',
+    catId: 'cat-student-lets',
     svg: (
       <svg viewBox="0 0 64 64" fill="none">
         <path d="M14 14v39M50 14v39M14 30h36M14 47h36" stroke="#1E293B" strokeWidth="2.4" strokeLinecap="round" />
@@ -199,9 +179,7 @@ const CATEGORIES = [
     ),
   },
   {
-    id: 'estate-agents',
-    label: 'Estate Agents',
-    searchTerm: 'Estate Agents',
+    catId: 'cat-estate-agents',
     svg: (
       <svg viewBox="0 0 64 64" fill="none">
         <path d="M11 53c0-8 4-13 12-13s12 5 12 13" fill="#0F3C78" stroke="#1E293B" strokeWidth="2" />
@@ -218,9 +196,7 @@ const CATEGORIES = [
     ),
   },
   {
-    id: 'dentists',
-    label: 'Dentists',
-    searchTerm: 'Dentists',
+    catId: 'cat-dentists',
     svg: (
       <svg viewBox="0 0 64 64" fill="none">
         <path d="M22 14c-6 0-11 5-11 12 0 8 4 13 5 22 1 4 5 5 7 1l4-9c2-3 8-3 10 0l4 9c2 4 6 3 7-1 1-9 5-14 5-22 0-7-5-12-11-12-4 0-7 2-10 2s-6-2-10-2z" fill="#F0F9FF" stroke="#1E293B" strokeWidth="2" />
@@ -231,9 +207,7 @@ const CATEGORIES = [
     ),
   },
   {
-    id: 'gyms',
-    label: 'Gyms & Fitness',
-    searchTerm: 'Gyms & Fitness',
+    catId: 'cat-gyms-and-leisure-centres',
     svg: (
       <svg viewBox="0 0 64 64" fill="none">
         <path d="M11 21h42" stroke="#1E293B" strokeWidth="2.4" strokeLinecap="round" />
@@ -249,9 +223,7 @@ const CATEGORIES = [
     ),
   },
   {
-    id: 'mortgages',
-    label: 'Mortgages',
-    searchTerm: 'Mortgages',
+    catId: 'cat-mortgage-brokers',
     svg: (
       <svg viewBox="0 0 64 64" fill="none">
         <path d="M24 14h14l-3 8H27l-3-8z" fill="#34D399" stroke="#1E293B" strokeWidth="2" strokeLinejoin="round" />
@@ -266,9 +238,7 @@ const CATEGORIES = [
     ),
   },
   {
-    id: 'events',
-    label: 'Event Planners',
-    searchTerm: 'Event Planners',
+    catId: 'cat-event-planners',
     svg: (
       <svg viewBox="0 0 64 64" fill="none">
         <path d="M13 13v39M51 13v39" stroke="#1E293B" strokeWidth="2.4" strokeLinecap="round" />
@@ -286,9 +256,7 @@ const CATEGORIES = [
     ),
   },
   {
-    id: 'driving-schools',
-    label: 'Driving Schools',
-    searchTerm: 'Driving Schools',
+    catId: 'cat-driving-schools',
     svg: (
       <svg viewBox="0 0 64 64" fill="none">
         <rect x="20" y="10" width="26" height="17" rx="2.5" fill="#EFF6FF" stroke="#1E293B" strokeWidth="1.8" />
@@ -306,9 +274,7 @@ const CATEGORIES = [
     ),
   },
   {
-    id: 'removals',
-    label: 'Removals',
-    searchTerm: 'Removals',
+    catId: 'cat-home-removals',
     svg: (
       <svg viewBox="0 0 64 64" fill="none">
         <rect x="9" y="19" width="29" height="24" rx="2.5" fill="#FDE68A" stroke="#1E293B" strokeWidth="2" />
@@ -323,61 +289,72 @@ const CATEGORIES = [
       </svg>
     ),
   },
-  {
-    id: 'popular-categories',
-    label: 'All Categories',
-    isMore: true,
-    svg: (
-      <svg viewBox="0 0 64 64" fill="none">
-        <circle cx="32" cy="32" r="22" fill="#0F3C78" />
-        <path d="M22 24h20M22 32h20M22 40h20" stroke="#ffffff" strokeWidth="3.2" strokeLinecap="round" />
-      </svg>
-    ),
-  },
 ];
+
+const ART = Object.fromEntries(ART_LIST.map((a) => [a.catId, a]));
+
+const MORE_ART = (
+  <svg viewBox="0 0 64 64" fill="none">
+    <circle cx="32" cy="32" r="22" fill="#0F3C78" />
+    <path d="M22 24h20M22 32h20M22 40h20" stroke="#ffffff" strokeWidth="3.2" strokeLinecap="round" />
+  </svg>
+);
+
+// Icon for a category added by admin without a drawing: its emoji, or a tag
+function FallbackArt({ cat }) {
+  return (
+    <svg viewBox="0 0 64 64" fill="none">
+      <circle cx="32" cy="32" r="22" fill="#E0E7FF" stroke="#1E293B" strokeWidth="2" />
+      {cat.icon && /\p{Extended_Pictographic}/u.test(cat.icon) ? (
+        <text x="32" y="41" textAnchor="middle" fontSize="24">
+          {cat.icon}
+        </text>
+      ) : (
+        <text x="32" y="40" textAnchor="middle" fontSize="20" fontWeight="700" fill="#0F3C78">
+          {cat.name.slice(0, 1).toUpperCase()}
+        </text>
+      )}
+    </svg>
+  );
+}
+
+function Tile({ art, label, urgent, isWedding, isMore }) {
+  return (
+    <>
+      <span className={`lw-cat-box ${isWedding ? 'is-wedding' : ''} ${isMore ? 'is-more' : ''}`} aria-hidden={isMore ? 'true' : undefined}>
+        {art}
+        {isWedding && <span className="lw-wedding-ribbon">WEDDING</span>}
+      </span>
+      <span className="lw-cat-label">
+        {label}
+        {urgent && (
+          <>
+            <br />
+            <span className="lw-urgent-pill">{urgent}</span>
+          </>
+        )}
+      </span>
+    </>
+  );
+}
 
 export default function CategoryIconsGrid({ onAllCategoriesClick }) {
   const toSearch = useSearchPath();
+  const { rawState } = useMarketplace();
+  const cats = homepageCategories(rawState);
   return (
     <section className="lw-cat-grid" aria-label="Popular UK Categories">
-      {CATEGORIES.map((cat) => {
-        const content = (
-          <>
-            <span
-              className={`lw-cat-box ${cat.isWedding ? 'is-wedding' : ''} ${
-                cat.isMore ? 'is-more' : ''
-              }`}
-              aria-hidden={cat.isMore ? 'true' : undefined}
-            >
-              {cat.svg}
-              {cat.isWedding && <span className="lw-wedding-ribbon">WEDDING</span>}
-            </span>
-            <span className="lw-cat-label">
-              {cat.label}
-              {cat.urgent && (
-                <>
-                  <br />
-                  <span className="lw-urgent-pill">{cat.urgent}</span>
-                </>
-              )}
-            </span>
-          </>
-        );
-        return cat.isMore ? (
-          <button
-            key={cat.id}
-            type="button"
-            className="lw-cat-item"
-            onClick={onAllCategoriesClick}
-          >
-            {content}
-          </button>
-        ) : (
-          <Link key={cat.id} to={toSearch(cat.searchTerm)} className="lw-cat-item">
-            {content}
+      {cats.map((cat) => {
+        const art = ART[cat.id];
+        return (
+          <Link key={cat.id} to={toSearch(cat.name)} className="lw-cat-item">
+            <Tile art={art?.svg || <FallbackArt cat={cat} />} label={homeLabelOf(cat)} urgent={art?.urgent} isWedding={art?.isWedding} />
           </Link>
         );
       })}
+      <button type="button" className="lw-cat-item" onClick={onAllCategoriesClick}>
+        <Tile art={MORE_ART} label="All Categories" isMore />
+      </button>
     </section>
   );
 }

@@ -14,7 +14,7 @@ export function KlarnaBadge({ job }) {
   const st = job.klarna?.status || 'UNPAID';
   return (
     <Badge tone={KLARNA_TONE[st] || 'off'}>
-      {st === 'PAID' ? KLARNA_LABELS[job.klarna.option] || 'Paid' : st === 'REFUNDED' ? 'Refunded' : job.invoice ? 'Invoice due' : 'Not invoiced'}
+      {st === 'PAID' ? `${KLARNA_LABELS[job.klarna.option] || 'Paid'}${job.klarna.refundedAmount ? `, ${formatGBP(job.klarna.refundedAmount)} refunded` : ''}` : st === 'REFUNDED' ? 'Refunded' : job.invoice ? 'Invoice due' : 'Not invoiced'}
     </Badge>
   );
 }

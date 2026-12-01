@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom';
 import {
   CITY_TEXT_LINKS,
   COLLECTION_TEXT_LINKS,
-  FOOTER_CATEGORY_TABS,
   FOOTER_LINK_GROUPS,
   GUIDE_TEXT_LINKS,
   LEGAL_LINKS,
@@ -11,9 +10,9 @@ import {
   VERTICAL_LINKS,
 } from '../../constants/homepageData';
 import { SITE } from '../../constants/site';
+import { useMarketplace } from '../../hooks/useMarketplace';
 import { useSearchPath } from '../../hooks/useSearchPath';
-
-const TAB_NAMES = Object.keys(FOOTER_CATEGORY_TABS);
+import { groupCategories } from '../../services/categoryService';
 
 /** A row of pipe-separated links. items: [{ label, to }] */
 function PipeLinkRow({ title, items }) {
@@ -33,7 +32,11 @@ function PipeLinkRow({ title, items }) {
 }
 
 export default function FooterDirectoryLinks() {
-  const [activeTab, setActiveTab] = useState('Accommodation');
+  const { rawState } = useMarketplace();
+  // Tabs are the admin's category groups (Admin > Categories), in admin order
+  const tabs = groupCategories(rawState);
+  const [activeTab, setActiveTab] = useState(null);
+  const active = tabs.find((x) => x.group.id === activeTab) || tabs[0];
   const toSearch = useSearchPath();
   const asSearch = (labels) => labels.map((label) => ({ label, to: toSearch(label) }));
   const asCities = (cities) =>
@@ -44,24 +47,24 @@ export default function FooterDirectoryLinks() {
       <div className="lw-tabs-section">
         <h3>Popular UK Categories</h3>
         <div className="lw-tab-buttons" role="tablist" aria-label="Popular UK Categories">
-          {TAB_NAMES.map((tab) => (
+          {tabs.map(({ group }) => (
             <button
-              key={tab}
+              key={group.id}
               type="button"
               role="tab"
-              aria-selected={activeTab === tab}
-              className={`lw-tab-btn ${activeTab === tab ? 'is-active' : ''}`}
-              onClick={() => setActiveTab(tab)}
+              aria-selected={active?.group.id === group.id}
+              className={`lw-tab-btn ${active?.group.id === group.id ? 'is-active' : ''}`}
+              onClick={() => setActiveTab(group.id)}
             >
-              {tab}
+              {group.name}
             </button>
           ))}
         </div>
         <div className="lw-tab-panel" role="tabpanel">
-          {(FOOTER_CATEGORY_TABS[activeTab] || []).map((item, idx) => (
-            <Fragment key={item}>
+          {(active?.categories || []).map((cat, idx) => (
+            <Fragment key={cat.id}>
               {idx > 0 && <span className="lw-pipe">|</span>}
-              <Link to={toSearch(item)}>{item}</Link>
+              <Link to={toSearch(cat.name)}>{cat.name}</Link>
             </Fragment>
           ))}
         </div>

@@ -6,7 +6,7 @@ import { useMarketplace } from '../../hooks/useMarketplace';
 import { downloadCSV } from '../../utils/exporters';
 import { formatGBP } from '../../utils/formatters';
 import { fmtDate, timeAgo } from '../../utils/time';
-import { Badge, Banner, Dialog, EmptyState, Field, PageHead, Panel, SkeletonRows, Tabs, useLoad, useUrlState } from '../../portal/ui';
+import { Badge, Banner, Dialog, EmptyState, Field, MoneyInput, PageHead, Panel, SkeletonRows, Tabs, useLoad, useUrlState } from '../../portal/ui';
 import { ExportButtons } from './adminKit';
 import { jobValue, KlarnaBadge } from './JobsTable';
 
@@ -16,7 +16,8 @@ export default function AdminDisputes() {
   const [tab, setTab] = useUrlState('tab', 'open');
   const [target, setTarget] = useState(null);
   const [note, setNote] = useState('');
-  const [refund, setRefund] = useState(false);
+  const [refundMode, setRefundMode] = useState('none'); // none | full | partial
+  const [refundAmount, setRefundAmount] = useState('');
   const [error, setError] = useState('');
   const loading = useLoad(`admin-disputes-${tab}`);
 
@@ -26,7 +27,8 @@ export default function AdminDisputes() {
   const close = () => {
     setTarget(null);
     setNote('');
-    setRefund(false);
+    setRefundMode('none');
+    setRefundAmount('');
     setError('');
   };
 
@@ -36,12 +38,18 @@ export default function AdminDisputes() {
       document.getElementById('dsp-note')?.focus();
       return;
     }
+    const refund = refundMode === 'full' ? true : refundMode === 'partial' ? Number(refundAmount) : false;
+    if (refundMode === 'partial' && !(refund > 0 && refund < jobValue(target))) {
+      setError(`Enter a partial refund between £0.01 and ${formatGBP(jobValue(target) - 0.01)}, or choose a full refund.`);
+      document.getElementById('dsp-amount')?.focus();
+      return;
+    }
     const res = resolveDispute.silent(target.id, { resolution: note, refund });
     if (!res.ok) {
       setError(res.error);
       return;
     }
-    showToast(`${target.dispute.id} resolved${refund ? ' with a full refund' : ''}`);
+    showToast(`${target.dispute.id} resolved${refundMode === 'full' ? ' with a full refund' : refundMode === 'partial' ? ` with a ${formatGBP(refund)} refund` : ''}`);
     close();
   };
 
@@ -66,7 +74,7 @@ export default function AdminDisputes() {
                   { label: 'Reason', value: (j) => j.dispute.reason },
                   { label: 'Status', value: (j) => j.dispute.status },
                   { label: 'Resolution', value: (j) => j.dispute.resolution },
-                  { label: 'Refunded', value: (j) => (j.dispute.refund ? 'yes' : 'no') },
+                  { label: 'Refunded', value: (j) => (j.dispute.refund ? j.dispute.refundAmount || jobValue(j) : 0) },
                 ],
                 'disputes.csv'
               )
@@ -126,7 +134,7 @@ export default function AdminDisputes() {
                   </div>
                 ) : (
                   <div className="ad-resolution">
-                    <Badge tone={j.dispute.refund ? 'danger' : 'ok'}>{j.dispute.refund ? 'Refunded' : 'Resolved'}</Badge>
+                    <Badge tone={j.dispute.refund ? 'danger' : 'ok'}>{!j.dispute.refund ? 'Resolved' : j.dispute.refundAmount && j.dispute.refundAmount < jobValue(j) ? `${formatGBP(j.dispute.refundAmount)} refunded` : 'Refunded'}</Badge>
                     <span>{j.dispute.resolution}</span>
                     {j.dispute.resolvedAt && <span className="pt-muted pt-small">{fmtDate(j.dispute.resolvedAt)}</span>}
                   </div>
@@ -147,8 +155,8 @@ export default function AdminDisputes() {
             <button type="button" className="lw-btn lw-btn-outline" onClick={close}>
               {t('action.cancel')}
             </button>
-            <button type="button" className={`lw-btn ${refund ? 'pt-btn-danger' : 'lw-btn-primary'}`} onClick={submit}>
-              {refund ? 'Resolve and refund' : t('admin.resolve')}
+            <button type="button" className={`lw-btn ${refundMode !== 'none' ? 'pt-btn-danger' : 'lw-btn-primary'}`} onClick={submit}>
+              {refundMode !== 'none' ? 'Resolve and refund' : t('admin.resolve')}
             </button>
           </>
         }
@@ -161,14 +169,45 @@ export default function AdminDisputes() {
             <Field label="Resolution note" error={error} help="Posted in the job conversation for both parties." htmlFor="dsp-note">
               {(a) => <textarea {...a} className="lw-textarea" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Trader to swap the fan for the quoted quiet model by Friday." />}
             </Field>
-            <label className="pt-check">
-              <input type="checkbox" checked={refund} disabled={target.klarna?.status !== 'PAID'} onChange={(e) => setRefund(e.target.checked)} />
-              <span>Issue a full Klarna refund of {formatGBP(jobValue(target))}</span>
-            </label>
+            <fieldset className="pt-choices" style={{ border: 0, margin: 0, padding: 0 }}>
+              <legend className="pt-small" style={{ fontWeight: 600, marginBottom: 'var(--space-2xs)' }}>
+                Refund
+              </legend>
+              {[
+                { value: 'none', label: 'No refund', text: 'The trader keeps the full payout.' },
+                { value: 'full', label: `Full refund of ${formatGBP(jobValue(target))}`, text: 'Klarna returns everything and the trader payout is reversed.' },
+                { value: 'partial', label: 'Partial refund', text: 'Refund part of the invoice. The trader payout drops by the same amount.' },
+              ].map((o) => (
+                <label key={o.value} className="pt-choice">
+                  <input
+                    type="radio"
+                    name="dsp-refund"
+                    value={o.value}
+                    checked={refundMode === o.value}
+                    disabled={o.value !== 'none' && target.klarna?.status !== 'PAID'}
+                    onChange={() => setRefundMode(o.value)}
+                  />
+                  <span className="pt-choice-body">
+                    <strong>{o.label}</strong>
+                    <span>{o.text}</span>
+                  </span>
+                </label>
+              ))}
+            </fieldset>
             {target.klarna?.status !== 'PAID' && <p className="pt-muted pt-small" style={{ margin: 0 }}>Refunds are available once the invoice has been paid.</p>}
-            {refund && (
+            {refundMode === 'partial' && (
+              <Field label="Refund amount" help={`Up to ${formatGBP(jobValue(target))} was paid.`} htmlFor="dsp-amount">
+                {(a) => <MoneyInput {...a} value={refundAmount} onChange={setRefundAmount} />}
+              </Field>
+            )}
+            {refundMode === 'full' && (
               <Banner tone="warn" title="The trader payout will be reversed">
                 Klarna returns the full amount to the customer.
+              </Banner>
+            )}
+            {refundMode === 'partial' && Number(refundAmount) > 0 && (
+              <Banner tone="warn" title={`The trader payout drops to ${formatGBP(Math.max(0, jobValue(target) - Number(refundAmount)))}`}>
+                The customer gets {formatGBP(Number(refundAmount))} back through Klarna.
               </Banner>
             )}
           </div>

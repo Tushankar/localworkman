@@ -29,7 +29,7 @@ export const loadMarketplaceState = () => {
   return fresh;
 };
 
-// Catalog v2 brought category groups, slugs, sort order and the homepage flag.
+// Catalog v2 brought category groups, slugs and sort order; v3 the homepage grid fields.
 // Keep admin edits to existing categories, fill in the new fields, and add the
 // default categories saved data does not have yet.
 // savedVersion comes from the raw saved data: the merged state already carries
@@ -43,9 +43,13 @@ const migrateCatalog = (state, fresh, savedVersion) => {
     return {
       slug: slugify(c.name),
       groupId: seed?.groupId || fallbackGroup,
-      featured: seed?.featured || false,
       sort: seed?.sort || 999,
       ...c,
+      // Homepage grid fields arrived in v3; take them from the seed so the grid
+      // matches the catalogue (v2 was never released, so nothing admin-made is lost)
+      featured: seed?.featured || false,
+      homeSort: seed?.homeSort ?? null,
+      homeLabel: seed?.homeLabel || '',
     };
   });
   const keptIds = new Set(kept.map((c) => c.id));

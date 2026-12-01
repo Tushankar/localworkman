@@ -4,7 +4,8 @@
 // The eight original trade categories keep their ids because traders, jobs and
 // saved quotes reference them.
 
-export const CATALOG_VERSION = 2;
+// v3: homepage label and position (homeLabel, homeSort); featured = shown in the homepage grid
+export const CATALOG_VERSION = 3;
 
 export const slugify = (s) =>
   String(s || '')
@@ -14,20 +15,21 @@ export const slugify = (s) =>
     .replace(/^-+|-+$/g, '')
     .slice(0, 48);
 
-// [name, 'sub-service|sub-service', { id, icon, featured }]
+// [name, 'sub-service|sub-service', { id, icon, homeSort, homeLabel }]
+// homeSort puts the category in the homepage icon grid (featured) at that position.
 const GROUPS = [
   {
     id: 'grp-home',
     name: 'Home Services',
     icon: 'home',
     items: [
-      ['Plumbers & Heating', 'Leak repair|Boiler repair|Radiators|Bathroom fitting', { id: 'cat-plumb', icon: '🔧', featured: true }],
-      ['NICEIC Electricians', 'Consumer unit|EICR inspection|Rewire|EV charger', { id: 'cat-elec', icon: '⚡', featured: true }],
-      ['Boiler Servicing', 'Annual service|CP12 landlord cert|Smart thermostat', { id: 'cat-boiler', icon: '🔥', featured: true }],
-      ['General Maintenance', 'Handyman|Flat-pack assembly|Painting|Gutters', { id: 'cat-maint', icon: '🛠️', featured: true }],
+      ['Plumbers & Heating', 'Leak repair|Boiler repair|Radiators|Bathroom fitting', { id: 'cat-plumb', icon: '🔧', homeSort: 50, homeLabel: 'Plumbers' }],
+      ['NICEIC Electricians', 'Consumer unit|EICR inspection|Rewire|EV charger', { id: 'cat-elec', icon: '⚡' }],
+      ['Boiler Servicing', 'Annual service|CP12 landlord cert|Smart thermostat', { id: 'cat-boiler', icon: '🔥' }],
+      ['General Maintenance', 'Handyman|Flat-pack assembly|Painting|Gutters', { id: 'cat-maint', icon: '🛠️' }],
       ['HVAC Engineers', 'Air conditioning|Heat pumps|Ventilation', { id: 'cat-hvac', icon: '❄️' }],
       ['Interior Designers', 'Room design|Kitchen design|Colour consultation'],
-      ['Garden Landscapers', 'Garden design|Patios|Turfing|Fencing', { featured: true }],
+      ['Garden Landscapers', 'Garden design|Patios|Turfing|Fencing', { homeSort: 40, homeLabel: 'Home & Garden' }],
       ['Domestic Cleaners', 'Regular cleaning|End of tenancy|Deep clean|Oven cleaning'],
       ['Pest Control', 'Rodents|Wasps nests|Bed bugs'],
     ],
@@ -37,11 +39,11 @@ const GROUPS = [
     name: 'Building & Trades',
     icon: 'build',
     items: [
-      ['Loft Conversions & Trades', 'Loft conversion|Extensions|Sash windows|Joinery', { id: 'cat-build', icon: '🏗️', featured: true }],
+      ['Loft Conversions & Trades', 'Loft conversion|Extensions|Sash windows|Joinery', { id: 'cat-build', icon: '🏗️' }],
       ['Carpenters', 'Fitted wardrobes|Doors|Flooring|Decking', { id: 'cat-carp', icon: '🪚' }],
-      ['Builders', 'Extensions|Renovations|Structural work|Groundworks', { featured: true }],
+      ['Builders', 'Extensions|Renovations|Structural work|Groundworks', { homeSort: 100, homeLabel: 'Builders' }],
       ['Chartered Architects', 'Planning drawings|Building regs|Design and build'],
-      ['Roofers', 'Roof repair|Flat roofs|Chimney work|Guttering', { featured: true }],
+      ['Roofers', 'Roof repair|Flat roofs|Chimney work|Guttering'],
       ['Plasterers', 'Skimming|Rendering|Coving'],
       ['Bricklayers', 'Brickwork|Repointing|Garden walls'],
       ['Scaffolding', 'Domestic scaffolding|Commercial scaffolding|Temporary roofs'],
@@ -54,7 +56,7 @@ const GROUPS = [
     name: 'Security',
     icon: 'lock',
     items: [
-      ['Emergency Security', 'Emergency locksmith|Lockout|Lock upgrade|Smart locks', { id: 'cat-lock', icon: '🔐', featured: true }],
+      ['Emergency Security', 'Emergency locksmith|Lockout|Lock upgrade|Smart locks', { id: 'cat-lock', icon: '🔐' }],
       ['CCTV Installers', 'Home CCTV|Commercial CCTV|Doorbell cameras'],
       ['Intruder Alarms', 'Alarm install|Alarm servicing|Monitored alarms'],
     ],
@@ -64,7 +66,7 @@ const GROUPS = [
     name: 'Removals & Logistics',
     icon: 'van',
     items: [
-      ['Home Removals', 'House move|Packing service|Furniture storage', { featured: true }],
+      ['Home Removals', 'House move|Packing service|Furniture storage', { homeSort: 190, homeLabel: 'Removals' }],
       ['Man with a Van', 'Single item|Small move|Waste collection'],
       ['Self Storage Units', 'Short term|Long term|Business storage'],
       ['Courier Services', 'Same day|Next day|Parcel collection'],
@@ -76,14 +78,14 @@ const GROUPS = [
     name: 'Motoring & Garages',
     icon: 'car',
     items: [
-      ['MOT Testing Centres', 'MOT test|MOT retest|Pre-MOT check', { featured: true }],
+      ['MOT Testing Centres', 'MOT test|MOT retest|Pre-MOT check'],
       ['Car Garages & Servicing', 'Full service|Interim service|Diagnostics|Brakes'],
       ['Tyre Fitters', 'Tyre fitting|Mobile tyre fitting|Wheel alignment'],
       ['Motorbike Repair', 'Bike service|Bike MOT|Repairs'],
-      ['Driving Schools', 'Manual lessons|Automatic lessons|Intensive courses', { featured: true }],
+      ['Driving Schools', 'Manual lessons|Automatic lessons|Intensive courses', { homeSort: 180, homeLabel: 'Driving Schools' }],
       ['Bodywork & Paint', 'Dent repair|Respray|Scratch repair'],
       ['EV Charger Installers', 'Home charger|Workplace charger|OZEV grant'],
-      ['Tool & Van Hire', 'Van hire|Tool hire|Plant hire', { featured: true }],
+      ['Tool & Van Hire', 'Van hire|Tool hire|Plant hire', { homeSort: 80, homeLabel: 'Tool & Van Hire' }],
     ],
   },
   {
@@ -91,12 +93,12 @@ const GROUPS = [
     name: 'Property & Lettings',
     icon: 'key',
     items: [
-      ['Estate Agents', 'Sales valuation|Selling|Buying', { featured: true }],
+      ['Estate Agents', 'Sales valuation|Selling|Buying', { homeSort: 130, homeLabel: 'Estate Agents' }],
       ['Letting Agents', 'Tenant find|Full management|Rent guarantee'],
       ['Chartered Surveyors', 'Homebuyer report|Building survey|Party wall'],
       ['Property Management', 'Block management|Maintenance|Inventory'],
       ['EPC Assessors', 'Domestic EPC|Commercial EPC'],
-      ['Student Lets', 'Student houses|Halls|Studios', { featured: true }],
+      ['Student Lets', 'Student houses|Halls|Studios', { homeSort: 120, homeLabel: 'Student Lets' }],
     ],
   },
   {
@@ -106,7 +108,7 @@ const GROUPS = [
     items: [
       ['Solicitors', 'Family law|Wills and probate|Employment law'],
       ['Chartered Accountants', 'Self assessment|Year-end accounts|Bookkeeping'],
-      ['Mortgage Brokers', 'First time buyer|Remortgage|Buy to let', { featured: true }],
+      ['Mortgage Brokers', 'First time buyer|Remortgage|Buy to let', { homeSort: 160, homeLabel: 'Mortgages' }],
       ['Conveyancing', 'Buying|Selling|Remortgage'],
       ['Tax Advisers', 'Personal tax|Business tax|VAT returns'],
       ['Business Insurance', 'Public liability|Professional indemnity|Van insurance'],
@@ -117,8 +119,8 @@ const GROUPS = [
     name: 'Health & Medical',
     icon: 'health',
     items: [
-      ['Private GPs', 'Same day appointment|Health check|Video consultation', { featured: true }],
-      ['Dentists', 'Check-up|Hygienist|Emergency dentist|Invisalign', { featured: true }],
+      ['Private GPs', 'Same day appointment|Health check|Video consultation', { homeSort: 90, homeLabel: 'GPs & Clinics' }],
+      ['Dentists', 'Check-up|Hygienist|Emergency dentist|Invisalign', { homeSort: 140, homeLabel: 'Dentists' }],
       ['Physiotherapists', 'Sports injury|Back pain|Home visits'],
       ['Opticians', 'Eye test|Contact lenses|Glasses'],
       ['Pharmacies', 'Prescriptions|Travel vaccines|Flu jab'],
@@ -130,11 +132,11 @@ const GROUPS = [
     name: 'Beauty, Fitness & Sports',
     icon: 'beauty',
     items: [
-      ['Hair Salons', 'Cut and style|Colour|Blow dry', { featured: true }],
+      ['Hair Salons', 'Cut and style|Colour|Blow dry'],
       ['Barbers', 'Haircut|Beard trim|Hot towel shave'],
       ['Spa & Massages', 'Massage|Facial|Spa day'],
-      ['Beauty Salons', 'Nails|Lashes|Brows|Waxing', { featured: true }],
-      ['Gyms & Leisure Centres', 'Membership|Day pass|Swimming', { featured: true }],
+      ['Beauty Salons', 'Nails|Lashes|Brows|Waxing', { homeSort: 30, homeLabel: 'Beauty & Salons' }],
+      ['Gyms & Leisure Centres', 'Membership|Day pass|Swimming', { homeSort: 150, homeLabel: 'Gyms & Fitness' }],
       ['Personal Trainers', 'One to one|Online coaching|Group sessions'],
       ['Pilates Studios', 'Mat pilates|Reformer|Private sessions'],
     ],
@@ -144,7 +146,7 @@ const GROUPS = [
     name: 'Education & Tutors',
     icon: 'school',
     items: [
-      ['Private Tutors', 'Maths|English|Science|11+ prep', { featured: true }],
+      ['Private Tutors', 'Maths|English|Science|11+ prep', { homeSort: 70, homeLabel: 'Tutors & Schools' }],
       ['Independent Schools', 'Prep school|Senior school|Sixth form'],
       ['Music Lessons', 'Piano|Guitar|Singing'],
       ['Language Schools', 'English|Spanish|French'],
@@ -156,8 +158,8 @@ const GROUPS = [
     name: 'Events & Weddings',
     icon: 'event',
     items: [
-      ['Wedding Venues', 'Country house|Barn|Hotel', { featured: true }],
-      ['Event Planners', 'Weddings|Corporate events|Parties', { featured: true }],
+      ['Wedding Venues', 'Country house|Barn|Hotel', { homeSort: 60, homeLabel: 'Wedding Venues' }],
+      ['Event Planners', 'Weddings|Corporate events|Parties', { homeSort: 170, homeLabel: 'Event Planners' }],
       ['Bridal Florists', 'Bouquets|Venue flowers|Buttonholes'],
       ['Event Caterers', 'Wedding catering|Buffet|Hog roast'],
       ['Marquee Hire', 'Marquees|Furniture hire|Lighting'],
@@ -169,10 +171,10 @@ const GROUPS = [
     name: 'Pubs, Dining & Stays',
     icon: 'food',
     items: [
-      ['Pubs & Dining', 'Gastropub|Sunday roast|Private dining', { featured: true }],
+      ['Pubs & Dining', 'Gastropub|Sunday roast|Private dining', { homeSort: 10, homeLabel: 'Pubs & Dining' }],
       ['Coffee Shops & Tearooms', 'Coffee|Afternoon tea|Brunch'],
       ['Farm Shops & Delis', 'Local produce|Hampers|Butchers'],
-      ['Hotels & B&Bs', 'Boutique hotel|Bed and breakfast|Country inn', { featured: true }],
+      ['Hotels & B&Bs', 'Boutique hotel|Bed and breakfast|Country inn', { homeSort: 20, homeLabel: 'Hotels & B&Bs' }],
       ['Holiday Lets', 'Cottages|Apartments|Coastal stays'],
       ['Serviced Apartments', 'Short stay|Corporate stay|Long stay'],
     ],
@@ -182,7 +184,7 @@ const GROUPS = [
     name: 'Pets & Animals',
     icon: 'pet',
     items: [
-      ['Vets & Pet Care', 'Vaccinations|Neutering|Emergency vet', { featured: true }],
+      ['Vets & Pet Care', 'Vaccinations|Neutering|Emergency vet', { homeSort: 110, homeLabel: 'Vets & Pet Care' }],
       ['Dog Groomers', 'Full groom|Bath and brush|Nail clipping'],
       ['Dog Walkers & Sitters', 'Dog walking|Pet sitting|Boarding'],
     ],
@@ -201,7 +203,9 @@ export const createCategories = () =>
       groupId: g.id,
       icon: opts.icon || '',
       subServices: subs.split('|'),
-      featured: !!opts.featured,
+      featured: opts.homeSort != null,
+      homeSort: opts.homeSort ?? null,
+      homeLabel: opts.homeLabel || '',
       sort: (i + 1) * 10,
       active: true,
     }))

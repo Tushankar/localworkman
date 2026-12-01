@@ -4,6 +4,8 @@ import { ARTICLES, articleImage, CONTENT_KINDS, findArticle, readingMinutes } fr
 import { ROUTES } from '../../constants/routes';
 import { useMarketplace } from '../../hooks/useMarketplace';
 import PublicInnerLayout from '../../layouts/PublicInnerLayout';
+import NotFoundPage from '../NotFoundPage';
+import { PageBand } from './ContentShell';
 import { ArticleCard } from './GuidesPage';
 
 function Sidebar({ a }) {
@@ -57,23 +59,16 @@ export default function ArticlePage() {
   const a = findArticle(slug);
 
   useEffect(() => {
-    document.title = a ? `${a.title} | Local Workman` : 'Article not found | Local Workman';
-    window.scrollTo(0, 0);
+    if (a) document.title = `${a.title} | Local Workman`;
   }, [a]);
 
   if (!a) {
     return (
-      <PublicInnerLayout>
-        <main className="ct-page">
-          <div className="lw-container ct-missing">
-            <h1>We couldn’t find that article</h1>
-            <p>It may have moved. Browse all guides and ideas instead.</p>
-            <Link to="/guides" className="lw-btn lw-btn-primary">
-              All guides
-            </Link>
-          </div>
-        </main>
-      </PublicInnerLayout>
+      <NotFoundPage
+        title="We couldn’t find that article"
+        message="It may have moved. Browse all guides and ideas instead."
+        action={{ to: '/guides', label: 'All guides' }}
+      />
     );
   }
 
@@ -82,18 +77,17 @@ export default function ArticlePage() {
 
   return (
     <PublicInnerLayout>
-      <main className="ct-page">
-        <article className="lw-container">
-          <nav className="pt-crumbs ct-crumbs" aria-label="Breadcrumb">
-            <Link to="/guides">Guides and ideas</Link>
-            <span aria-hidden="true">/</span>
-            <Link to={`/guides?tab=${a.kind}`}>{CONTENT_KINDS[a.kind].label}</Link>
-          </nav>
-          <header className="ct-article-head">
-            <h1>{a.title}</h1>
-            <p className="ct-lede">{a.summary}</p>
-            <p className="ct-meta">{readingMinutes(a)} min read, from the Local Workman team</p>
-          </header>
+      <PageBand
+        title={a.title}
+        lede={a.summary}
+        meta={`${readingMinutes(a)} min read · From the Local Workman team`}
+        crumbs={[
+          { to: '/guides', label: 'Guides and ideas' },
+          { to: `/guides?tab=${a.kind}`, label: CONTENT_KINDS[a.kind].label },
+        ]}
+      />
+      <main>
+        <article className="lw-container ct-body">
           <figure className="ct-hero" data-slot>
             <img src={articleImage(a, 1600)} alt={a.alt} width="1600" height="700" fetchpriority="high" />
           </figure>

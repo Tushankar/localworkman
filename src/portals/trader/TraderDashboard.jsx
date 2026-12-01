@@ -209,7 +209,7 @@ export default function TraderDashboard() {
                       </span>
                     </div>
                     <div className="tr-list-end">
-                      <span className="pt-strong pt-num">{formatGBP(j.invoice?.amount)}</span>
+                      <span className="pt-strong pt-num">{formatGBP(j.klarna.payoutAmount ?? j.invoice?.amount)}</span>
                       <Badge tone={PAYOUT_TONE[j.klarna.payoutStatus] || 'neutral'}>{t(`trader.payout.${j.klarna.payoutStatus}`, j.klarna.payoutStatus || '')}</Badge>
                     </div>
                   </li>

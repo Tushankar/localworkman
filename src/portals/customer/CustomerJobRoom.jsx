@@ -368,7 +368,7 @@ export default function CustomerJobRoom() {
       {job.stage === 'CANCELLED' && <Banner tone="warn" title="You cancelled this job">The chat is read-only. The record stays available to download.</Banner>}
       {job.dispute && (
         <Banner tone={job.dispute.status === 'open' ? 'danger' : 'ok'} icon={ScaleIcon} title={job.dispute.status === 'open' ? `Dispute ${job.dispute.id} is open` : `Dispute ${job.dispute.id} resolved`}>
-          {job.dispute.status === 'open' ? `${job.dispute.reason} Our team will reply within 48 hours.` : `${job.dispute.resolution}${job.dispute.refund ? ' A full Klarna refund was issued.' : ''}`}
+          {job.dispute.status === 'open' ? `${job.dispute.reason} Our team will reply within 48 hours.` : `${job.dispute.resolution}${!job.dispute.refund ? '' : job.klarna?.status === 'REFUNDED' ? ' A full Klarna refund was issued.' : ` A Klarna refund of ${formatGBP(job.dispute.refundAmount)} was issued.`}`}
         </Banner>
       )}
 
@@ -398,7 +398,7 @@ export default function CustomerJobRoom() {
           )}
 
           {job.invoice?.status === 'PAID' && (
-            <Panel title="Receipt" description={job.klarna?.status === 'REFUNDED' ? 'Refunded after dispute.' : `Paid ${fmtDateTime(job.klarna?.paidAt)}`}>
+            <Panel title="Receipt" description={job.klarna?.status === 'REFUNDED' ? 'Refunded after dispute.' : `Paid ${fmtDateTime(job.klarna?.paidAt)}${job.klarna?.refundedAmount ? `, ${formatGBP(job.klarna.refundedAmount)} refunded after dispute` : ''}.`}>
               <dl className="pt-dl">
                 <dt>Invoice</dt>
                 <dd>{job.invoice.number}</dd>

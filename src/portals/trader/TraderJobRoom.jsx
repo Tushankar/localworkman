@@ -220,6 +220,14 @@ function ActionPanel({ job }) {
           <dd>{job.invoice?.number}</dd>
           <dt>Amount</dt>
           <dd className="pt-num">{formatGBP(job.invoice?.amount)}</dd>
+          {job.klarna?.refundedAmount > 0 && (
+            <>
+              <dt>Refunded</dt>
+              <dd className="pt-num">
+                {formatGBP(job.klarna.refundedAmount)} after dispute{job.klarna.payoutAmount != null ? `, payout ${formatGBP(job.klarna.payoutAmount)}` : ''}
+              </dd>
+            </>
+          )}
           <dt>Klarna ref</dt>
           <dd>{job.klarna?.ref}</dd>
           <dt>Paid</dt>

@@ -1,8 +1,8 @@
-import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { ARTICLES, articleImage, CONTENT_KINDS, readingMinutes } from '../../constants/content';
 import PublicInnerLayout from '../../layouts/PublicInnerLayout';
 import { useUrlState } from '../../portal/ui';
+import { PageBand, usePageTitle } from './ContentShell';
 
 const TABS = [
   { value: 'all', label: 'All' },
@@ -32,20 +32,17 @@ export default function GuidesPage() {
   const list = ARTICLES.filter((a) => tab === 'all' || a.kind === tab);
   const [featured, ...rest] = list;
 
-  useEffect(() => {
-    document.title = 'Guides and ideas | Local Workman';
-  }, []);
+  usePageTitle('Guides and ideas');
 
   return (
     <PublicInnerLayout>
-      <main className="ct-page">
-        <div className="lw-container">
-          <header className="ct-head">
-            <h1>Guides and ideas</h1>
-            <p>Practical advice for hiring trades, looking after your home and getting the most from Local Workman.</p>
-          </header>
-
-          <div className="pt-tabs" role="tablist" aria-label="Filter articles">
+      <PageBand
+        title="Guides and ideas"
+        lede="Practical advice for hiring trades, looking after your home and getting the most from Local Workman."
+      />
+      <main className="lw-container ct-body">
+        <div>
+          <div className="pt-tabs ct-tabs-row" role="tablist" aria-label="Filter articles">
             {TABS.map((t) => (
               <button key={t.value} type="button" role="tab" className="pt-tab" aria-selected={tab === t.value} onClick={() => setTab(t.value)}>
                 {t.label}

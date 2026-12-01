@@ -406,22 +406,6 @@ export const NEWS_CARDS = ARTICLES.filter((a) => a.kind === 'update').map((a) =>
   alt: a.alt, source: 'Local Workman update',
 }));
 
-export const FOOTER_CATEGORY_TABS = {
-  Accommodation: ['Boutique Hotels', 'Country Inns', 'Bed & Breakfasts', 'Serviced Apartments', 'Coastal Cottages', 'Student Accommodation', 'Holiday Lets', 'Coach Houses'],
-  'Building & Trades': ['Builders', 'Chartered Architects', 'Loft Conversions', 'Roofers', 'Plasterers', 'Joiners & Carpenters', 'Bricklayers', 'Scaffolding'],
-  'Motoring & Garages': ['MOT Testing Centres', 'Car Garages & Servicing', 'Tyre Fitters', 'Motorbike Repair', 'Driving Schools', 'Bodywork & Paint', 'EV Charger Installers'],
-  'Beauty Fitness & Sports': ['Hair Salons', 'Barbers', 'Spa & Massages', 'Blow Dry Bars', 'Gyms & Leisure Centres', 'Pilates Studios', 'Badminton Courts'],
-  'Solicitors & Finance': ['Solicitors', 'Chartered Accountants', 'Mortgage Brokers', 'Conveyancing', 'Tax Advisers', 'Business Insurance'],
-  'Education & Tutors': ['Private Tutors', 'Independent Schools', 'Music Lessons', 'Language Schools', 'Apprenticeship Centres', 'Nurseries'],
-  'Events & Weddings': ['Wedding Venues', 'Bridal Florists', 'Event Caterers', 'Marquee Hire', 'Wedding Photographers', 'Toastmasters'],
-  'Pubs & Restaurants': ['Gastropubs', 'Traditional Pubs', 'Sunday Roast Dining', 'Coffee Roasters', 'Tearooms', 'Farm Shops & Delis'],
-  'Health & Medical': ['Private GPs', 'NHS & Private Dentists', 'Physiotherapists', 'Opticians', 'Pharmacies', 'Chiropodists'],
-  'Home Services': ['Gas Safe Plumbers', 'NICEIC Electricians', 'Boiler Servicing', 'Locksmiths', 'Interior Designers', 'Garden Landscapers'],
-  'Removals & Logistics': ['Home Removals', 'Man with a Van', 'Self Storage Units', 'Courier Services', 'Pallet Haulage'],
-  'Property & Lettings': ['Estate Agents', 'Letting Agents', 'Chartered Surveyors', 'Property Management', 'EPC Assessors'],
-  'Security & Others': ['CCTV Installers', 'Intruder Alarms', 'Vets & Pet Care', 'Dog Groomers', 'Commercial Cleaners'],
-};
-
 export const TRENDING_TEXT_LINKS = [
   'Gas Safe Plumbers', 'NICEIC Electricians', 'MOT Testing Centres', 'Loft Conversion Builders',
   'Independent Schools', 'EV Charger Installers', 'Student Accommodation', 'Emergency Locksmiths',

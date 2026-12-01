@@ -57,7 +57,7 @@ export default function CustomerPayments() {
           items={[
             { label: t('customer.invoicesDue'), value: formatGBP(sum(due)), sub: `${due.length} ${due.length === 1 ? 'invoice' : 'invoices'}` },
             { label: t('customer.paidKlarna'), value: formatGBP(sum(paid.filter((j) => j.klarna?.status === 'PAID'))) },
-            { label: 'Refunded', value: formatGBP(sum(paid.filter((j) => j.klarna?.status === 'REFUNDED'))) },
+            { label: 'Refunded', value: formatGBP(paid.reduce((n, j) => n + (j.klarna?.refundedAmount ?? (j.klarna?.status === 'REFUNDED' ? j.invoice?.amount || 0 : 0)), 0)) },
           ]}
         />
       )}
@@ -133,7 +133,7 @@ export default function CustomerPayments() {
                     </td>
                     <td data-label={t('customer.col.trader')}>{j.traderName}</td>
                     <td data-label="Klarna">
-                      {j.klarna?.status === 'REFUNDED' ? <Badge tone="warn">Refunded</Badge> : KLARNA_LABELS[j.klarna?.option] || 'Klarna'}
+                      {j.klarna?.status === 'REFUNDED' ? <Badge tone="warn">Refunded</Badge> : j.klarna?.refundedAmount ? <Badge tone="warn">{formatGBP(j.klarna.refundedAmount)} refunded</Badge> : KLARNA_LABELS[j.klarna?.option] || 'Klarna'}
                     </td>
                     <td data-label={t('customer.col.paidOn')}>{fmtDate(j.klarna?.paidAt)}</td>
                     <td data-label={t('customer.col.amount')} className="num">{formatGBP(j.invoice.amount)}</td>

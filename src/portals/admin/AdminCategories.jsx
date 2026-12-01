@@ -8,7 +8,7 @@ import { downloadCSV } from '../../utils/exporters';
 import { Banner, Dialog, EmptyState, Field, PageHead, Panel, Segmented, SkeletonRows, Switch, useLoad, useUrlState } from '../../portal/ui';
 import { ConfirmDialog, ExportButtons, Pager, SearchBox, usePaged } from './adminKit';
 
-const blankCat = (groupId) => ({ id: null, name: '', slug: '', slugTouched: false, groupId, icon: '', sort: '', featured: false, subServices: [] });
+const blankCat = (groupId) => ({ id: null, name: '', slug: '', slugTouched: false, groupId, icon: '', sort: '', featured: false, homeLabel: '', homeSort: '', subServices: [] });
 const blankGroup = { id: null, name: '', sort: '' };
 
 export default function AdminCategories() {
@@ -66,14 +66,18 @@ export default function AdminCategories() {
     } else setUndo(null);
   };
 
-  const setFeatured = (cat, featured) => patchCategory(cat.id, { featured }, featured ? 'Added category to homepage' : 'Removed category from homepage', cat.name);
+  // New homepage entries go to the end of the grid unless admin sets a position
+  const nextHomeSort = () => Math.max(0, ...s.categories.filter((c) => c.featured).map((c) => c.homeSort || 0)) + 10;
+  const setFeatured = (cat, featured) =>
+    patchCategory(cat.id, { featured, homeSort: featured ? cat.homeSort ?? nextHomeSort() : cat.homeSort }, featured ? 'Added category to homepage' : 'Removed category from homepage', cat.name);
+  const homeCount = s.categories.filter((c) => c.featured && isCategoryLive(s, c)).length;
 
   const openEdit = (c) => {
     setErrors({});
     setSubDraft('');
     setEdit(
       c
-        ? { id: c.id, name: c.name, slug: c.slug || slugify(c.name), slugTouched: true, groupId: c.groupId || groups[0]?.id, icon: c.icon || '', sort: c.sort ?? '', featured: !!c.featured, subServices: [...(c.subServices || [])] }
+        ? { id: c.id, name: c.name, slug: c.slug || slugify(c.name), slugTouched: true, groupId: c.groupId || groups[0]?.id, icon: c.icon || '', sort: c.sort ?? '', featured: !!c.featured, homeLabel: c.homeLabel || '', homeSort: c.homeSort ?? '', subServices: [...(c.subServices || [])] }
         : blankCat(groupFilter !== 'all' ? groupFilter : groups[0]?.id)
     );
   };
@@ -95,7 +99,8 @@ export default function AdminCategories() {
     }
     const siblings = s.categories.filter((c) => c.groupId === edit.groupId && c.id !== edit.id);
     const sort = edit.sort === '' ? Math.max(0, ...siblings.map((c) => c.sort || 0)) + 10 : Number(edit.sort) || 0;
-    const entry = { name, slug, groupId: edit.groupId, icon: edit.icon.trim().slice(0, 24), sort, featured: edit.featured, subServices: edit.subServices };
+    const homeSort = !edit.featured ? (edit.homeSort === '' ? null : Number(edit.homeSort)) : edit.homeSort === '' ? nextHomeSort() : Number(edit.homeSort) || 0;
+    const entry = { name, slug, groupId: edit.groupId, icon: edit.icon.trim().slice(0, 24), sort, featured: edit.featured, homeLabel: edit.homeLabel.trim().slice(0, 24), homeSort, subServices: edit.subServices };
 
     if (edit.id) {
       const prev = s.categories.find((c) => c.id === edit.id);
@@ -170,7 +175,7 @@ export default function AdminCategories() {
     <>
       <PageHead
         title={t('admin.categories')}
-        description="The taxonomy customers search and traders list under: groups, categories and sub-services. Changes go live straight away."
+        description={`The taxonomy customers search and traders list under: groups, categories and sub-services. Changes go live straight away. ${homeCount} categories show in the homepage icon grid.`}
         actions={
           <>
             <ExportButtons onCsv={exportCsv} />
@@ -341,7 +346,7 @@ export default function AdminCategories() {
                       {g.sort}
                     </td>
                     <td data-label="Categories" className="num">
-                      <button type="button" className="lw-btn-link" onClick={() => { setGroupFilter(g.id); setFilter('all'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>
+                      <button type="button" className="pt-link" style={{ border: 0, background: "transparent", padding: 0, font: "inherit", cursor: "pointer" }} onClick={() => { setGroupFilter(g.id); setFilter('all'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>
                         {cats.length}
                       </button>
                     </td>
@@ -436,8 +441,18 @@ export default function AdminCategories() {
             </div>
             <label className="pt-check">
               <input type="checkbox" checked={edit.featured} onChange={(e) => setEdit({ ...edit, featured: e.target.checked })} />
-              <span>Show on the homepage</span>
+              <span>Show in the homepage icon grid</span>
             </label>
+            {edit.featured && (
+              <div className="pt-form-row">
+                <Field label="Homepage label" optional help={`Short name under the icon. Blank uses “${edit.name || 'the name'}”.`} htmlFor="cat-home-label">
+                  {(a) => <input {...a} className="lw-input" maxLength={24} value={edit.homeLabel} onChange={(e) => setEdit({ ...edit, homeLabel: e.target.value })} placeholder="Plumbers" />}
+                </Field>
+                <Field label="Homepage position" optional help="Lower numbers show first. Blank puts it last." htmlFor="cat-home-sort">
+                  {(a) => <input {...a} className="lw-input" inputMode="numeric" value={edit.homeSort} onChange={(e) => setEdit({ ...edit, homeSort: e.target.value.replace(/\D/g, '').slice(0, 4) })} placeholder="10" />}
+                </Field>
+              </div>
+            )}
             <Field label="Sub-services" error={errors.sub} help="Press Enter to add each one. Customers pick these when they ask for a quote." htmlFor="cat-sub">
               {(a) => (
                 <div className="pt-stack" style={{ gap: 'var(--space-xs)' }}>

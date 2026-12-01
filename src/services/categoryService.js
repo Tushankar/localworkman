@@ -67,3 +67,12 @@ export const traderMatchesTerm = (state, trader, term) => {
   const text = traderSearchText(state, trader);
   return words.every((w) => text.includes(stem(w)));
 };
+
+/** Categories in the homepage icon grid: live, featured, in homepage order. */
+export const homepageCategories = (state) =>
+  liveCategories(state)
+    .filter((c) => c.featured)
+    .sort((a, b) => (a.homeSort ?? 9999) - (b.homeSort ?? 9999) || a.name.localeCompare(b.name));
+
+/** Short label for tight spots (homepage grid); falls back to the category name. */
+export const homeLabelOf = (cat) => cat.homeLabel?.trim() || cat.name;

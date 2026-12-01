@@ -2,6 +2,7 @@ import { Suspense, lazy } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { ROUTES } from '../constants/routes';
 import PortalShell, { RequireRole } from '../portal/shell/PortalShell';
+import ScrollManager from './ScrollManager';
 
 // Public pages
 const HomePage = lazy(() => import('../pages/HomePage'));
@@ -101,6 +102,7 @@ function RouteFallback() {
 export default function AppRouter() {
   return (
     <BrowserRouter>
+      <ScrollManager />
       <Suspense fallback={<RouteFallback />}>
         <Routes>
           {/* Public */}

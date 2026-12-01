@@ -1,7 +1,7 @@
 // Pure state transitions for the whole marketplace (acts as the mock REST/Socket backend).
 // Every function takes the current state and returns { state, ok, error?, result? }.
 
-import { CLOSED_STAGES } from '../constants/defaultState';
+import { CLOSED_STAGES, JOB_STAGES } from '../constants/defaultState';
 import { formatGBP } from '../utils/formatters';
 import { daysBetween, isoAhead, nowIso } from '../utils/time';
 import { moderateText } from './moderationService';
@@ -1020,8 +1020,13 @@ export const assignJob = (state, actor, jobId, userId) => {
 };
 
 // ---------- admin ----------
+// The real API must enforce this server-side too; the check here keeps the
+// mock honest and stops a non-admin session calling admin actions.
+const isAdmin = (user) => user?.role === 'admin' && user.status === 'active';
+const ADMIN_ONLY = 'Only Local Workman admins can do this.';
 
 export const adminSetUserStatus = (state, admin, userId, status) => {
+  if (!isAdmin(admin)) return fail(state, ADMIN_ONLY);
   const user = findUser(state, userId);
   if (!user || user.role === 'admin') return fail(state, 'Cannot change this account.');
   let s = { ...state, users: state.users.map((u) => (u.id === userId ? { ...u, status } : u)) };
@@ -1032,6 +1037,7 @@ export const adminSetUserStatus = (state, admin, userId, status) => {
 };
 
 export const adminWarnUser = (state, admin, userId, reason) => {
+  if (!isAdmin(admin)) return fail(state, ADMIN_ONLY);
   const user = findUser(state, userId);
   if (!user) return fail(state, 'User not found.');
   let s = { ...state, users: state.users.map((u) => (u.id === userId ? { ...u, warnings: (u.warnings || 0) + 1 } : u)) };
@@ -1040,6 +1046,7 @@ export const adminWarnUser = (state, admin, userId, reason) => {
 };
 
 export const adminSetKyc = (state, admin, traderId, kyc) => {
+  if (!isAdmin(admin)) return fail(state, ADMIN_ONLY);
   const trader = findTrader(state, traderId);
   if (!trader) return fail(state, 'Trader not found.');
   let s = {
@@ -1060,6 +1067,7 @@ export const adminSetKyc = (state, admin, traderId, kyc) => {
 };
 
 export const adminReviewDocument = (state, admin, traderId, docId, status) => {
+  if (!isAdmin(admin)) return fail(state, ADMIN_ONLY);
   const trader = findTrader(state, traderId);
   const s = {
     ...state,
@@ -1072,6 +1080,7 @@ export const adminReviewDocument = (state, admin, traderId, docId, status) => {
 };
 
 export const adminSetSubscription = (state, admin, traderId, status) => {
+  if (!isAdmin(admin)) return fail(state, ADMIN_ONLY);
   const trader = findTrader(state, traderId);
   let s = patchSub(state, traderId, (sub) => ({
     ...sub,
@@ -1085,6 +1094,7 @@ export const adminSetSubscription = (state, admin, traderId, status) => {
 };
 
 export const adminResolveFlag = (state, admin, flagId, action) => {
+  if (!isAdmin(admin)) return fail(state, ADMIN_ONLY);
   const flag = state.moderationQueue.find((m) => m.id === flagId);
   if (!flag) return fail(state, 'Flag not found.');
   const statusMap = { resolve: 'Resolved', dismiss: 'Dismissed', warn: 'Warned', suspend: 'Suspended' };
@@ -1094,38 +1104,70 @@ export const adminResolveFlag = (state, admin, flagId, action) => {
   return ok(audit(s, admin, `Flag ${statusMap[action]}`, `${flag.id} — ${flag.user}`));
 };
 
+/**
+ * refund: false | true (full) | number (partial, in pounds).
+ * Full: Klarna returns everything and the trader payout is reversed.
+ * Partial: the payment stays PAID, the refund is recorded and the payout drops by that amount.
+ */
 export const adminResolveDispute = (state, admin, jobId, { resolution, refund }) => {
+  if (!isAdmin(admin)) return fail(state, ADMIN_ONLY);
   const job = findJob(state, jobId);
   if (job?.dispute?.status !== 'open') return fail(state, 'No open dispute on this job.');
   if (!String(resolution || '').trim()) return fail(state, 'Write a resolution note for both parties.');
+  const total = job.invoice?.amount || job.proposal?.total || 0;
+  let amount = 0;
+  if (refund) {
+    if (job.klarna?.status !== 'PAID') return fail(state, 'Refunds are only possible once the invoice has been paid.');
+    amount = refund === true ? total : Math.round(Number(refund) * 100) / 100;
+    if (!(amount > 0)) return fail(state, 'Enter a refund amount above £0.');
+    if (amount > total) return fail(state, `A refund cannot be more than the ${formatGBP(total)} paid.`);
+  }
+  const full = amount > 0 && amount >= total;
+  const partial = amount > 0 && !full;
+  const refundText = full ? ' A full Klarna refund has been issued.' : partial ? ` A partial Klarna refund of ${formatGBP(amount)} has been issued.` : '';
   let s = patchJob(state, jobId, (j) =>
     withEvent(
       {
         ...j,
-        dispute: { ...j.dispute, status: 'resolved', resolution: resolution.trim(), refund: !!refund, resolvedAt: nowIso() },
-        klarna: refund && j.klarna.status === 'PAID' ? { ...j.klarna, status: 'REFUNDED', payoutStatus: 'reversed' } : j.klarna,
+        dispute: { ...j.dispute, status: 'resolved', resolution: resolution.trim(), refund: amount > 0, refundAmount: amount, resolvedAt: nowIso() },
+        klarna: full
+          ? { ...j.klarna, status: 'REFUNDED', refundedAmount: amount, payoutStatus: 'reversed' }
+          : partial
+            ? { ...j.klarna, refundedAmount: amount, payoutAmount: Math.round((total - amount) * 100) / 100 }
+            : j.klarna,
       },
       {
-        msg: message('admin', 'Local Workman Support', `Dispute ${j.dispute.id} resolved: ${resolution.trim()}${refund ? ' A full Klarna refund has been issued.' : ''}`, 'system'),
-        timeline: `Dispute ${j.dispute.id} resolved${refund ? ' — refunded' : ''}`,
+        msg: message('admin', 'Local Workman Support', `Dispute ${j.dispute.id} resolved: ${resolution.trim()}${refundText}`, 'system'),
+        timeline: `Dispute ${j.dispute.id} resolved${full ? ' — refunded' : partial ? ` — ${formatGBP(amount)} refunded` : ''}`,
       }
     )
   );
-  s = notify(s, job.customerId, `Dispute ${job.dispute.id} resolved`, `/customer/jobs/${jobId}`);
-  s = notify(s, traderRecipients(s, job), `Dispute ${job.dispute.id} resolved`, `/trader/jobs/${jobId}`);
-  return ok(audit(s, admin, refund ? 'Resolved dispute with refund' : 'Resolved dispute', `${job.dispute.id} / ${jobId}`));
+  s = notify(s, job.customerId, `Dispute ${job.dispute.id} resolved${amount ? ` — ${formatGBP(amount)} refunded` : ''}`, `/customer/jobs/${jobId}`);
+  s = notify(s, traderRecipients(s, job), `Dispute ${job.dispute.id} resolved${amount ? ` — ${formatGBP(amount)} refunded to the customer` : ''}`, `/trader/jobs/${jobId}`);
+  return ok(audit(s, admin, full ? 'Resolved dispute with full refund' : partial ? `Resolved dispute with ${formatGBP(amount)} refund` : 'Resolved dispute', `${job.dispute.id} / ${jobId}`));
 };
 
 export const adminSetJobStage = (state, admin, jobId, stage) => {
+  if (!isAdmin(admin)) return fail(state, ADMIN_ONLY);
+  const job = findJob(state, jobId);
+  if (!job) return fail(state, 'Job not found.');
+  if (![...JOB_STAGES, ...CLOSED_STAGES].includes(stage)) return fail(state, `“${stage}” is not a job stage.`);
+  if (stage === job.stage) return fail(state, `The job is already ${stage}.`);
   const s = patchJob(state, jobId, (j) => withEvent({ ...j, stage }, { timeline: `Stage overridden to ${stage} by admin` }));
   return ok(audit(s, admin, `Job stage → ${stage}`, jobId));
 };
 
 export const adminMarkPayout = (state, admin, jobId) => {
-  const s = patchJob(state, jobId, (j) => ({ ...j, klarna: { ...j.klarna, payoutStatus: 'paid_out' } }));
+  if (!isAdmin(admin)) return fail(state, ADMIN_ONLY);
   const job = findJob(state, jobId);
+  if (!job) return fail(state, 'Job not found.');
+  if (job.klarna?.status === 'REFUNDED') return fail(state, 'This payment was refunded in full, so there is no payout.');
+  if (job.klarna?.status !== 'PAID') return fail(state, 'The customer has not paid this invoice, so there is nothing to pay out.');
+  if (job.klarna.payoutStatus !== 'processing') return fail(state, `Payout is already ${String(job.klarna.payoutStatus || 'settled').replace('_', ' ')}.`);
+  if (job.dispute?.status === 'open') return fail(state, `Resolve dispute ${job.dispute.id} before releasing the payout.`);
+  const s = patchJob(state, jobId, (j) => ({ ...j, klarna: { ...j.klarna, payoutStatus: 'paid_out', paidOutAt: nowIso() } }));
   return ok(audit(notify(s, traderRecipients(s, job), `Payout for ${job.invoice?.number} sent to your bank`, `/trader/jobs/${jobId}`), admin, 'Released payout', jobId));
 };
 
 export const adminUpdateCollections = (state, admin, patch, action, target) =>
-  ok(audit({ ...state, ...patch }, admin, action, target));
+  isAdmin(admin) ? ok(audit({ ...state, ...patch }, admin, action, target)) : fail(state, ADMIN_ONLY);

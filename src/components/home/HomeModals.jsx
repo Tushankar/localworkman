@@ -1,6 +1,8 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { FOOTER_CATEGORY_TABS } from '../../constants/homepageData';
+import { Link, useNavigate } from 'react-router-dom';
+import { useMarketplace } from '../../hooks/useMarketplace';
+import { useSearchPath } from '../../hooks/useSearchPath';
+import { groupCategories } from '../../services/categoryService';
 import Modal from '../Modal';
 
 const modalInputStyle = {
@@ -114,32 +116,20 @@ export default function HomeModals({
     );
   }
 
+  // Homepage "Free Listing" tab: quick start for trader sign-up (details carry over)
   if (activeModal.type === 'business') {
-    const isAdv = activeModal.mode === 'Advertise';
     return (
       <Modal
         isOpen
         onClose={onClose}
-        title={
-          isAdv
-            ? 'Advertise Your UK Business'
-            : 'Join Trader Portal (£50/month Flat • 0% Commission)'
-        }
-        subtitle={
-          isAdv
-            ? 'Reach local UK homeowners searching by postcode every day'
-            : 'No pay-per-lead fees. Unlimited quotes, CRM & Klarna invoicing included.'
-        }
+        title="List your business on Local Workman"
+        subtitle="Flat £50 a month for unlimited enquiries. No lead fees or commission."
       >
         <form
           style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}
           onSubmit={(e) => {
             e.preventDefault();
             onClose();
-            if (isAdv) {
-              onShowToast('Thanks. Our advertising team will call you back within one working day.');
-              return;
-            }
             const q = new URLSearchParams({
               role: 'trader',
               businessName: bizName,
@@ -154,7 +144,8 @@ export default function HomeModals({
             required
             value={bizName}
             onChange={(e) => setBizName(e.target.value)}
-            placeholder="Trading / Company Name (Ltd or Sole Trader)"
+            placeholder="Trading or company name"
+            aria-label="Trading or company name"
             style={modalInputStyle}
           />
           <input
@@ -162,6 +153,7 @@ export default function HomeModals({
             value={bizCity}
             onChange={(e) => setBizCity(e.target.value)}
             placeholder="Base postcode, like NW1 7HU"
+            aria-label="Base postcode"
             style={modalInputStyle}
           />
           <input
@@ -170,17 +162,20 @@ export default function HomeModals({
             maxLength={14}
             value={bizMobile}
             onChange={(e) => setBizMobile(e.target.value)}
-            placeholder="UK Phone (+44)"
+            placeholder="UK phone number"
+            aria-label="UK phone number"
             style={modalInputStyle}
           />
-          <button
-            type="submit"
-            className={isAdv ? 'lw-btn-crimson' : 'lw-btn-navy'}
-            style={{ height: '42px', fontSize: '14px' }}
-          >
-            {isAdv ? 'Request UK Ad Callback' : 'Continue to trader sign-up'}
+          <button type="submit" className="lw-btn-navy" style={{ height: '42px', fontSize: '14px' }}>
+            Continue to trader sign-up
           </button>
         </form>
+        <p style={{ margin: '12px 0 0', fontSize: '12px', color: '#4B5563' }}>
+          Looking for featured placement or a brand campaign?{' '}
+          <Link to="/advertise" onClick={onClose} style={{ color: '#533afd', fontWeight: 600 }}>
+            See advertising options
+          </Link>
+        </p>
       </Modal>
     );
   }
@@ -194,29 +189,28 @@ export default function HomeModals({
         subtitle={`Browse trusted trades & services in ${cityInput || 'London'}`}
         size="wide"
       >
-        {Object.entries(FOOTER_CATEGORY_TABS).map(([group, items]) => (
-          <div key={group} style={{ marginBottom: '14px' }}>
-            <div style={{ fontSize: '14px', fontWeight: 600, color: '#0F3C78', marginBottom: '6px' }}>
-              {group}
-            </div>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-              {items.map((it) => (
-                <button
-                  key={it}
-                  type="button"
-                  className="lw-btn-outline-sm"
-                  style={{ padding: '4px 10px', fontSize: '12px' }}
-                  onClick={() => onSearch(it)}
-                >
-                  {it}
-                </button>
-              ))}
-            </div>
-          </div>
-        ))}
+        <AllCategoriesList onPick={onClose} />
       </Modal>
     );
   }
 
   return null;
+}
+
+// Every live category from Admin > Categories, grouped, as real search links
+function AllCategoriesList({ onPick }) {
+  const { rawState } = useMarketplace();
+  const toSearch = useSearchPath();
+  return groupCategories(rawState).map(({ group, categories }) => (
+    <div key={group.id} style={{ marginBottom: '14px' }}>
+      <h3 style={{ fontSize: '14px', fontWeight: 600, color: '#0F3C78', margin: '0 0 6px' }}>{group.name}</h3>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+        {categories.map((cat) => (
+          <Link key={cat.id} to={toSearch(cat.name)} className="lw-btn-outline-sm" style={{ padding: '4px 10px', fontSize: '12px' }} onClick={onPick}>
+            {cat.name}
+          </Link>
+        ))}
+      </div>
+    </div>
+  ));
 }
