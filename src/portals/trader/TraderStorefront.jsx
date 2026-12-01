@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { FileIcon, ImageIcon, PlusIcon, TrashIcon, UploadIcon } from '../../components/Icons';
 import OpenStreetMapView from '../../components/OpenStreetMapView';
 import { useMarketplace } from '../../hooks/useMarketplace';
+import { liveCategories } from '../../services/categoryService';
 import { fmtDate } from '../../utils/time';
 import { Badge, Banner, EmptyState, Field, MoneyInput, PageHead, Panel, SkeletonRows, Tabs, useLoad, useUrlState } from '../../portal/ui';
 import { CategoryChecklist, CompanyFields, DOC_TONE, downscaleImage, emptyCompany, isCompany, KYC_TONE, normaliseCompany, PostcodeChips, RequiredDocsChecklist, useRequiredDocs, validateCompany } from './common';
@@ -112,7 +113,7 @@ export default function TraderStorefront() {
                 </button>
               }
             >
-              <CategoryChecklist categories={rawState.categories.filter((c) => c.active !== false)} value={draft.categoryIds} onChange={set('categoryIds')} />
+              <CategoryChecklist categories={liveCategories(rawState)} value={draft.categoryIds} onChange={set('categoryIds')} />
               {!draft.categoryIds.length && <p className="pt-help is-error">Choose at least one trade to stay in search results.</p>}
             </Panel>
           )}

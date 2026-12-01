@@ -4,6 +4,8 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { CameraIcon, CheckIcon, SearchIcon, SendIcon, StarFilledIcon, XIcon } from '../../components/Icons';
 import { ARRIVAL_WINDOWS, URGENCY_OPTIONS } from '../../constants/defaultState';
 import { useMarketplace } from '../../hooks/useMarketplace';
+import { liveCategories } from '../../services/categoryService';
+import { CategoryOptions } from '../trader/common';
 import { Badge, EmptyState, Field, PageHead, Panel, Spinner } from '../../portal/ui';
 import { computeAIScore, matchReasons } from '../../services/aiMatchService';
 import AccountTypeBadge from './AccountTypeBadge';
@@ -45,7 +47,7 @@ export default function RequestQuotePage() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const { rawState, currentUser, listedTraders, createJobRequest } = useMarketplace();
-  const categories = rawState.categories.filter((c) => c.active !== false);
+  const categories = useMemo(() => liveCategories(rawState), [rawState]);
   const addresses = currentUser.addresses || [];
   const paramTrader = params.get('trader');
 
@@ -190,9 +192,7 @@ export default function RequestQuotePage() {
               <Field label={t('customer.category')} error={errors.categoryId} htmlFor="rq-categoryId">
                 {(a) => (
                   <select {...a} className="lw-select" value={d.categoryId} onChange={(e) => set({ categoryId: e.target.value, subService: '' })}>
-                    {categories.map((c) => (
-                      <option key={c.id} value={c.id}>{c.name}</option>
-                    ))}
+                    <CategoryOptions categories={categories} />
                   </select>
                 )}
               </Field>

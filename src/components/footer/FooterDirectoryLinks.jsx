@@ -1,33 +1,30 @@
 import { Fragment, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   CITY_TEXT_LINKS,
   COLLECTION_TEXT_LINKS,
   FOOTER_CATEGORY_TABS,
+  FOOTER_LINK_GROUPS,
   GUIDE_TEXT_LINKS,
-  QUICK_LINKS,
+  LEGAL_LINKS,
   TRENDING_TEXT_LINKS,
   VERTICAL_LINKS,
 } from '../../constants/homepageData';
+import { SITE } from '../../constants/site';
+import { useSearchPath } from '../../hooks/useSearchPath';
 
 const TAB_NAMES = Object.keys(FOOTER_CATEGORY_TABS);
 
-function PipeLinkRow({ title, items, onItemClick, prefix = 'lnk' }) {
+/** A row of pipe-separated links. items: [{ label, to }] */
+function PipeLinkRow({ title, items }) {
   return (
     <div className="lw-link-block">
       <h3>{title}</h3>
       <div className="lw-inline-links">
         {items.map((item, idx) => (
-          <Fragment key={item}>
+          <Fragment key={item.label}>
             {idx > 0 && <span className="lw-pipe">|</span>}
-            <a
-              href={`#${prefix}${idx + 1}`}
-              onClick={(e) => {
-                e.preventDefault();
-                onItemClick(item);
-              }}
-            >
-              {item}
-            </a>
+            <Link to={item.to}>{item.label}</Link>
           </Fragment>
         ))}
       </div>
@@ -35,13 +32,12 @@ function PipeLinkRow({ title, items, onItemClick, prefix = 'lnk' }) {
   );
 }
 
-export default function FooterDirectoryLinks({
-  onSearchCategory,
-  onSelectCity,
-  onQuickLink,
-  onOpenInfoModal,
-}) {
+export default function FooterDirectoryLinks() {
   const [activeTab, setActiveTab] = useState('Accommodation');
+  const toSearch = useSearchPath();
+  const asSearch = (labels) => labels.map((label) => ({ label, to: toSearch(label) }));
+  const asCities = (cities) =>
+    cities.map((city) => ({ label: city, to: toSearch('', { city }) }));
 
   return (
     <>
@@ -65,100 +61,55 @@ export default function FooterDirectoryLinks({
           {(FOOTER_CATEGORY_TABS[activeTab] || []).map((item, idx) => (
             <Fragment key={item}>
               {idx > 0 && <span className="lw-pipe">|</span>}
-              <a
-                href="#cat"
-                onClick={(e) => {
-                  e.preventDefault();
-                  onSearchCategory(item);
-                }}
-              >
-                {item}
-              </a>
+              <Link to={toSearch(item)}>{item}</Link>
             </Fragment>
           ))}
         </div>
       </div>
 
-      <PipeLinkRow
-        title="Trending UK Searches"
-        items={TRENDING_TEXT_LINKS}
-        onItemClick={onSearchCategory}
-        prefix="t"
-      />
-      <PipeLinkRow
-        title="Explore Localworkman Guides"
-        items={GUIDE_TEXT_LINKS}
-        onItemClick={onSearchCategory}
-        prefix="g"
-      />
-      <PipeLinkRow
-        title="Explore UK Collections"
-        items={COLLECTION_TEXT_LINKS}
-        onItemClick={onSearchCategory}
-        prefix="c"
-      />
-      <PipeLinkRow
-        title="Popular UK Towns & Cities"
-        items={CITY_TEXT_LINKS}
-        onItemClick={onSelectCity}
-        prefix="city"
-      />
+      <PipeLinkRow title="Trending UK Searches" items={asSearch(TRENDING_TEXT_LINKS)} />
+      <PipeLinkRow title="Local Workman Guides" items={GUIDE_TEXT_LINKS} />
+      <PipeLinkRow title="Explore UK Collections" items={asSearch(COLLECTION_TEXT_LINKS)} />
+      <PipeLinkRow title="Popular UK Towns & Cities" items={asCities(CITY_TEXT_LINKS)} />
 
-      <div className="lw-ftr-bottom-cols">
-        <div>
-          <h3>Quick Links</h3>
-          <div className="lw-quick-cols">
-            {QUICK_LINKS.map((lnk) => (
-              <a
-                key={lnk.label}
-                href={lnk.href}
-                onClick={(e) => onQuickLink(e, lnk)}
-              >
-                {lnk.label}
-              </a>
-            ))}
-          </div>
-        </div>
+      <div className="lw-ftr-groups">
+        {FOOTER_LINK_GROUPS.map((group) => (
+          <nav key={group.title} aria-label={group.title}>
+            <h3>{group.title}</h3>
+            <ul>
+              {group.links.map((lnk) => (
+                <li key={lnk.label}>
+                  <Link to={lnk.to}>{lnk.label}</Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        ))}
+      </div>
 
-        <div>
-          <h3>Localworkman Verticals</h3>
-          <div className="lw-vertical-cols">
-            {VERTICAL_LINKS.map((v) => (
-              <a
-                key={v}
-                href="#v"
-                onClick={(e) => {
-                  e.preventDefault();
-                  onSearchCategory(v);
-                }}
-              >
-                {v}
-              </a>
-            ))}
-          </div>
+      <div className="lw-ftr-verticals">
+        <h3>Local Workman Verticals</h3>
+        <div className="lw-vertical-cols">
+          {VERTICAL_LINKS.map((v) => (
+            <Link key={v} to={toSearch(v)}>
+              {v}
+            </Link>
+          ))}
         </div>
       </div>
 
       <div className="lw-copyright">
-        &copy; 2026 Localworkman Ltd. Registered in England &amp; Wales.{' '}
-        {[
-          { label: 'Privacy Policy', href: '/legal/privacy' },
-          { label: 'Terms of Use', href: '/legal/terms' },
-          { label: 'Complaints', href: '/legal/complaints' },
-        ].map((doc, idx) => (
-          <Fragment key={doc.label}>
-            {idx > 0 && ' | '}
-            <a
-              href={doc.href}
-              onClick={(e) => {
-                e.preventDefault();
-                onQuickLink(e, doc);
-              }}
-            >
+        <span>
+          &copy; {new Date().getFullYear()} {SITE.legalName}. {SITE.jurisdiction}.
+          {SITE.companyNumber && ` Company no. ${SITE.companyNumber}.`}
+        </span>
+        <nav className="lw-copyright-links" aria-label="Legal">
+          {LEGAL_LINKS.map((doc) => (
+            <Link key={doc.to} to={doc.to}>
               {doc.label}
-            </a>
-          </Fragment>
-        ))}
+            </Link>
+          ))}
+        </nav>
       </div>
     </>
   );

@@ -4,6 +4,7 @@ import { Link, Navigate, useNavigate } from 'react-router-dom';
 import logoImg from '../../assets/localworkman-logo.png';
 import { CheckIcon, LockIcon, UploadIcon } from '../../components/Icons';
 import { useMarketplace } from '../../hooks/useMarketplace';
+import { liveCategories } from '../../services/categoryService';
 import { ACCOUNT_TYPES, effectiveSubscription } from '../../services/marketplaceService';
 import { formatGBP, vatOf } from '../../utils/formatters';
 import { Field, MoneyInput, Panel, Spinner, useUrlState } from '../../portal/ui';
@@ -218,7 +219,7 @@ function BusinessStep({ onNext }) {
 function TradesStep({ onNext, onBack }) {
   const { t } = useTranslation();
   const { myTrader, rawState, updateStorefront } = useMarketplace();
-  const cats = rawState.categories.filter((c) => c.active !== false);
+  const cats = liveCategories(rawState);
   const [categoryIds, setCats] = useState(myTrader.categoryIds || []);
   const [subs, setSubs] = useState(myTrader.subServices || []);
   const [base, setBase] = useState(myTrader.basePostcode || '');

@@ -1,4 +1,5 @@
 import { isoAgo, isoAhead } from '../utils/time';
+import { CATALOG_VERSION, createCategories, createCategoryGroups } from './categoryCatalog';
 
 // v3: trader account types (sole trader / limited company), company teams and job assignment
 export const LW_STORAGE_KEY = 'localworkman_uk_state_v4';
@@ -164,17 +165,10 @@ const seedState = () => ({
     { city: 'Newcastle, NE1', tag: 'NE1', lat: 54.978, lng: -1.617, active: true },
   ],
 
-  // Trade taxonomy managed from Admin → Categories
-  categories: [
-    { id: 'cat-plumb', name: 'Plumbers & Heating', icon: '🔧', active: true, subServices: ['Leak repair', 'Boiler repair', 'Radiators', 'Bathroom fitting'] },
-    { id: 'cat-elec', name: 'NICEIC Electricians', icon: '⚡', active: true, subServices: ['Consumer unit', 'EICR inspection', 'Rewire', 'EV charger'] },
-    { id: 'cat-boiler', name: 'Boiler Servicing', icon: '🔥', active: true, subServices: ['Annual service', 'CP12 landlord cert', 'Smart thermostat'] },
-    { id: 'cat-build', name: 'Loft Conversions & Trades', icon: '🏗️', active: true, subServices: ['Loft conversion', 'Extensions', 'Sash windows', 'Joinery'] },
-    { id: 'cat-lock', name: 'Emergency Security', icon: '🔐', active: true, subServices: ['Lockout', 'Lock upgrade', 'Smart locks'] },
-    { id: 'cat-maint', name: 'General Maintenance', icon: '🛠️', active: true, subServices: ['Handyman', 'Flat-pack assembly', 'Painting', 'Gutters'] },
-    { id: 'cat-hvac', name: 'HVAC Engineers', icon: '❄️', active: true, subServices: ['Air conditioning', 'Heat pumps', 'Ventilation'] },
-    { id: 'cat-carp', name: 'Carpenters', icon: '🪚', active: true, subServices: ['Fitted wardrobes', 'Doors', 'Flooring', 'Decking'] },
-  ],
+  // Taxonomy managed from Admin → Categories (groups → categories → sub-services)
+  catalogVersion: CATALOG_VERSION,
+  categoryGroups: createCategoryGroups(),
+  categories: createCategories(),
 
   ukTopics: [
     'Gas Safe Plumbers',

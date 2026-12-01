@@ -6,6 +6,7 @@ import { Link } from 'react-router-dom';
 import { CheckIcon, FileIcon, UploadIcon, XIcon } from '../../components/Icons';
 import { useMarketplace } from '../../hooks/useMarketplace';
 import { COMPANY_NUMBER_RE, effectiveSubscription, graceDaysLeft, REQUIRED_DOCS, teamMembers, VAT_NUMBER_RE } from '../../services/marketplaceService';
+import { groupCategories } from '../../services/categoryService';
 import { fmtDate } from '../../utils/time';
 import { Badge, Banner, Field } from '../../portal/ui';
 
@@ -164,24 +165,78 @@ export function PostcodeChips({ value = [], onChange, id }) {
 }
 
 /** Multi-select of active trade categories (the emoji icons are never shown) */
+/**
+ * Trade picker over the admin taxonomy: grouped, searchable, selected trades
+ * pinned on top. `categories` is the live list (see categoryService.liveCategories).
+ */
 export function CategoryChecklist({ value = [], onChange, categories }) {
+  const { rawState } = useMarketplace();
+  const [q, setQ] = useState('');
+  const toggle = (id, on) => onChange(on ? [...value, id] : value.filter((x) => x !== id));
+  const term = q.trim().toLowerCase();
+  const matches = term
+    ? categories.filter((c) => [c.name, ...(c.subServices || [])].join(' ').toLowerCase().includes(term))
+    : categories;
+  const groups = groupCategories(rawState, matches);
+  const selected = value.map((id) => categories.find((c) => c.id === id)).filter(Boolean);
+
   return (
-    <div className="pt-choices pt-choices--row">
-      {categories.map((c) => (
-        <label key={c.id} className="pt-choice">
-          <input
-            type="checkbox"
-            checked={value.includes(c.id)}
-            onChange={(e) => onChange(e.target.checked ? [...value, c.id] : value.filter((x) => x !== c.id))}
-          />
-          <span className="pt-choice-body">
-            <strong>{c.name}</strong>
-            <span>{(c.subServices || []).slice(0, 3).join(', ')}</span>
-          </span>
-        </label>
+    <div className="pt-stack" style={{ gap: 'var(--space-sm)' }}>
+      {selected.length > 0 && (
+        <div className="ad-chips" aria-label="Selected trades">
+          {selected.map((c) => (
+            <span key={c.id} className="ad-chip">
+              {c.name}
+              <button type="button" className="ad-chip-x" aria-label={`Remove ${c.name}`} onClick={() => toggle(c.id, false)}>
+                <XIcon size={12} />
+              </button>
+            </span>
+          ))}
+        </div>
+      )}
+      <input
+        type="search"
+        className="lw-input"
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+        placeholder={`Search ${categories.length} trades, e.g. roofer or boiler`}
+        aria-label="Search trades"
+      />
+      {groups.length === 0 && <p className="pt-muted pt-small" style={{ margin: 0 }}>No trades match “{q}”.</p>}
+      {groups.map(({ group, categories: cats }) => (
+        <fieldset key={group.id} style={{ border: 0, margin: 0, padding: 0 }}>
+          <legend className="pt-small" style={{ fontWeight: 600, marginBottom: 'var(--space-2xs)', color: 'var(--color-ink-2)' }}>
+            {group.name}
+          </legend>
+          <div className="pt-choices pt-choices--row">
+            {cats.map((c) => (
+              <label key={c.id} className="pt-choice">
+                <input type="checkbox" checked={value.includes(c.id)} onChange={(e) => toggle(c.id, e.target.checked)} />
+                <span className="pt-choice-body">
+                  <strong>{c.name}</strong>
+                  <span>{(c.subServices || []).slice(0, 3).join(', ')}</span>
+                </span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
       ))}
     </div>
   );
+}
+
+/** <option>s grouped by category group, for single-trade selects */
+export function CategoryOptions({ categories }) {
+  const { rawState } = useMarketplace();
+  return groupCategories(rawState, categories).map(({ group, categories: cats }) => (
+    <optgroup key={group.id} label={group.name}>
+      {cats.map((c) => (
+        <option key={c.id} value={c.id}>
+          {c.name}
+        </option>
+      ))}
+    </optgroup>
+  ));
 }
 
 export const SUB_TONE = { active: 'ok', past_due: 'warn', paused: 'danger', incomplete: 'neutral', canceled: 'off' };

@@ -9,6 +9,7 @@ const SearchPage = lazy(() => import('../pages/SearchPage'));
 const PricingPage = lazy(() => import('../pages/PricingPage'));
 const TrustSafetyPage = lazy(() => import('../pages/TrustSafetyPage'));
 const TraderProfilePage = lazy(() => import('../pages/TraderProfilePage'));
+const NotFoundPage = lazy(() => import('../pages/NotFoundPage'));
 
 // Auth pages
 const SignupPage = lazy(() => import('../pages/auth/SignupPage'));
@@ -187,7 +188,15 @@ export default function AppRouter() {
           <Route path="/trust-safety.html" element={<Navigate to={ROUTES.TRUST_SAFETY} replace />} />
           <Route path="/trader-profile.html" element={<Navigate to={ROUTES.TRADER_PROFILE} replace />} />
 
-          <Route path="*" element={<Navigate to={ROUTES.HOME} replace />} />
+          {/* Short addresses people type or that older emails used */}
+          <Route path="/privacy" element={<Navigate to={ROUTES.PRIVACY} replace />} />
+          <Route path="/terms" element={<Navigate to={ROUTES.TERMS} replace />} />
+          <Route path="/cookies" element={<Navigate to={ROUTES.COOKIES} replace />} />
+          <Route path="/complaints" element={<Navigate to={ROUTES.COMPLAINTS} replace />} />
+          <Route path="/contact" element={<Navigate to={ROUTES.HELP} replace />} />
+          <Route path="/legal" element={<Navigate to={ROUTES.TERMS} replace />} />
+
+          <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </Suspense>
     </BrowserRouter>

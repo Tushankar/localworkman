@@ -1,10 +1,11 @@
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
 import TraderDetailsSections from '../components/profile/TraderDetailsSections';
 import TraderOverviewCard from '../components/profile/TraderOverviewCard';
 import TraderQuoteSidebar from '../components/profile/TraderQuoteSidebar';
-import { ROUTES } from '../constants/routes';
+import { ROUTES, searchPath } from '../constants/routes';
 import { useMarketplace } from '../hooks/useMarketplace';
 import PublicInnerLayout from '../layouts/PublicInnerLayout';
+import NotFoundPage from './NotFoundPage';
 
 export default function TraderProfilePage() {
   const { id: paramId } = useParams();
@@ -12,11 +13,23 @@ export default function TraderProfilePage() {
   const { state, rawState, showToast, currentUser, createJobRequest } =
     useMarketplace();
 
-  const tid = paramId || searchParams.get('id') || 't1';
-  const trader =
-    state.allTraders?.find((t) => t.id === tid) ||
-    state.traders.find((t) => t.id === tid) ||
-    state.traders[0];
+  const tid = paramId || searchParams.get('id');
+  const trader = tid
+    ? state.allTraders?.find((t) => t.id === tid) ||
+      state.traders.find((t) => t.id === tid)
+    : null;
+
+  // No id: send people to browse. Unknown id: say so rather than show someone else.
+  if (!tid) return <Navigate to={ROUTES.SEARCH} replace />;
+  if (!trader) {
+    return (
+      <NotFoundPage
+        title="We couldn’t find that trader"
+        message="This profile may have been removed or the link may be incomplete."
+        action={{ to: ROUTES.SEARCH, label: 'Browse traders' }}
+      />
+    );
+  }
 
   return (
     <PublicInnerLayout>
@@ -24,7 +37,7 @@ export default function TraderProfilePage() {
         <nav className="profile-breadcrumb" aria-label="Breadcrumb">
           <Link to={ROUTES.HOME}>Home</Link>
           <span aria-hidden="true">/</span>
-          <Link to={ROUTES.SEARCH}>{trader.category}</Link>
+          <Link to={searchPath({ q: trader.category })}>{trader.category}</Link>
           <span aria-hidden="true">/</span>
           <span style={{ color: 'var(--color-ink)', fontWeight: 600 }}>
             {trader.name}

@@ -96,13 +96,6 @@ export default function HomePage() {
     }
   };
 
-  const handleCitySelect = (chosenCity) => {
-    setCityInput(chosenCity);
-    setCity(chosenCity);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-    showToast(`Location updated to ${chosenCity}`);
-  };
-
   return (
     <div className="lw-home-page">
       <div id="top" />
@@ -145,20 +138,15 @@ export default function HomePage() {
       />
 
       <div className="lw-float-box" aria-label="Quick Business Actions">
-        <a
-          href="#advertise"
-          className="lw-float-tab lw-float-advertise"
-          onClick={(e) => {
-            e.preventDefault();
-            navigate('/advertise');
-          }}
-        >
+        <Link to="/advertise" className="lw-float-tab lw-float-advertise">
           Advertise
-        </a>
+        </Link>
+        {/* Real URL for new-tab/share; a normal click opens the quick listing form */}
         <a
-          href="#free-listing"
+          href="/signup?role=trader"
           className="lw-float-tab lw-float-listing"
           onClick={(e) => {
+            if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
             e.preventDefault();
             setActiveModal({ type: 'business', mode: 'Free Listing' });
           }}
@@ -183,43 +171,24 @@ export default function HomePage() {
           Localworkman UK — Trusted Local Tradespeople, Services &amp; Independent Businesses Across the United Kingdom
         </h1>
 
-        <HeroCarousel onCategorySearch={goToSearchPage} />
+        <HeroCarousel />
 
         <CategoryIconsGrid
-          onCategoryClick={goToSearchPage}
           onAllCategoriesClick={() => setActiveModal({ type: 'allCategories' })}
         />
 
-        <HomeShowcaseGrid onSearch={goToSearchPage} />
+        <HomeShowcaseGrid />
 
-        <HomeMidSliders onSearch={goToSearchPage} onSelectCity={handleCitySelect} />
+        <HomeMidSliders />
 
-        <RecentActivitySection
-          onMessageTrader={goToSearchPage}
-          onShowToast={showToast}
-        />
+        <RecentActivitySection onShowToast={showToast} />
 
         <HomeEditorialSliders />
 
         <HomeOverviewSection dict={dict} currentUser={currentUser} />
       </main>
 
-      <HomepageFooter
-        onSearchCategory={goToSearchPage}
-        onSelectCity={handleCitySelect}
-        onOpenDownloadApp={() => setActiveModal({ type: 'download' })}
-        onOpenBusinessModal={(mode) => setActiveModal({ type: 'business', mode })}
-        onOpenInfoModal={(title, subtitle, body) =>
-          setActiveModal({
-            type: 'info',
-            title,
-            subtitle,
-            body,
-            showCareersCta: title.includes('Careers'),
-          })
-        }
-        onShowToast={showToast}
-      />
+      <HomepageFooter onOpenDownloadApp={() => setActiveModal({ type: 'download' })} />
 
       {loginOpen && (
         <LoginModal

@@ -468,13 +468,24 @@ export default function LoginModal({ isOpen, onClose, next, initialMethod }) {
                       style={{ accentColor: '#533afd' }}
                     />
                     <span>
-                      I agree to UK GDPR Terms of Use &amp;{' '}
-                      <a
-                        href="#privacy"
+                      I agree to the{' '}
+                      <Link
+                        to="/legal/terms"
+                        target="_blank"
+                        rel="noopener"
                         style={{ color: '#533afd', fontWeight: 600 }}
                       >
-                        Privacy Policy
-                      </a>
+                        Terms of use
+                      </Link>{' '}
+                      and{' '}
+                      <Link
+                        to="/legal/privacy"
+                        target="_blank"
+                        rel="noopener"
+                        style={{ color: '#533afd', fontWeight: 600 }}
+                      >
+                        Privacy policy
+                      </Link>
                     </span>
                   </label>
                   <button

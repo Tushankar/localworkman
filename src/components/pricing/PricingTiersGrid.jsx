@@ -3,8 +3,6 @@ import { ROUTES } from '../../constants/routes';
 import CheckBadge from '../CheckBadge';
 
 export default function PricingTiersGrid({ proPrice, proSubnote }) {
-  const focusMobile = () => document.getElementById('jdQuickMobile')?.focus();
-
   return (
     <div className="lw-tiers-grid">
       <div className="lw-tier-card">
@@ -52,14 +50,9 @@ export default function PricingTiersGrid({ proPrice, proSubnote }) {
             <li><CheckBadge /><span>Upgrade to priority ranking anytime</span></li>
           </ul>
         </div>
-        <a
-          href="#jdQuickMobile"
-          className="lw-btn lw-btn-outline"
-          style={{ width: '100%' }}
-          onClick={focusMobile}
-        >
+        <Link to={ROUTES.SIGNUP_TRADER} className="lw-btn lw-btn-outline" style={{ width: '100%' }}>
           Claim Free Profile
-        </a>
+        </Link>
       </div>
 
       <div className="lw-tier-card is-featured">
@@ -84,14 +77,9 @@ export default function PricingTiersGrid({ proPrice, proSubnote }) {
             <li><CheckBadge blurple /><span>Monthly HMRC-ready VAT statements and CSV export</span></li>
           </ul>
         </div>
-        <a
-          href="#jdQuickMobile"
-          className="lw-btn lw-btn-primary"
-          style={{ width: '100%' }}
-          onClick={focusMobile}
-        >
+        <Link to={ROUTES.SIGNUP_TRADER} className="lw-btn lw-btn-primary" style={{ width: '100%' }}>
           Start Trade Pro
-        </a>
+        </Link>
       </div>
     </div>
   );

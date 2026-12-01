@@ -3,7 +3,7 @@
 // (see the API handoff comments) and confirmed in place.
 
 import { useEffect, useMemo, useState } from 'react';
-import { Link, Navigate, useParams } from 'react-router-dom';
+import { Link, Navigate, useLocation, useParams } from 'react-router-dom';
 import { CheckIcon, SearchIcon } from '../../components/Icons';
 import { ROUTES } from '../../constants/routes';
 import { useMarketplace } from '../../hooks/useMarketplace';
@@ -13,10 +13,14 @@ import { Field } from '../../portal/ui';
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 function useTitle(t) {
+  const { hash } = useLocation();
   useEffect(() => {
     document.title = `${t} | Local Workman`;
-    window.scrollTo(0, 0);
-  }, [t]);
+    // Honour #section links (e.g. /about#investors); otherwise start at the top
+    const target = hash && document.getElementById(decodeURIComponent(hash.slice(1)));
+    if (target) target.scrollIntoView();
+    else window.scrollTo(0, 0);
+  }, [t, hash]);
 }
 
 function InfoShell({ title, lede, children, wide = false }) {
@@ -343,6 +347,16 @@ const LEGAL = {
       ['Moderation', 'Messages, profiles and reviews are checked automatically, and flagged content may be reviewed by our safety team.'],
       ['Your rights', 'Under UK GDPR you can ask to access, correct, delete or move your data, and object to or restrict some uses. You can complain to the Information Commissioner’s Office.'],
       ['Retention', 'We keep job and payment records for as long as the law requires, and account data while your account is open.'],
+    ],
+  },
+  cookies: {
+    title: 'Cookie policy',
+    sections: [
+      ['What we store', 'Local Workman keeps a small amount of data in your browser so the site works: whether you are signed in, your chosen language, and your search location and radius. We do not use advertising or cross-site tracking cookies.'],
+      ['Strictly necessary', 'Sign-in and account storage is needed for the service to work, so it cannot be switched off while you use Local Workman.'],
+      ['Preferences', 'Language, location and radius are remembered so results stay local the next time you visit.'],
+      ['Third parties', 'Maps are provided by OpenStreetMap and payments by Klarna and Stripe. They may set their own cookies when you use those features, under their own policies.'],
+      ['Managing storage', 'You can clear cookies and site data in your browser settings at any time. You will be signed out and your preferences will reset.'],
     ],
   },
   terms: {

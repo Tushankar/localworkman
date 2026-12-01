@@ -294,20 +294,13 @@ export default function HomepageHeader({
             </form>
           </div>
 
-          <a
-            href="#download-app"
-            className="lw-download-cta"
-            onClick={(e) => {
-              e.preventDefault();
-              onOpenDownloadApp();
-            }}
-          >
+          <button type="button" className="lw-download-cta" onClick={onOpenDownloadApp}>
             <span>Download App</span>
             <span className="lw-phone-badge">
               <span style={{ color: '#0F3C78' }}>L</span>
               <span style={{ color: '#C8102E' }}>W</span>
             </span>
-          </a>
+          </button>
         </div>
       </div>
     </header>

@@ -3,25 +3,58 @@ import {
   LW_SESSION_KEY,
   LW_STORAGE_KEY,
 } from '../constants/defaultState';
+import { CATALOG_VERSION, slugify } from '../constants/categoryCatalog';
 
 export const loadMarketplaceState = () => {
   const fresh = createDefaultState();
   try {
     const saved = JSON.parse(localStorage.getItem(LW_STORAGE_KEY) || 'null');
     if (saved && saved.version === 4 && Array.isArray(saved.jobs) && Array.isArray(saved.traders)) {
-      return {
-        ...fresh,
-        ...saved,
-        settings: { ...fresh.settings, ...(saved.settings || {}) },
-        analytics: { ...fresh.analytics, ...(saved.analytics || {}) },
-        counters: { ...fresh.counters, ...(saved.counters || {}) },
-      };
+      return migrateCatalog(
+        {
+          ...fresh,
+          ...saved,
+          settings: { ...fresh.settings, ...(saved.settings || {}) },
+          analytics: { ...fresh.analytics, ...(saved.analytics || {}) },
+          counters: { ...fresh.counters, ...(saved.counters || {}) },
+        },
+        fresh,
+        saved.catalogVersion || 1
+      );
     }
   } catch {
     // Fallback to fresh v2 state
   }
   saveMarketplaceState(fresh);
   return fresh;
+};
+
+// Catalog v2 brought category groups, slugs, sort order and the homepage flag.
+// Keep admin edits to existing categories, fill in the new fields, and add the
+// default categories saved data does not have yet.
+// savedVersion comes from the raw saved data: the merged state already carries
+// the fresh catalogVersion.
+const migrateCatalog = (state, fresh, savedVersion) => {
+  if (savedVersion >= CATALOG_VERSION) return state;
+  const seedById = new Map(fresh.categories.map((c) => [c.id, c]));
+  const fallbackGroup = fresh.categoryGroups[0].id;
+  const kept = (state.categories || []).map((c) => {
+    const seed = seedById.get(c.id);
+    return {
+      slug: slugify(c.name),
+      groupId: seed?.groupId || fallbackGroup,
+      featured: seed?.featured || false,
+      sort: seed?.sort || 999,
+      ...c,
+    };
+  });
+  const keptIds = new Set(kept.map((c) => c.id));
+  return {
+    ...state,
+    catalogVersion: CATALOG_VERSION,
+    categoryGroups: state.categoryGroups?.length ? state.categoryGroups : fresh.categoryGroups,
+    categories: [...kept, ...fresh.categories.filter((c) => !keptIds.has(c.id))],
+  };
 };
 
 export const saveMarketplaceState = (state) => {

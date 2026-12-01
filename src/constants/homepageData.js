@@ -489,7 +489,7 @@ export const FOOTER_LINK_GROUPS = [
     title: 'Help',
     links: [
       { label: 'Help centre', to: '/help' },
-      { label: 'Report an issue', to: '/help' },
+      { label: 'Report an issue', to: '/help#contact-h' },
       { label: 'Complaints', to: '/legal/complaints' },
     ],
   },

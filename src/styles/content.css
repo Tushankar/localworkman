@@ -96,6 +96,7 @@
 .ct-related-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-md); margin-bottom: var(--space-md); }
 .ct-related-head h2 { margin: 0; font-size: var(--text-xl); }
 .ct-missing { padding: var(--space-2xl) var(--gutter); text-align: center; }
+.ct-missing-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-xs); margin-top: var(--space-md); }
 
 /* Help centre, forms and legal */
 .ct-search { max-width: 520px; margin-bottom: var(--space-lg); }

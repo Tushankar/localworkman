@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useMarketplace } from '../../hooks/useMarketplace';
+import { liveCategories } from '../../services/categoryService';
+import { CategoryOptions } from '../../portals/trader/common';
 import { COMPANY_NUMBER_RE, VAT_NUMBER_RE } from '../../services/marketplaceService';
 import { Field, Spinner } from '../../portal/ui';
 import AuthLayout from './AuthLayout';
@@ -15,7 +17,7 @@ export default function SignupPage() {
   const [params, setParams] = useSearchParams();
   const role = params.get('role') === 'trader' ? 'trader' : 'customer';
   const next = params.get('next');
-  const categories = rawState.categories.filter((c) => c.active !== false);
+  const categories = liveCategories(rawState);
 
   const [f, setF] = useState({
     name: '',
@@ -198,11 +200,7 @@ export default function SignupPage() {
               <Field label="Main trade" htmlFor="su-categoryId" help="Add more trades later.">
                 {(a) => (
                   <select {...a} id="su-categoryId" className="lw-select" value={f.categoryId} onChange={set('categoryId')}>
-                    {categories.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name}
-                      </option>
-                    ))}
+                    <CategoryOptions categories={categories} />
                   </select>
                 )}
               </Field>
@@ -213,7 +211,11 @@ export default function SignupPage() {
           <label className="pt-check">
             <input id="su-agree" type="checkbox" checked={f.agree} onChange={set('agree')} aria-invalid={errors.agree ? 'true' : undefined} aria-describedby="su-agree-help" />
             <span>
-              I agree to the terms of use and privacy policy{role === 'trader' ? ', and to keep all bookings and payments on Local Workman' : ''}.
+              I agree to the{' '}
+              <Link className="pt-link" to="/legal/terms" target="_blank" rel="noopener">terms of use</Link>
+              {' '}and{' '}
+              <Link className="pt-link" to="/legal/privacy" target="_blank" rel="noopener">privacy policy</Link>
+              {role === 'trader' ? ', and to keep all bookings and payments on Local Workman' : ''}.
             </span>
           </label>
           <div id="su-agree-help" className={`pt-help ${errors.agree ? 'is-error' : ''}`}>{errors.agree || ''}</div>

@@ -17,6 +17,7 @@ import { ROUTES } from '../constants/routes';
 import { useMarketplace } from '../hooks/useMarketplace';
 import PublicInnerLayout from '../layouts/PublicInnerLayout';
 import { computeAIScore } from '../services/aiMatchService';
+import { traderMatchesTerm } from '../services/categoryService';
 import { detectNearestUKHub } from '../utils/geolocation';
 
 export default function SearchPage() {
@@ -102,13 +103,9 @@ export default function SearchPage() {
       .filter((tr) => !fastReply || tr.avgReplyMins <= FAST_REPLY_MINS)
       .filter((tr) => accountType === 'all' || tr.accountType === accountType);
 
-    const exactList = filtered.filter(
-      (tr) =>
-        !kw ||
-        (tr.name || '').toLowerCase().includes(kw) ||
-        (tr.category || '').toLowerCase().includes(kw) ||
-        (tr.bio || '').toLowerCase().includes(kw)
-    );
+    // Matches the trader's admin-managed categories, their sub-services and group
+    // names, so homepage and footer links ("Gas Safe Plumbers") find real traders
+    const exactList = filtered.filter((tr) => !kw || traderMatchesTerm(state, tr, kw));
 
     const fallback = Boolean(kw) && exactList.length === 0 && filtered.length > 0;
     const baseList = fallback ? filtered : exactList;
@@ -127,7 +124,7 @@ export default function SearchPage() {
     }
 
     return { list: ranked, usedFallback: fallback };
-  }, [inRadius, rad, verifiedOnly, accreditations, minRating, fastReply, queryTerm, sortMode, accountType]);
+  }, [state, inRadius, rad, verifiedOnly, accreditations, minRating, fastReply, queryTerm, sortMode, accountType]);
 
   const selectedTrader = list.find((tr) => tr.id === selectedPin) || list[0];
 

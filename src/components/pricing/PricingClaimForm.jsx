@@ -1,6 +1,8 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 
 export default function PricingClaimForm() {
+  const navigate = useNavigate();
   const [mobileInput, setMobileInput] = useState('');
   const [formHelp, setFormHelp] = useState('');
   const [formInvalid, setFormInvalid] = useState(false);
@@ -15,8 +17,10 @@ export default function PricingClaimForm() {
       return;
     }
     setFormInvalid(false);
-    setFormHelp('Number format checked (+44 ' + digits + '). SMS onboarding is disabled in this static preview.');
-    setMobileInput('');
+    setFormHelp('');
+    // Carry the number into trader sign-up so it is pre-filled there
+    const national = digits.replace(/^44/, '').replace(/^0/, '');
+    navigate(`/signup?role=trader&phone=${encodeURIComponent('0' + national)}`);
   };
 
   return (
@@ -27,7 +31,7 @@ export default function PricingClaimForm() {
             Claim your UK trade business profile
           </h2>
           <span className="lw-join-sub">
-            Enter your trading mobile to check eligibility and onboarding steps.
+            Enter your trading mobile to start your trader account.
           </span>
         </div>
         <form
@@ -58,7 +62,7 @@ export default function PricingClaimForm() {
               />
             </div>
             <button type="submit" className="lw-btn lw-btn-outline">
-              Check Mobile Eligibility
+              Continue to sign-up
             </button>
           </div>
           <p
