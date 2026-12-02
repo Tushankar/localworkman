@@ -6,6 +6,19 @@
     <meta name="description" content="Find verified local tradespeople across the UK. Compare traders, agree a fixed written price and pay with Klarna when the work is done." />
     <meta name="theme-color" content="#0a2540" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <script>
+      // The colour theme picked on this device (src/utils/theme.js), set before the first paint so dark pages never flash white.
+      // Until one is picked, the system's light/dark setting.
+      ;(function () {
+        var picked = null
+        try {
+          picked = localStorage.getItem('lw-pref-theme')
+        } catch (e) {}
+        var dark = picked === 'dark' || picked === 'light' ? picked === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+        if (dark) document.querySelector('meta[name="theme-color"]').setAttribute('content', '#0d1016')
+      })()
+    </script>
     <title>Localworkman — Trusted UK Tradespeople, Businesses &amp; On-Demand Marketplace</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />

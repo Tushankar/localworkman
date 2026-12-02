@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
-import logoImg from '../assets/localworkman-logo.png';
+import { useLogo } from '../utils/theme';
 import { ROUTES } from '../constants/routes';
 import { useClickOutside } from '../hooks/useClickOutside';
 import { portalPathFor, useMarketplace } from '../hooks/useMarketplace';
 import { timeAgo } from '../utils/time';
 import LanguageDropdown from './LanguageDropdown';
 import LoginModal from './LoginModal';
+import ThemeToggle from './ThemeToggle';
 
 const ROLE_LABEL = {
   customer: 'Customer account',
@@ -48,6 +49,7 @@ const navLinkClass = ({ isActive }) =>
  * (Browse Trades, Pricing, Trust & Safety, and Trader Profiles).
  */
 export default function PublicTopbar({ onOpenLogin }) {
+  const logoImg = useLogo();
   const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
   useEffect(() => setMenuOpen(false), [location.pathname, location.search]);
@@ -152,6 +154,8 @@ export default function PublicTopbar({ onOpenLogin }) {
             {currentUser?.role === 'trader' ? 'My CRM' : 'For traders'}
           </NavLink>
           </div>
+
+          <ThemeToggle className="lw-notify-btn" size={19} />
 
           <div className="lw-dropdown-host" ref={notifyRef}>
             <button

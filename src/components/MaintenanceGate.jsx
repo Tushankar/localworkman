@@ -1,4 +1,4 @@
-import logoImg from '../assets/localworkman-logo.png';
+import { useLogo } from '../utils/theme';
 import { useMarketplace } from '../hooks/useMarketplace';
 
 // Admin > Platform settings > Maintenance mode. Everyone except signed-in admins
@@ -13,6 +13,7 @@ const staffSigningIn = () => {
 };
 
 export default function MaintenanceGate({ children }) {
+  const logoImg = useLogo();
   const { rawState, currentUser } = useMarketplace();
   const on = !!rawState.settings?.maintenanceMode;
   if (!on || currentUser?.role === 'admin' || (!currentUser && staffSigningIn())) return children;

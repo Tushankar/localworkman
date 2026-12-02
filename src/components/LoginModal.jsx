@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import logoImg from '../assets/localworkman-logo.png';
+import { useLogo } from '../utils/theme';
 import { DEMO_ACCOUNTS } from '../constants/demoAccounts';
 import { portalPathFor, useMarketplace } from '../hooks/useMarketplace';
 
 // The only sign-in UI. /login redirects to the homepage with this modal open,
 // passing ?next (where to go after sign-in) and ?method=sms|email.
 export default function LoginModal({ isOpen, onClose, next, initialMethod }) {
+  const logoImg = useLogo();
   const { login, loginWithPhone, quickLogin, resetDemo, showToast } =
     useMarketplace();
   const navigate = useNavigate();

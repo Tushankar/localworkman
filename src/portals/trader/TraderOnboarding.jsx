@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
-import logoImg from '../../assets/localworkman-logo.png';
+import { useLogo } from '../../utils/theme';
 import { CheckIcon, LockIcon, UploadIcon } from '../../components/Icons';
 import { useMarketplace } from '../../hooks/useMarketplace';
 import { liveCategories } from '../../services/categoryService';
@@ -27,6 +27,7 @@ import {
 const STEPS = ['business', 'trades', 'credentials', 'subscription'];
 
 export default function TraderOnboarding() {
+  const logoImg = useLogo();
   const { t } = useTranslation();
   const { myTrader, currentUser, rawState, logout } = useMarketplace();
   const [step, setStep] = useUrlState('step', 'business');

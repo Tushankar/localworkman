@@ -5,7 +5,7 @@ import { searchPath } from '../../constants/routes';
 import CustomSelect from '../../components/CustomSelect';
 import { LocateFixedIcon } from '../../components/Icons';
 import { useClickOutside } from '../../hooks/useClickOutside';
-import logoImg from '../../assets/localworkman-logo.png';
+import { useLogo } from '../../utils/theme';
 import {
   BriefcaseIcon,
   CalendarIcon,
@@ -34,6 +34,7 @@ import {
 import { useMarketplace, portalPathFor } from '../../hooks/useMarketplace';
 import { effectiveSubscription, hasTraderPermission, unreadCountFor } from '../../services/marketplaceService';
 import { AccountMenu, LanguageSwitcher, NotificationsBell } from './TopbarControls';
+import ThemeToggle from '../../components/ThemeToggle';
 
 // ---------- navigation per role ----------
 
@@ -134,6 +135,7 @@ function useActiveLabel(items) {
 }
 
 export default function PortalShell({ role }) {
+  const logoImg = useLogo();
   const { t } = useTranslation();
   const { logout } = useMarketplace();
   const items = useNav(role);
@@ -164,6 +166,7 @@ export default function PortalShell({ role }) {
               <CustomerSearch />
               <div className="pt-topbar-end">
                 <LanguageSwitcher />
+                <ThemeToggle />
                 <NotificationsBell />
                 <Link to="/request-quote" className="lw-btn lw-btn-primary pt-hide-sm">
                   <PlusIcon size={16} /> Request a quote
@@ -223,6 +226,7 @@ export default function PortalShell({ role }) {
             </div>
             <div className="pt-topbar-end">
               <LanguageSwitcher compact />
+              <ThemeToggle />
               <NotificationsBell />
               <AccountMenu />
             </div>

@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import logoImg from '../../assets/localworkman-logo.png';
+import { useLogo } from '../../utils/theme';
 import { CardIcon, FileIcon, LockIcon, ReceiptIcon, ShieldIcon, StoreIcon, TagIcon } from '../../components/Icons';
 import PublicTopbar from '../../components/PublicTopbar';
 
@@ -17,6 +17,7 @@ const TRADER_POINTS = [
 ];
 
 export default function AuthLayout({ audience = 'customer', heading, size = 'default', children }) {
+  const logoImg = useLogo();
   const isTrader = audience === 'trader';
   // Arriving from a scrolled public page must not leave the header scrolled off.
   useEffect(() => {
