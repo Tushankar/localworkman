@@ -49,3 +49,28 @@ button, input, select, textarea { font: inherit; }
     scroll-behavior: auto !important;
   }
 }
+
+/* ---- Dark theme fixes the tokens alone can't express (tokens in tokens.css / variables.css) ---- */
+:root[data-theme="dark"] body,
+:root[data-theme="dark"] .lw-home-page { background: var(--color-paper-2); color: var(--color-ink); }
+/* Announcement strip: a hairline band instead of the inverse (light) topbar colour */
+:root[data-theme="dark"] .lw-strip-banner { background: var(--color-paper); color: var(--color-ink-2); border-bottom: 1px solid var(--color-rule); }
+:root[data-theme="dark"] .lw-strip-banner a { color: var(--color-focus); }
+:root[data-theme="dark"] .lw-strip-banner a:hover { color: var(--color-ink); }
+/* Backdrops stay dark, not a tint of the (now light) topbar colour */
+:root[data-theme="dark"] .pt-dialog::backdrop,
+:root[data-theme="dark"] .pt-app.is-drawer-open .pt-drawer-backdrop,
+:root[data-theme="dark"] .lw-modal-backdrop { background: var(--color-scrim); }
+/* Klarna's mark keeps its dark wordmark on pink */
+:root[data-theme="dark"] .pt-klarna-mark { color: var(--color-klarna-ink); }
+/* The illustrated category icons are drawn with dark outlines: keep them on light tiles */
+:root[data-theme="dark"] .lw-cat-box { background: var(--color-plate); border-color: transparent; }
+:root[data-theme="dark"] .lw-cat-box.is-more { background: var(--color-paper); border-color: var(--color-rule-strong); color: var(--color-ink); }
+/* OpenStreetMap tiles: invert to a dark basemap; markers and popups stay as drawn */
+:root[data-theme="dark"] .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(0.92) contrast(0.88) saturate(0.6); }
+:root[data-theme="dark"] .leaflet-container { background: var(--color-map-ground); color: var(--color-ink); }
+:root[data-theme="dark"] .leaflet-popup-content-wrapper,
+:root[data-theme="dark"] .leaflet-popup-tip { background: var(--color-paper); color: var(--color-ink); box-shadow: var(--shadow-elevated); }
+:root[data-theme="dark"] .leaflet-bar a { background: var(--color-paper); color: var(--color-ink); border-color: var(--color-rule); }
+:root[data-theme="dark"] .leaflet-control-attribution { background: var(--color-scrim); color: var(--color-muted); }
+:root[data-theme="dark"] .leaflet-control-attribution a { color: var(--color-ink-2); }

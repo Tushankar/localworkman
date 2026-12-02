@@ -1,3 +1,7 @@
+/* Hallmark · tokens · genre: modern-minimal · theme: brand (design.md, locked) · scope: app · modes: light+dark
+ * paper: oklch(99.5% 0.002 250) / dark oklch(17% 0.009 250) · accent: oklch(49.4% 0.158 254) / dark oklch(78% 0.07 250) (steel, hue held) · display: Plus Jakarta Sans · body: Inter · v2.0.0 */
+/* Hallmark · pre-emit critique: dark re-derived per dark-mode.md (lighter cards, ring elevation, no #000/#fff, accent chroma down) · weakest: homepage hero tiles are baked-colour photos that dark mode cannot retune
+ * answered 26b: :active states live in the component stylesheets (global.css, portal.css), not the token file */
 :root {
   --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 48px; --space-2xl: 80px; --space-3xl: 120px; --space-4xl: 160px;
   --text-xs: 0.8125rem; --text-sm: 0.9375rem; --text-md: 1.0625rem; --text-lg: 1.25rem; --text-xl: 1.5625rem; --text-2xl: 2.25rem; --text-3xl: 2.75rem;
@@ -79,66 +83,75 @@
 :root { color-scheme: light; }
 
 /*
- * Dark theme, modelled on the EU Jobs app: near-black ground, cards one step lighter, hairline borders,
- * blue only for actions. Set by src/utils/theme.js on <html data-theme="dark"> (the system setting
- * until the visitor picks one). Elevation reads as lighter: paper-2 is the page ground, paper the card,
- * paper-3 the hover/pressed fill. --color-topbar becomes the inverse band (toasts, avatars).
+ * Dark theme (Hallmark dark-mode parity): every token re-derived from its light value, anchor hue 250
+ * unchanged. Near-black ground tinted toward the brand hue (never #000), text never #fff, elevation is
+ * lightness (+3.5% L per level: paper-2 ground, paper card, paper-3 hover), shadows replaced by hairline
+ * rings, and the accent desaturated and lifted into a quiet steel blue so it never glares. Filled
+ * accent controls carry dark ink. Set by src/utils/theme.js on <html data-theme="dark"> (the system
+ * setting until the visitor picks; same pattern as the EU Jobs app).
  */
 :root[data-theme="dark"] {
   color-scheme: dark;
 
-  --color-paper: oklch(19.5% 0.012 255);
-  --color-paper-2: oklch(15.5% 0.01 255);
-  --color-paper-3: oklch(24.5% 0.014 255);
-  --color-ink: oklch(94% 0.008 250);
-  --color-ink-2: oklch(83% 0.014 250);
-  --color-muted: oklch(71% 0.018 250);
-  --color-rule: oklch(29% 0.014 255);
-  --color-rule-strong: oklch(36% 0.018 255);
-  --color-field-edge: oklch(42% 0.02 255);
+  --color-paper: oklch(17% 0.009 250);
+  --color-paper-2: oklch(13.5% 0.008 250);
+  --color-paper-3: oklch(21% 0.011 250);
+  --color-ink: oklch(94% 0.006 250);
+  --color-ink-2: oklch(82% 0.01 250);
+  --color-muted: oklch(68% 0.012 250);
+  --color-rule: oklch(27% 0.012 250);
+  --color-rule-strong: oklch(33% 0.014 250);
+  --color-field-edge: oklch(39% 0.016 250);
 
-  --color-accent: oklch(58% 0.16 254);
-  --color-accent-hover: oklch(64% 0.15 254);
-  --color-accent-tint: oklch(26% 0.055 254);
-  --color-accent-rule: oklch(44% 0.1 254);
-  --color-accent-ink: oklch(99% 0.003 250);
-  --color-focus: oklch(70% 0.14 254);
+  --color-accent: oklch(78% 0.07 250);
+  --color-accent-hover: oklch(84% 0.06 250);
+  --color-accent-tint: oklch(23% 0.022 250);
+  --color-accent-rule: oklch(40% 0.04 250);
+  --color-accent-ink: oklch(17% 0.02 250);
+  --color-focus: oklch(80% 0.07 250);
 
-  --color-hero-bg: oklch(15.5% 0.01 255);
-  --color-hero-ink: oklch(95% 0.008 250);
-  --color-hero-muted: oklch(72% 0.018 250);
-  --color-hero-body: oklch(84% 0.014 250);
-  --color-hero-surface: oklch(19.5% 0.012 255);
-  --color-hero-rule: oklch(29% 0.014 255);
-  --color-hero-rule-strong: oklch(44% 0.1 254);
-  --color-hero-glow-1: oklch(45% 0.12 254 / 0.22);
-  --color-hero-glow-2: oklch(45% 0.09 210 / 0.16);
+  --color-hero-bg: oklch(13.5% 0.008 250);
+  --color-hero-ink: oklch(94% 0.006 250);
+  --color-hero-muted: oklch(68% 0.012 250);
+  --color-hero-body: oklch(82% 0.01 250);
+  --color-hero-surface: oklch(17% 0.009 250);
+  --color-hero-rule: oklch(27% 0.012 250);
+  --color-hero-rule-strong: oklch(40% 0.04 250);
+  --color-hero-glow-1: transparent;
+  --color-hero-glow-2: transparent;
 
-  --color-error: oklch(70% 0.16 25);
-  --color-success: oklch(76% 0.12 162);
-  --color-verified: oklch(76% 0.12 162);
-  --color-verified-bg: oklch(25% 0.045 162);
-  --color-verified-rule: oklch(38% 0.07 162);
-  --color-verified-ink: oklch(16% 0.03 162);
-  --color-seal: oklch(70% 0.14 258);
+  --color-error: oklch(72% 0.13 27);
+  --color-success: oklch(76% 0.09 162);
+  --color-verified: oklch(76% 0.09 162);
+  --color-verified-bg: oklch(23% 0.03 162);
+  --color-verified-rule: oklch(36% 0.05 162);
+  --color-verified-ink: oklch(17% 0.02 162);
+  --color-seal: oklch(78% 0.07 250);
 
-  --color-topbar: oklch(90% 0.015 250);
-  --color-topbar-hover: oklch(84% 0.02 250);
-  --color-warn: oklch(80% 0.13 78);
-  --color-warn-bg: oklch(26% 0.045 78);
-  --color-danger-bg: oklch(25% 0.05 22);
-  --color-danger-rule: oklch(40% 0.1 22);
-  --color-info-bg: oklch(24% 0.035 254);
-  --color-info-rule: oklch(40% 0.07 254);
+  --color-topbar: oklch(90% 0.008 250);
+  --color-topbar-hover: oklch(84% 0.01 250);
+  --color-warn: oklch(80% 0.1 80);
+  --color-warn-bg: oklch(24% 0.035 80);
+  --color-danger-bg: oklch(23% 0.035 27);
+  --color-danger-rule: oklch(38% 0.07 27);
+  --color-info-bg: oklch(23% 0.022 250);
+  --color-info-rule: oklch(38% 0.04 250);
+  --color-klarna: oklch(84% 0.08 355);
 
-  --shadow-card: 0 1px 2px oklch(0% 0 0 / 0.4);
-  --shadow-elevated: 0 4px 8px oklch(0% 0 0 / 0.35), 0 12px 28px oklch(0% 0 0 / 0.45);
-  --shadow-soft: 0 0 0 1px oklch(100% 0 0 / 0.04), 0 12px 28px oklch(0% 0 0 / 0.45);
-  --shadow-featured: 0 12px 36px oklch(0% 0 0 / 0.55);
-  --shadow-featured-hover: 0 18px 44px oklch(0% 0 0 / 0.65);
-  --shadow-btn-primary: 0 1px 2px oklch(0% 0 0 / 0.4);
-  --shadow-btn-primary-hover: 0 2px 4px oklch(0% 0 0 / 0.5);
-  --shadow-btn-outline: 0 1px 2px oklch(0% 0 0 / 0.3);
-  --shadow-btn-outline-hover: 0 2px 4px oklch(0% 0 0 / 0.4);
+  /* Dark-only roles (base.css): the modal scrim, the light plate for illustrated icons, ink on Klarna pink */
+  --color-scrim: oklch(8% 0.01 250 / 0.72);
+  --color-plate: oklch(90% 0.008 250);
+  --color-klarna-ink: oklch(20% 0.03 355);
+  --color-map-ground: oklch(17% 0.009 250);
+
+  --shadow-card: inset 0 0 0 1px var(--color-rule);
+  --shadow-elevated: inset 0 0 0 1px var(--color-rule-strong);
+  --shadow-soft: inset 0 0 0 1px var(--color-rule);
+  --shadow-featured: inset 0 0 0 1px var(--color-rule-strong);
+  --shadow-featured-hover: inset 0 0 0 1px var(--color-field-edge);
+  --shadow-btn-primary: none;
+  --shadow-btn-primary-hover: none;
+  --shadow-btn-outline: none;
+  --shadow-btn-outline-hover: none;
   --shadow-field: none;
 }

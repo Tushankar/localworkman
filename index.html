@@ -16,7 +16,7 @@
         } catch (e) {}
         var dark = picked === 'dark' || picked === 'light' ? picked === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches
         document.documentElement.dataset.theme = dark ? 'dark' : 'light'
-        if (dark) document.querySelector('meta[name="theme-color"]').setAttribute('content', '#0d1016')
+        if (dark) document.querySelector('meta[name="theme-color"]').setAttribute('content', '#000000')
       })()
     </script>
     <title>Localworkman — Trusted UK Tradespeople, Businesses &amp; On-Demand Marketplace</title>

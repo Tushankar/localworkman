@@ -269,7 +269,7 @@
   border: 0;
   border-radius: 6px;
   background: var(--lw-crimson);
-  color: #ffffff;
+  color: var(--color-accent-ink);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -375,7 +375,7 @@ button.lw-download-cta { font-family: inherit; cursor: pointer; }
   box-shadow: 0 2px 10px rgba(15, 23, 42, 0.22);
   cursor: pointer;
 }
-.lw-float-advertise { background: var(--lw-crimson); }
+.lw-float-advertise { background: var(--lw-crimson); color: var(--color-accent-ink); }
 .lw-float-listing { background: var(--lw-navy-fill); }
 .lw-backtop {
   position: fixed;
@@ -467,7 +467,7 @@ button.lw-download-cta { font-family: inherit; cursor: pointer; }
 .lw-slide-cta {
   display: inline-block;
   background: var(--lw-crimson);
-  color: #ffffff;
+  color: var(--color-accent-ink);
   font-size: 12.5px;
   font-weight: 600;
   padding: 7px 14px;
@@ -748,7 +748,7 @@ button.lw-cat-item {
 }
 .lw-red-badge {
   background: var(--lw-crimson);
-  color: #ffffff;
+  color: var(--color-accent-ink);
   font-size: 11px;
   font-weight: 600;
   padding: 2px 7px;
@@ -1367,7 +1367,7 @@ button.lw-store-badge { border: 0; font: inherit; cursor: pointer; text-align: l
   border: 0;
   border-radius: 6px;
   background: var(--lw-crimson);
-  color: #ffffff;
+  color: var(--color-accent-ink);
   font-size: 13px;
   font-weight: 600;
   padding: 8px 14px;

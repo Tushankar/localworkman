@@ -38,39 +38,39 @@
   --lw-rose-ink: #9f1239;
 }
 
-/* Dark theme (see tokens.css): text colours lift, fills stay deep, borders become hairlines */
+/* Dark theme for the homepage's legacy names: same recipe as tokens.css (hue 250, quiet steel accent) */
 :root[data-theme="dark"] {
-  --lw-navy: #9cc4ff;
-  --lw-navy-dark: #b8d4ff;
-  --lw-ink: #e9edf3;
-  --lw-ink-dash: #c9d2de;
-  --lw-muted: #a7b0bd;
-  --lw-subtle: #8e98a7;
-  --lw-blurple: #3d86dc;
-  --lw-blurple-hover: #5797e3;
-  --lw-blurple-dark: #5797e3;
-  --lw-blurple-soft: #6aa6ea;
-  --lw-blurple-stroke: #6aa6ea;
-  --lw-blurple-tint: #172a45;
-  --lw-crimson: #3d86dc;
-  --lw-crimson-dark: #5797e3;
-  --lw-slate: #a9b6c7;
-  --lw-indigo: #6aa6ea;
-  --lw-border: #282e38;
-  --lw-hairline: #323a46;
-  --lw-surface: #10141a;
-  --lw-surface-muted: #151a21;
-  --lw-green: #6fcf97;
-  --lw-green-bg: #11291c;
-  --lw-warn: #f0b860;
-  --lw-warn-bg: #2d2312;
-  --lw-gold: #f5a37a;
-  --lw-danger: #f59a9a;
-  --lw-danger-bg: #3a1717;
-  --lw-navy-fill: #1d3657;
-  --lw-navy-fill-hover: #26466f;
-  --lw-rose-bg: #3a1a22;
-  --lw-rose-bg-2: #45202a;
-  --lw-rose-rule: #5e2a36;
-  --lw-rose-ink: #f5a3b8;
+  --lw-navy: oklch(94% 0.006 250);
+  --lw-navy-dark: oklch(98% 0.004 250);
+  --lw-ink: oklch(94% 0.006 250);
+  --lw-ink-dash: oklch(82% 0.01 250);
+  --lw-muted: oklch(68% 0.012 250);
+  --lw-subtle: oklch(62% 0.012 250);
+  --lw-blurple: oklch(78% 0.07 250);
+  --lw-blurple-hover: oklch(84% 0.06 250);
+  --lw-blurple-dark: oklch(84% 0.06 250);
+  --lw-blurple-soft: oklch(78% 0.07 250);
+  --lw-blurple-stroke: oklch(78% 0.07 250);
+  --lw-blurple-tint: oklch(23% 0.022 250);
+  --lw-crimson: oklch(78% 0.07 250);
+  --lw-crimson-dark: oklch(84% 0.06 250);
+  --lw-slate: oklch(68% 0.012 250);
+  --lw-indigo: oklch(78% 0.07 250);
+  --lw-border: oklch(27% 0.012 250);
+  --lw-hairline: oklch(33% 0.014 250);
+  --lw-surface: oklch(13.5% 0.008 250);
+  --lw-surface-muted: oklch(17% 0.009 250);
+  --lw-green: oklch(76% 0.09 162);
+  --lw-green-bg: oklch(23% 0.03 162);
+  --lw-warn: oklch(80% 0.1 80);
+  --lw-warn-bg: oklch(24% 0.035 80);
+  --lw-gold: oklch(78% 0.1 50);
+  --lw-danger: oklch(72% 0.13 27);
+  --lw-danger-bg: oklch(23% 0.035 27);
+  --lw-navy-fill: oklch(25% 0.014 250);
+  --lw-navy-fill-hover: oklch(29% 0.016 250);
+  --lw-rose-bg: oklch(22% 0.03 10);
+  --lw-rose-bg-2: oklch(26% 0.035 10);
+  --lw-rose-rule: oklch(36% 0.05 10);
+  --lw-rose-ink: oklch(82% 0.07 10);
 }
