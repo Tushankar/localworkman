@@ -465,7 +465,7 @@ export default function LoginModal({ isOpen, onClose, next, initialMethod }) {
                       type="checkbox"
                       checked={agree}
                       onChange={(e) => setAgree(e.target.checked)}
-                      style={{ accentColor: '#533afd' }}
+                      style={{ accentColor: '#0060b8' }}
                     />
                     <span>
                       I agree to the{' '}
@@ -473,7 +473,7 @@ export default function LoginModal({ isOpen, onClose, next, initialMethod }) {
                         to="/legal/terms"
                         target="_blank"
                         rel="noopener"
-                        style={{ color: '#533afd', fontWeight: 600 }}
+                        style={{ color: '#0060b8', fontWeight: 600 }}
                       >
                         Terms of use
                       </Link>{' '}
@@ -482,7 +482,7 @@ export default function LoginModal({ isOpen, onClose, next, initialMethod }) {
                         to="/legal/privacy"
                         target="_blank"
                         rel="noopener"
-                        style={{ color: '#533afd', fontWeight: 600 }}
+                        style={{ color: '#0060b8', fontWeight: 600 }}
                       >
                         Privacy policy
                       </Link>

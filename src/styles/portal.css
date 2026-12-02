@@ -1,5 +1,5 @@
 /* Hallmark · shape: app screen · genre: modern-minimal · theme: brand (design.md, locked) · scope: app · nav: sidebar workspace (trader, admin) + top tabs (customer) · signature: the job room, a negotiation thread whose proposal card locks into a booking
- * paper: oklch(99.5% 0.002 250) · accent: oklch(50.5% 0.245 278) · display: Plus Jakarta Sans · body: Inter · scale: fixed 1.2 · states: loading, empty, error, full · v2.0.0 */
+ * paper: oklch(99.5% 0.002 250) · accent: oklch(49.4% 0.158 254) (logo blue) · display: Plus Jakarta Sans · body: Inter · scale: fixed 1.2 · states: loading, empty, error, full · v2.0.0 */
 /* Hallmark · pre-emit critique: P5 H4 E5 S4 R5 V4 · weakest: H, portal heads stay at a fixed 25px so data, not type, carries each screen */
 /* Hallmark · answered F4: one filled primary per view; dialogs count as their own page */
 /* Hallmark · dismissed 70: auth SMS step and proposal status labels are mock states; the API handoff is noted in LoginPage and marketplaceService */

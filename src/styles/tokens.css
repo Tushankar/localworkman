@@ -20,12 +20,13 @@
   --color-rule-strong: oklch(82% 0.015 250);
   --color-field-edge: oklch(78% 0.012 250);
 
-  --color-accent: oklch(50.5% 0.245 278);
-  --color-accent-hover: oklch(44.5% 0.235 278);
-  --color-accent-tint: oklch(96.5% 0.018 278);
-  --color-accent-rule: oklch(84% 0.065 278);
+  /* Accent = the logo's royal blue (#0060B8), not violet */
+  --color-accent: oklch(49.4% 0.158 254);
+  --color-accent-hover: oklch(43.1% 0.137 254);
+  --color-accent-tint: oklch(96.5% 0.018 254);
+  --color-accent-rule: oklch(84% 0.06 254);
   --color-accent-ink: oklch(99% 0.003 250);
-  --color-focus: oklch(50.5% 0.245 278);
+  --color-focus: oklch(49.4% 0.158 254);
 
   /* Light Stripe Hero Surface with Subtle Atmospheric Glow */
   --color-hero-bg: oklch(97.8% 0.006 250);
@@ -34,8 +35,8 @@
   --color-hero-body: oklch(34% 0.04 250);
   --color-hero-surface: oklch(99.5% 0.002 250);
   --color-hero-rule: oklch(88% 0.012 250);
-  --color-hero-rule-strong: oklch(82% 0.065 278);
-  --color-hero-glow-1: oklch(78% 0.12 278 / 0.22);
+  --color-hero-rule-strong: oklch(82% 0.06 254);
+  --color-hero-glow-1: oklch(78% 0.1 254 / 0.22);
   --color-hero-glow-2: oklch(84% 0.09 210 / 0.2);
 
   --color-verified: oklch(42% 0.095 162);

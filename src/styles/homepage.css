@@ -74,7 +74,7 @@
   transition: color 0.15s ease;
 }
 .lw-nav-link:hover,
-.lw-nav-link.is-active { color: #533afd; }
+.lw-nav-link.is-active { color: #0060b8; }
 .lw-nav-link.is-active { font-weight: 600; }
 .lw-notify-btn {
   position: relative;
@@ -1350,7 +1350,7 @@ button.lw-store-badge { border: 0; font: inherit; cursor: pointer; text-align: l
   align-items: center;
   gap: 6px;
 }
-.lw-ws-tab:hover { border-color: #533afd; color: #533afd; }
+.lw-ws-tab:hover { border-color: #0060b8; color: #0060b8; }
 .lw-ws-tab.is-active { background: #061b31; border-color: #061b31; color: #ffffff; }
 .lw-btn-navy {
   border: 0;

@@ -155,10 +155,10 @@ export default function OpenStreetMapView({
 
     L.circle([center.lat, center.lng], {
       radius: (Number(radiusMiles) || 10) * 1609.34,
-      color: '#533afd',
+      color: '#0060b8',
       weight: 1.5,
       dashArray: '5 5',
-      fillColor: '#533afd',
+      fillColor: '#0060b8',
       fillOpacity: 0.06,
       interactive: false,
     }).addTo(group);

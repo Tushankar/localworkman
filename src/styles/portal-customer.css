@@ -18,17 +18,80 @@
 .cu-topsearch .lw-input { flex: 1 1 auto; min-width: 0; height: 40px; }
 .cu-topsearch .cu-topsearch-city { flex: 0 0 140px; }
 .cu-topsearch .lw-btn { height: 40px; white-space: nowrap; }
-.pt-app--top .pt-topbar-end { margin-inline-start: auto; }
+.pt-app--top .pt-topbar-end { margin-inline-start: auto; gap: var(--space-2xs); }
+/* Utility controls (language, alerts, account) share one quiet style: 40px, no border, the same radius and hover.
+   Fields keep their outline; "Request a quote" is the only filled control. */
+.pt-app--top .pt-topbar-end .pt-chipbtn,
+.pt-app--top .pt-topbar-end .pt-iconbtn {
+  min-height: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-ink-2);
+}
+.pt-app--top .pt-topbar-end .pt-iconbtn { width: 40px; }
+.pt-app--top .pt-topbar-end .pt-chipbtn { padding-inline: var(--space-sm); gap: var(--space-2xs); font-size: var(--text-sm); font-weight: 600; }
+.pt-app--top .pt-topbar-end .pt-chipbtn svg { color: currentColor; }
+.pt-app--top .pt-topbar-end .pt-chipbtn:hover,
+.pt-app--top .pt-topbar-end .pt-iconbtn:hover { background: var(--color-paper-2); color: var(--color-ink); }
+.pt-app--top .pt-topbar-end .pt-chipbtn[aria-expanded="true"],
+.pt-app--top .pt-topbar-end .pt-iconbtn[aria-expanded="true"] { background: var(--color-paper-3); color: var(--color-ink); }
+/* The one filled control. Depth from a darker edge, a faint top highlight and a soft
+   drop, not from size: solid brand colour, squared like the fields beside it. */
+.pt-app--top .pt-topbar-end > .lw-btn-primary {
+  margin-inline: var(--space-sm);
+  min-height: 36px;
+  height: 36px;
+  padding-inline: var(--space-sm) var(--space-md);
+  gap: var(--space-xs);
+  border: var(--rule-hair) solid var(--color-accent-hover);
+  border-radius: var(--radius-sm);
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklch, var(--color-accent-ink) 24%, transparent),
+    0 1px 2px color-mix(in oklch, var(--color-ink) 18%, transparent),
+    0 2px 6px -1px color-mix(in oklch, var(--color-accent) 35%, transparent);
+  transition: background-color var(--dur-micro) var(--ease-out), box-shadow var(--dur-short) var(--ease-out), transform var(--dur-micro) var(--ease-out);
+}
+.pt-app--top .pt-topbar-end > .lw-btn-primary svg { width: 15px; height: 15px; opacity: 0.9; }
+.pt-app--top .pt-topbar-end > .lw-btn-primary:hover {
+  background: var(--color-accent-hover);
+  color: var(--color-accent-ink);
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklch, var(--color-accent-ink) 20%, transparent),
+    0 1px 2px color-mix(in oklch, var(--color-ink) 20%, transparent),
+    0 4px 12px -2px color-mix(in oklch, var(--color-accent) 45%, transparent);
+}
+.pt-app--top .pt-topbar-end > .lw-btn-primary:active {
+  transform: translateY(1px);
+  box-shadow: inset 0 1px 2px color-mix(in oklch, var(--color-ink) 25%, transparent);
+}
+.pt-app--top .pt-topbar-end > .lw-btn-primary:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  .pt-app--top .pt-topbar-end > .lw-btn-primary { transition: none; }
+  .pt-app--top .pt-topbar-end > .lw-btn-primary:active { transform: none; }
+}
+.pt-app--top .pt-topbar-end .pt-chipbtn,
+.pt-app--top .pt-topbar-end .pt-iconbtn { min-height: 36px; height: 36px; }
+.pt-app--top .pt-topbar-end .pt-iconbtn { width: 36px; }
 /* Content starts close under the tab row and ends close above the window's edge */
 .pt-app--top .pt-main { padding-top: var(--space-md); padding-bottom: var(--space-lg); }
 
 /* Top-bar search: the homepage's town, radius and trade fields, sized for the bar */
 .cu-topsearch.lw-search-form { flex: 1 1 560px; min-width: 0; max-width: 720px; gap: var(--space-xs); flex-wrap: nowrap; }
-.cu-topsearch .lw-loc-wrap { width: 144px; flex: 0 1 144px; min-width: 112px; height: 44px; }
-.cu-topsearch .lw-radius-wrap { width: 174px; flex: 0 0 174px; height: 44px; }
-.cu-topsearch .lw-radius-wrap .lw-cselect-trigger { height: 44px; padding-inline: var(--space-sm) var(--space-xs); gap: var(--space-xs); font-size: var(--text-xs); white-space: nowrap; }
-.cu-topsearch .lw-query-wrap { flex: 1 1 220px; width: auto; min-width: 0; height: 44px; }
-.cu-topsearch .lw-search-btn { width: 34px; height: 34px; background: var(--color-accent); color: var(--color-accent-ink); }
+.cu-topsearch .lw-loc-wrap { width: 144px; flex: 0 1 144px; min-width: 112px; height: 38px; border-radius: var(--radius-sm); box-shadow: none; border-color: var(--color-field-edge); }
+.cu-topsearch .lw-radius-wrap { width: 164px; flex: 0 0 164px; height: 38px; }
+.cu-topsearch .lw-radius-wrap .lw-cselect-trigger { height: 38px; padding-inline: var(--space-sm) var(--space-xs); gap: var(--space-xs); border-radius: var(--radius-sm); box-shadow: none; border-color: var(--color-field-edge); font-size: var(--text-xs); white-space: nowrap; }
+.cu-topsearch .lw-query-wrap { flex: 1 1 220px; width: auto; min-width: 0; height: 38px; border-radius: var(--radius-sm); box-shadow: none; border-color: var(--color-field-edge); }
+.cu-topsearch .lw-loc-input, .cu-topsearch .lw-query-input { font-size: var(--text-xs); }
+.cu-topsearch .lw-query-input { padding-inline-end: 72px; }
+.cu-topsearch .lw-voice-btn { right: 36px; width: 28px; height: 28px; }
+.cu-topsearch .lw-search-btn { right: 4px; width: 30px; height: 30px; border-radius: 5px; background: var(--color-accent); color: var(--color-accent-ink); }
 .cu-topsearch .lw-search-btn:hover { background: var(--color-accent-hover); }
 .cu-topsearch .lw-search-btn:focus-visible, .cu-topsearch .lw-voice-btn:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 .cu-topsearch .lw-voice-btn { color: var(--color-ink-2); }

@@ -35,7 +35,7 @@ export default function LanguageDropdown({ variant = 'inner' }) {
             height="16"
             viewBox="0 0 24 24"
             fill="none"
-            stroke="#533afd"
+            stroke="#0060b8"
             strokeWidth="1.9"
             aria-hidden="true"
           >

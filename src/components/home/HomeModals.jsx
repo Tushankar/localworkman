@@ -172,7 +172,7 @@ export default function HomeModals({
         </form>
         <p style={{ margin: '12px 0 0', fontSize: '12px', color: '#4B5563' }}>
           Looking for featured placement or a brand campaign?{' '}
-          <Link to="/advertise" onClick={onClose} style={{ color: '#533afd', fontWeight: 600 }}>
+          <Link to="/advertise" onClick={onClose} style={{ color: '#0060b8', fontWeight: 600 }}>
             See advertising options
           </Link>
         </p>

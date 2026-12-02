@@ -5,8 +5,8 @@ The locked system. Every Hallmark run reads this first and inner directory pages
 ## System
 - Genre: modern-minimal
 - Shapes: Pricing (`Offer` + switcher), Trust & Safety (`Index-First` + hairline ledger), Search (`Ecosystem Index` + map), Trader Profile (`Offer` + business dossier)
-- Theme: brand (`navy ink & blurple accent on cool crisp paper`)
-- Axes: light/grotesk-sans/chromatic-indigo · posture: restrained
+- Theme: brand (`navy ink & logo-blue accent on cool crisp paper`)
+- Axes: light/grotesk-sans/chromatic-blue · posture: restrained
 
 ## Tokens
 `src/styles/tokens.css` is the source of truth:
@@ -19,9 +19,9 @@ The locked system. Every Hallmark run reads this first and inner directory pages
   --color-ink-2: oklch(34% 0.042 250);
   --color-muted: oklch(46% 0.025 250);
   --color-rule: oklch(90% 0.01 250);
-  --color-accent: oklch(50.5% 0.245 278);
+  --color-accent: oklch(49.4% 0.158 254);
   --color-accent-ink: oklch(99% 0.003 250);
-  --color-focus: oklch(50.5% 0.245 278);
+  --color-focus: oklch(49.4% 0.158 254);
   --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --font-body: "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-outlier: var(--font-body);
