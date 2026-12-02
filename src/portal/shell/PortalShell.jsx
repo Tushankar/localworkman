@@ -1,6 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, NavLink, Navigate, Outlet, useLocation } from 'react-router-dom';
+import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { searchPath } from '../../constants/routes';
+import CustomSelect from '../../components/CustomSelect';
+import { LocateFixedIcon } from '../../components/Icons';
+import { useClickOutside } from '../../hooks/useClickOutside';
 import logoImg from '../../assets/localworkman-logo.png';
 import {
   BriefcaseIcon,
@@ -29,7 +33,7 @@ import {
 } from '../../components/Icons';
 import { useMarketplace, portalPathFor } from '../../hooks/useMarketplace';
 import { effectiveSubscription, hasTraderPermission, unreadCountFor } from '../../services/marketplaceService';
-import { AccountMenu, LanguageSwitcher, LocationSwitcher, NotificationsBell } from './TopbarControls';
+import { AccountMenu, LanguageSwitcher, NotificationsBell } from './TopbarControls';
 
 // ---------- navigation per role ----------
 
@@ -154,12 +158,11 @@ export default function PortalShell({ role }) {
         <header className="pt-topbar">
           <div className="pt-container">
             <div className="pt-topbar-row">
-              <Link to="/" className="pt-brand" aria-label="Local Workman home">
-                <img src={logoImg} alt="" width="131" height="32" />
+              <Link to="/" className="pt-brand cu-brand" aria-label="Local Workman home">
+                <img src={logoImg} alt="" width="236" height="78" />
               </Link>
-              <div className="pt-spacer" />
+              <CustomerSearch />
               <div className="pt-topbar-end">
-                <span className="pt-hide-sm"><LocationSwitcher /></span>
                 <LanguageSwitcher />
                 <NotificationsBell />
                 <Link to="/request-quote" className="lw-btn lw-btn-primary pt-hide-sm">
@@ -232,6 +235,148 @@ export default function PortalShell({ role }) {
         </main>
       </div>
     </div>
+  );
+}
+
+// Customer top bar: the same search as the homepage (town, radius, trade),
+// sized for the bar.
+const RADIUS_OPTIONS = [
+  { value: 1, label: 'Within 1 mile', tag: 'Immediate' },
+  { value: 3, label: 'Within 3 miles', tag: 'Local' },
+  { value: 5, label: 'Within 5 miles', tag: 'Town' },
+  { value: 10, label: 'Within 10 miles', tag: 'Standard' },
+  { value: 25, label: 'Within 25 miles', tag: 'County' },
+  { value: 50, label: 'Within 50 miles', tag: 'Regional' },
+];
+const SpeechRec = typeof window !== 'undefined' ? window.SpeechRecognition || window.webkitSpeechRecognition : null;
+
+function MicIcon({ size = 18 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+      <rect x="9" y="3" width="6" height="11" rx="3" />
+      <path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M9 21h6" />
+    </svg>
+  );
+}
+
+function CustomerSearch() {
+  const { rawState, setCity, setRadius } = useMarketplace();
+  const navigate = useNavigate();
+  const [q, setQ] = useState('');
+  const [city, setCityInput] = useState(rawState.city || '');
+  const [cityOpen, setCityOpen] = useState(false);
+  const [listening, setListening] = useState(false);
+  const cityRef = useRef(null);
+  useClickOutside(cityRef, () => setCityOpen(false), cityOpen);
+
+  const towns = rawState.ukLocations
+    .filter((l) => l.active !== false)
+    .filter((l) => {
+      const s = city.trim().toLowerCase();
+      return !s || l.city.toLowerCase().includes(s) || String(l.tag || '').toLowerCase().includes(s);
+    })
+    .slice(0, 8);
+
+  const go = (term) => navigate(searchPath({ q: term.trim(), city: city.trim(), radius: rawState.radius }));
+  const pickTown = (name) => {
+    setCityInput(name);
+    setCity(name);
+    setCityOpen(false);
+  };
+  const listen = () => {
+    try {
+      const rec = new SpeechRec();
+      rec.lang = 'en-GB';
+      rec.onresult = (ev) => {
+        const text = ev.results[0][0].transcript;
+        setQ(text);
+        go(text);
+      };
+      rec.onend = () => setListening(false);
+      rec.onerror = () => setListening(false);
+      setListening(true);
+      rec.start();
+    } catch {
+      setListening(false);
+    }
+  };
+
+  return (
+    <form
+      role="search"
+      className="lw-search-form cu-topsearch"
+      onSubmit={(e) => {
+        e.preventDefault();
+        go(q);
+      }}
+    >
+      <div className="lw-loc-wrap lw-dropdown-host" ref={cityRef}>
+        <span className="lw-loc-pin" aria-hidden="true">
+          <PinIcon size={17} />
+        </span>
+        <input
+          className="lw-loc-input"
+          type="text"
+          value={city}
+          autoComplete="off"
+          aria-label="Town, city or postcode"
+          onFocus={() => setCityOpen(true)}
+          onChange={(e) => {
+            setCityInput(e.target.value);
+            setCityOpen(true);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && cityOpen && towns[0]) {
+              e.preventDefault();
+              pickTown(towns[0].city);
+            }
+            if (e.key === 'Escape') setCityOpen(false);
+          }}
+        />
+        <div className={`lw-dropdown-menu ${cityOpen ? 'is-open' : ''}`}>
+          {towns.length ? (
+            towns.map((l) => (
+              <button key={l.city} type="button" className="lw-dd-item" onClick={() => pickTown(l.city)}>
+                {l.city}
+                {l.tag && <span className="lw-dd-tag">{l.tag}</span>}
+              </button>
+            ))
+          ) : (
+            <p className="cu-topsearch-none">No matching UK town or postcode</p>
+          )}
+        </div>
+      </div>
+      <div className="lw-radius-wrap">
+        <CustomSelect
+          id="cu-top-radius"
+          name="radius"
+          ariaLabel="Search radius"
+          leadingIcon={<LocateFixedIcon size={17} />}
+          value={rawState.radius}
+          onChange={(val) => setRadius(Number(val) || 10)}
+          options={RADIUS_OPTIONS}
+        />
+      </div>
+      <div className={`lw-query-wrap${SpeechRec ? '' : ' cu-no-voice'}`}>
+        <input
+          className="lw-query-input"
+          type="search"
+          value={q}
+          placeholder="Plumbers, electricians, locksmiths"
+          autoComplete="off"
+          aria-label="Search trades and services"
+          onChange={(e) => setQ(e.target.value)}
+        />
+        {SpeechRec && (
+          <button type="button" className="lw-voice-btn" aria-label={listening ? 'Listening' : 'Search by voice'} aria-pressed={listening} onClick={listen}>
+            <MicIcon size={19} />
+          </button>
+        )}
+        <button type="submit" className="lw-search-btn" aria-label="Search">
+          <SearchIcon size={17} />
+        </button>
+      </div>
+    </form>
   );
 }
 

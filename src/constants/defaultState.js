@@ -15,6 +15,12 @@ export const JOB_STAGES = [
 
 export const CLOSED_STAGES = ['PAID & CLOSED', 'CANCELLED', 'DECLINED'];
 
+/** Stages where the job is still live (not yet paid, cancelled or declined) */
+export const OPEN_STAGES = ['NEW INQUIRY', 'IN NEGOTIATION', 'SCHEDULED', 'WORK COMPLETED'];
+
+/** Stages before the booking is locked: quotes, visits and declines are still allowed */
+export const QUOTABLE_STAGES = ['NEW INQUIRY', 'IN NEGOTIATION'];
+
 export const URGENCY_OPTIONS = [
   'Emergency (< 2 hrs)',
   'Urgent Today',

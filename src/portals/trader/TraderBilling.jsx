@@ -7,7 +7,8 @@ import { downloadCSV, downloadTablePDF } from '../../utils/exporters';
 import { formatGBP } from '../../utils/formatters';
 import { fmtDate } from '../../utils/time';
 import { Badge, Banner, Dialog, EmptyState, Field, PageHead, Panel, SkeletonRows, useLoad } from '../../portal/ui';
-import { formatCardNumber, formatExpiry, SubBadge } from './common';
+import { SubBadge } from '../../portal/badges';
+import { formatCardNumber, formatExpiry } from './common';
 
 const INV_TONE = { paid: 'ok', failed: 'danger', void: 'off', open: 'warn' };
 

@@ -1,28 +1,12 @@
-// Compact jobs table reused on customer, trader and jobs screens.
+// Compact admin jobs table, reused on the jobs, disputes, trader and customer detail screens.
 import { Link, useNavigate } from 'react-router-dom';
 import { useMarketplace } from '../../hooks/useMarketplace';
-import { formatGBP, KLARNA_LABELS } from '../../utils/formatters';
+import { formatGBP } from '../../utils/formatters';
 import { timeAgo } from '../../utils/time';
+import { KlarnaBadge, PayoutBadge } from '../../portal/badges';
 import { Badge, StageBadge } from '../../portal/ui';
 
-const KLARNA_TONE = { PAID: 'ok', UNPAID: 'off', REFUNDED: 'danger' };
-const PAYOUT = { processing: ['Processing', 'warn'], paid_out: ['Paid out', 'ok'], reversed: ['Reversed', 'danger'] };
-
 export const jobValue = (j) => j.invoice?.amount ?? j.proposal?.total ?? null;
-
-export function KlarnaBadge({ job }) {
-  const st = job.klarna?.status || 'UNPAID';
-  return (
-    <Badge tone={KLARNA_TONE[st] || 'off'}>
-      {st === 'PAID' ? `${KLARNA_LABELS[job.klarna.option] || 'Paid'}${job.klarna.refundedAmount ? `, ${formatGBP(job.klarna.refundedAmount)} refunded` : ''}` : st === 'REFUNDED' ? 'Refunded' : job.invoice ? 'Invoice due' : 'Not invoiced'}
-    </Badge>
-  );
-}
-
-export function PayoutBadge({ job }) {
-  const p = PAYOUT[job.klarna?.payoutStatus];
-  return p ? <Badge tone={p[1]}>{p[0]}</Badge> : <span className="pt-muted">None</span>;
-}
 
 export const assigneeName = (users, job) => (job.assignedTo ? users.find((u) => u.id === job.assignedTo)?.name || 'Former member' : null);
 
@@ -75,7 +59,7 @@ export default function JobsTable({ jobs, show = { customer: true, trader: true,
               </td>
               {show.payout && (
                 <td data-label="Payout">
-                  <PayoutBadge job={j} />
+                  <PayoutBadge status={j.klarna?.payoutStatus} />
                 </td>
               )}
               <td data-label="Updated" className="num pt-muted">

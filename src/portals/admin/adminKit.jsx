@@ -1,14 +1,12 @@
 // Admin-only helpers built on the shared portal primitives.
+// Status tones live in constants/statusTones; ConfirmDialog lives in portal/ui.
 
-import { useMemo } from 'react';
+import { useId, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { AlertIcon, ChevronLeftIcon, ChevronRightIcon, DownloadIcon, SearchIcon } from '../../components/Icons';
-import { Dialog, EmptyState, useUrlState } from '../../portal/ui';
+import { EmptyState, useUrlState } from '../../portal/ui';
 
-export const SUB_TONE = { active: 'ok', past_due: 'warn', paused: 'danger', incomplete: 'off', canceled: 'off' };
-export const KYC_TONE = { verified: 'ok', pending: 'warn', rejected: 'danger' };
-export const DOC_TONE = { approved: 'ok', pending: 'warn', rejected: 'danger' };
 export const FLAG_TONE = {
   'Contact Leakage': 'warn',
   'Anti-Circumvention': 'warn',
@@ -22,35 +20,6 @@ export const FLAG_TONE = {
 export function useSubLabel() {
   const { t } = useTranslation();
   return (s) => t(`admin.status.${s}`, String(s || '').replace('_', ' '));
-}
-
-export function ConfirmDialog({ open, onClose, title, description, confirmLabel, danger = false, onConfirm, children, confirmDisabled }) {
-  const { t } = useTranslation();
-  return (
-    <Dialog
-      open={open}
-      onClose={onClose}
-      title={title}
-      description={description}
-      footer={
-        <>
-          <button type="button" className="lw-btn lw-btn-outline" onClick={onClose}>
-            {t('action.cancel')}
-          </button>
-          <button
-            type="button"
-            className={`lw-btn ${danger ? 'pt-btn-danger' : 'lw-btn-primary'}`}
-            disabled={confirmDisabled}
-            onClick={onConfirm}
-          >
-            {confirmLabel || t('action.confirm')}
-          </button>
-        </>
-      }
-    >
-      {children}
-    </Dialog>
-  );
 }
 
 export function ExportButtons({ onCsv, onPdf }) {
@@ -72,14 +41,15 @@ export function ExportButtons({ onCsv, onPdf }) {
 }
 
 export function SearchBox({ value, onChange, label, placeholder }) {
+  const id = useId();
   return (
     <div className="pt-search">
       <SearchIcon size={16} />
-      <label className="visually-hidden" htmlFor={`s-${label}`}>
+      <label className="visually-hidden" htmlFor={id}>
         {label}
       </label>
       <input
-        id={`s-${label}`}
+        id={id}
         className="lw-input"
         type="search"
         placeholder={placeholder}
@@ -140,8 +110,5 @@ export function NotFound({ title, backTo, backLabel }) {
     </div>
   );
 }
-
-/** Outward code of a UK postcode: "NW1 7HU" -> "NW1" */
-export const outward = (pc = '') => String(pc).trim().toUpperCase().split(/\s+/)[0] || 'Unknown';
 
 export const sum = (arr, fn) => arr.reduce((a, x) => a + (Number(fn(x)) || 0), 0);

@@ -8,7 +8,9 @@ import { ACCOUNT_TYPES, effectiveSubscription, isTraderListed } from '../../serv
 import { formatGBP, formatNumberGB } from '../../utils/formatters';
 import { daysBetween } from '../../utils/time';
 import { Badge, EmptyState, PageHead, Panel, SkeletonRows, StatRow, useLoad } from '../../portal/ui';
-import { outward, SUB_TONE, sum, useSubLabel } from './adminKit';
+import { SUB_TONE } from '../../constants/statusTones';
+import { outwardCode } from '../../utils/validators';
+import { sum, useSubLabel } from './adminKit';
 
 // How far a job got through the five pipeline stages
 const reached = (job) => {
@@ -41,7 +43,7 @@ export default function AdminDashboard() {
 
     const areas = {};
     s.jobs.forEach((j) => {
-      const a = outward(j.postcode);
+      const a = outwardCode(j.postcode);
       areas[a] = areas[a] || { area: a, jobs: 0, traders: 0 };
       areas[a].jobs += 1;
     });
@@ -49,7 +51,7 @@ export default function AdminDashboard() {
       .filter((tr) => isTraderListed(s, tr))
       .forEach((tr) =>
         (tr.postcodes || []).forEach((pc) => {
-          const a = outward(pc);
+          const a = outwardCode(pc);
           if (areas[a]) areas[a].traders += 1;
         })
       );

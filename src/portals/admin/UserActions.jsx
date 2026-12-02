@@ -2,8 +2,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMarketplace } from '../../hooks/useMarketplace';
-import { Field } from '../../portal/ui';
-import { ConfirmDialog } from './adminKit';
+import { ConfirmDialog, Field } from '../../portal/ui';
 
 export default function UserActions({ user, size = '' }) {
   const { t } = useTranslation();

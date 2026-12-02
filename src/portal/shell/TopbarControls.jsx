@@ -13,10 +13,10 @@ import {
 } from '../../components/Icons';
 import { LANGUAGE_OPTIONS } from '../../constants/i18n';
 import { useClickOutside } from '../../hooks/useClickOutside';
-import { portalPathFor, useMarketplace } from '../../hooks/useMarketplace';
-import { initials } from '../../utils/formatters';
+import { portalLinkFor, portalPathFor, useMarketplace } from '../../hooks/useMarketplace';
 import { detectNearestUKHub } from '../../utils/geolocation';
 import { timeAgo } from '../../utils/time';
+import { Avatar } from '../ui';
 
 function usePopover() {
   const [open, setOpen] = useState(false);
@@ -157,8 +157,6 @@ export function LanguageSwitcher({ compact = false }) {
   );
 }
 
-// Notifications may be written with another role's link; keep the reader in their portal
-const linkFor = (link, role) => (link || '/').replace(/^\/(customer|trader|admin)(?=\/|$)/, portalPathFor(role));
 
 export function NotificationsBell() {
   const { t } = useTranslation();
@@ -200,7 +198,7 @@ export function NotificationsBell() {
               onClick={() => {
                 if (!n.read) markNotificationsRead([n.id]);
                 pop.setOpen(false);
-                navigate(linkFor(n.link, currentUser.role));
+                navigate(portalLinkFor(n.link, currentUser.role));
               }}
             >
               <span className="pt-unread-mark" aria-hidden="true" />
@@ -237,7 +235,7 @@ export function AccountMenu() {
         aria-label={`Account: ${currentUser.name}`}
         onClick={() => pop.setOpen((o) => !o)}
       >
-        <span className="pt-avatar">{initials(currentUser.name)}</span>
+        <Avatar name={currentUser.name} />
       </button>
       {pop.open && (
         <div className="pt-pop" role="menu" style={{ width: 280 }}>

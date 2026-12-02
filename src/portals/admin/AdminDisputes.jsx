@@ -8,7 +8,8 @@ import { formatGBP } from '../../utils/formatters';
 import { fmtDate, timeAgo } from '../../utils/time';
 import { Badge, Banner, Dialog, EmptyState, Field, MoneyInput, PageHead, Panel, SkeletonRows, Tabs, useLoad, useUrlState } from '../../portal/ui';
 import { ExportButtons } from './adminKit';
-import { jobValue, KlarnaBadge } from './JobsTable';
+import { KlarnaBadge } from '../../portal/badges';
+import { jobValue } from './JobsTable';
 
 export default function AdminDisputes() {
   const { t } = useTranslation();

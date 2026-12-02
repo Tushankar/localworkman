@@ -1335,6 +1335,8 @@ button.lw-store-badge { border: 0; font: inherit; cursor: pointer; text-align: l
   cursor: pointer;
 }
 .lw-modal-close:hover { color: var(--lw-ink); }
+.lw-modal-title { margin: 0 0 6px; padding-right: 28px; font-size: 20px; font-weight: 600; color: #111827; }
+.lw-modal-subtitle { margin-bottom: 14px; font-size: 13px; color: #4b5563; }
 .lw-ws-tab {
   border: 1px solid #cbd5e1;
   background: #ffffff;
@@ -1404,6 +1406,9 @@ html[dir="rtl"] .lw-search-form { direction: rtl; }
 html[dir="rtl"] .lw-carousel,
 html[dir="rtl"] .lw-download-cta { direction: ltr; }
 html[dir="rtl"] .lw-loc-pin { left: auto; right: 11px; }
+/* Keyboard focus ring for the hero search fields (they drop the default outline above) */
+.lw-loc-input:focus-visible,
+.lw-query-input:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 html[dir="rtl"] .lw-loc-input { padding: 0 36px 0 12px; text-align: right; }
 html[dir="rtl"] .lw-voice-btn { right: auto; left: 50px; }
 html[dir="rtl"] .lw-search-btn { right: auto; left: 8px; }

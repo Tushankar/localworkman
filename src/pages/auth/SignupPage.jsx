@@ -4,11 +4,10 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useMarketplace } from '../../hooks/useMarketplace';
 import { liveCategories } from '../../services/categoryService';
 import { CategoryOptions } from '../../portals/trader/common';
-import { COMPANY_NUMBER_RE, VAT_NUMBER_RE } from '../../services/marketplaceService';
+import { COMPANY_NUMBER_RE, UK_POSTCODE, VAT_NUMBER_RE } from '../../utils/validators';
 import { Field, Spinner } from '../../portal/ui';
 import AuthLayout from './AuthLayout';
 
-const UK_POSTCODE = /^[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}$/i;
 
 export default function SignupPage() {
   const { t } = useTranslation();

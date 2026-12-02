@@ -6,10 +6,12 @@ import { ARRIVAL_WINDOWS, URGENCY_OPTIONS } from '../../constants/defaultState';
 import { useMarketplace } from '../../hooks/useMarketplace';
 import { liveCategories } from '../../services/categoryService';
 import { CategoryOptions } from '../trader/common';
-import { Badge, EmptyState, Field, PageHead, Panel, Spinner } from '../../portal/ui';
+import { Badge, EmptyState, Field, Panel, Spinner } from '../../portal/ui';
+import { useStickyColumns } from '../../portal/useStickyColumns';
 import { computeAIScore, matchReasons } from '../../services/aiMatchService';
-import AccountTypeBadge from './AccountTypeBadge';
-import { normalisePostcode, readDraft, UK_POSTCODE, writeDraft } from './customerData';
+import { AccountTypeBadge } from '../../portal/badges';
+import { UK_POSTCODE } from '../../utils/validators';
+import { normalisePostcode, readDraft, writeDraft } from './customerData';
 
 const MAX_PHOTOS = 4;
 const STEPS = ['job', 'trader', 'review'];
@@ -76,6 +78,8 @@ export default function RequestQuotePage() {
   const [errors, setErrors] = useState({});
   const [sending, setSending] = useState(false);
   const headingRef = useRef(null);
+  const layoutRef = useRef(null);
+  useStickyColumns(layoutRef, d.step);
   const set = (patch) => setD((p) => ({ ...p, ...patch }));
 
   // Survive a login redirect or a refresh
@@ -169,25 +173,34 @@ export default function RequestQuotePage() {
   };
 
   const stepLabels = [t('customer.step.job'), t('customer.step.trader'), t('customer.step.review')];
+  const summaryJob = d.title.trim() || (d.description.trim() ? `${d.description.trim().slice(0, 70)}${d.description.trim().length > 70 ? '…' : ''}` : '');
+  const summaryAddr = address.line || address.postcode ? [address.line, address.postcode && normalisePostcode(address.postcode)].filter(Boolean).join(', ') : '';
 
   return (
-    <div className="pt-container--narrow">
-      <PageHead title={t('customer.requestQuote')} description="Free, with no obligation. You get a fixed written price in the chat before anything is booked." />
-      <ol className="pt-steps" aria-label="Progress">
-        {STEPS.map((s, i) => (
-          <li key={s} aria-current={i === d.step ? 'step' : undefined} className={i < d.step ? 'is-done' : ''}>
-            {stepLabels[i]}
-          </li>
-        ))}
-      </ol>
+    <>
+      <header className="cu-head cu-rq-head">
+        <div style={{ minWidth: 0 }}>
+          <h1>{t('customer.requestQuote')}</h1>
+          <p>Free, with no obligation. You get a fixed written price in the chat before anything is booked.</p>
+        </div>
+        <ol className="pt-steps cu-rq-steps" aria-label="Progress">
+          {STEPS.map((s, i) => (
+            <li key={s} aria-current={i === d.step ? 'step' : undefined} className={i < d.step ? 'is-done' : ''}>
+              {stepLabels[i]}
+            </li>
+          ))}
+        </ol>
+      </header>
 
       <h2 ref={headingRef} tabIndex={-1} className="visually-hidden">
         Step {d.step + 1} of 3: {stepLabels[d.step]}
       </h2>
 
+      <div className="cu-rq" ref={layoutRef}>
+      <div className="cu-rq-main">
       {d.step === 0 && (
-        <Panel title={t('customer.step.job')}>
-          <div className="pt-form">
+        <Panel title={t('customer.step.job')} description="The more detail you give, the more accurate the fixed price.">
+          <div className="pt-form cu-rq-form">
             <div className="pt-form-row">
               <Field label={t('customer.category')} error={errors.categoryId} htmlFor="rq-categoryId">
                 {(a) => (
@@ -196,7 +209,7 @@ export default function RequestQuotePage() {
                   </select>
                 )}
               </Field>
-              <Field label={t('customer.titleLabel')} optional htmlFor="rq-title" help="A short name for the job.">
+              <Field label={t('customer.titleLabel')} optional htmlFor="rq-title">
                 {(a) => <input {...a} className="lw-input" value={d.title} maxLength={80} placeholder="Leaking kitchen tap" onChange={(e) => set({ title: e.target.value })} />}
               </Field>
             </div>
@@ -214,31 +227,74 @@ export default function RequestQuotePage() {
                 </div>
               </fieldset>
             )}
-            <Field label={t('customer.description')} error={errors.description} htmlFor="rq-description" help="What is wrong, where, and anything the trader should bring. Contact details are removed automatically.">
-              {(a) => <textarea {...a} className="lw-textarea" rows={5} value={d.description} onChange={(e) => set({ description: e.target.value })} aria-required="true" />}
-            </Field>
-
-            <fieldset className="pt-fieldset">
-              <legend className="pt-label">{t('customer.urgency')}</legend>
-              <div className="pt-choices pt-choices--row">
-                {URGENCY_OPTIONS.map((u) => (
-                  <label key={u} className="pt-choice">
-                    <input type="radio" name="rq-urgency" checked={d.urgency === u} onChange={() => set({ urgency: u })} />
-                    <span className="pt-choice-body"><strong>{u.replace('–', ' to ')}</strong></span>
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-
-            <Field label={t('customer.window')} htmlFor="rq-window">
+            <Field label={t('customer.description')} error={errors.description} htmlFor="rq-description" help="Contact details are removed automatically until a booking is locked.">
               {(a) => (
-                <select {...a} className="lw-select" value={d.preferredWindow} onChange={(e) => set({ preferredWindow: e.target.value })}>
-                  {ARRIVAL_WINDOWS.map((w) => (
-                    <option key={w} value={w}>{w.replace(' – ', ' to ')}</option>
-                  ))}
-                </select>
+                <textarea
+                  {...a}
+                  className="lw-textarea"
+                  rows={4}
+                  value={d.description}
+                  placeholder="What is wrong, where it is, and when it started. For example: the mixer tap drips constantly and there is a small leak under the sink. Access is through the back door."
+                  onChange={(e) => set({ description: e.target.value })}
+                  aria-required="true"
+                />
               )}
             </Field>
+
+            <div className="cu-rq-when">
+              <fieldset className="pt-fieldset">
+                <legend className="pt-label">{t('customer.urgency')}</legend>
+                <div className="pt-choices pt-choices--compact cu-rq-urgency">
+                  {URGENCY_OPTIONS.map((u) => (
+                    <label key={u} className="pt-choice">
+                      <input type="radio" name="rq-urgency" checked={d.urgency === u} onChange={() => set({ urgency: u })} />
+                      <span className="pt-choice-body"><strong>{u.replace('–', ' to ')}</strong></span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+              <Field label={t('customer.window')} htmlFor="rq-window">
+                {(a) => (
+                  <select {...a} className="lw-select" value={d.preferredWindow} onChange={(e) => set({ preferredWindow: e.target.value })}>
+                    {ARRIVAL_WINDOWS.map((w) => (
+                      <option key={w} value={w}>{w.replace(' – ', ' to ')}</option>
+                    ))}
+                  </select>
+                )}
+              </Field>
+            </div>
+
+            <fieldset className="pt-fieldset">
+              <legend className="pt-label">{t('customer.address')}</legend>
+              <div className="pt-choices pt-choices--compact cu-rq-addr">
+                {addresses.map((a) => (
+                  <label key={a.id} className="pt-choice">
+                    <input type="radio" name="rq-addr" checked={d.addressId === a.id} onChange={() => set({ addressId: a.id })} />
+                    <span className="pt-choice-body">
+                      <strong>{a.label}</strong>
+                      <span>{a.line}, {a.postcode}</span>
+                    </span>
+                  </label>
+                ))}
+                <label className="pt-choice">
+                  <input type="radio" name="rq-addr" checked={d.addressId === 'new'} onChange={() => set({ addressId: 'new' })} />
+                  <span className="pt-choice-body">
+                    <strong>A different address</strong>
+                    <span>Enter it below</span>
+                  </span>
+                </label>
+              </div>
+            </fieldset>
+            {d.addressId === 'new' && (
+              <div className="pt-form-row cu-rq-newaddr">
+                <Field label="Street address" error={errors.line} htmlFor="rq-line">
+                  {(a) => <input {...a} className="lw-input" autoComplete="street-address" placeholder="Flat 4, 22 Arlington Road, Camden" value={d.line} onChange={(e) => set({ line: e.target.value })} />}
+                </Field>
+                <Field label="Postcode" error={errors.postcode} htmlFor="rq-postcode">
+                  {(a) => <input {...a} className="lw-input" autoComplete="postal-code" placeholder="NW1 7HU" value={d.postcode} onChange={(e) => set({ postcode: e.target.value })} />}
+                </Field>
+              </div>
+            )}
 
             <div className="pt-field">
               <span className="pt-label">
@@ -246,7 +302,7 @@ export default function RequestQuotePage() {
               </span>
               {d.photos.length < MAX_PHOTOS && (
                 <label
-                  className="pt-drop"
+                  className="pt-drop cu-rq-drop"
                   onDragOver={(e) => {
                     e.preventDefault();
                     e.currentTarget.classList.add('is-over');
@@ -258,9 +314,11 @@ export default function RequestQuotePage() {
                     addPhotos(e.dataTransfer.files);
                   }}
                 >
-                  <CameraIcon size={22} />
-                  <strong>Add photos of the problem</strong>
-                  <span className="pt-small">Drop images here or choose files. They are resized before upload.</span>
+                  <CameraIcon size={20} />
+                  <span>
+                    <strong>Add photos of the problem</strong>
+                    <span className="pt-small"> Drop images here or choose files.</span>
+                  </span>
                   <input type="file" accept="image/*" multiple className="visually-hidden" onChange={(e) => { addPhotos(e.target.files); e.target.value = ''; }} />
                 </label>
               )}
@@ -276,37 +334,8 @@ export default function RequestQuotePage() {
                   ))}
                 </div>
               )}
-              <div className={`pt-help ${errors.photos ? 'is-error' : ''}`}>{errors.photos || ''}</div>
+              {errors.photos && <div className="pt-help is-error" role="alert">{errors.photos}</div>}
             </div>
-
-            <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
-              <legend className="pt-label" style={{ marginBottom: 6 }}>{t('customer.address')}</legend>
-              <div className="pt-choices">
-                {addresses.map((a) => (
-                  <label key={a.id} className="pt-choice">
-                    <input type="radio" name="rq-addr" checked={d.addressId === a.id} onChange={() => set({ addressId: a.id })} />
-                    <span className="pt-choice-body">
-                      <strong>{a.label}</strong>
-                      <span>{a.line}, {a.postcode}</span>
-                    </span>
-                  </label>
-                ))}
-                <label className="pt-choice">
-                  <input type="radio" name="rq-addr" checked={d.addressId === 'new'} onChange={() => set({ addressId: 'new' })} />
-                  <span className="pt-choice-body"><strong>A different address</strong></span>
-                </label>
-              </div>
-            </fieldset>
-            {d.addressId === 'new' && (
-              <div className="pt-form-row">
-                <Field label="Street address" error={errors.line} htmlFor="rq-line">
-                  {(a) => <input {...a} className="lw-input" autoComplete="street-address" value={d.line} onChange={(e) => set({ line: e.target.value })} />}
-                </Field>
-                <Field label="Postcode" error={errors.postcode} htmlFor="rq-postcode">
-                  {(a) => <input {...a} className="lw-input" autoComplete="postal-code" placeholder="NW1 7HU" value={d.postcode} onChange={(e) => set({ postcode: e.target.value })} />}
-                </Field>
-              </div>
-            )}
           </div>
         </Panel>
       )}
@@ -406,24 +435,52 @@ export default function RequestQuotePage() {
         </Panel>
       )}
 
-      <div className="cu-wizard-nav">
-        {d.step > 0 ? (
-          <button type="button" className="lw-btn lw-btn-outline" onClick={() => go(d.step - 1)}>
-            {t('action.back')}
-          </button>
-        ) : (
-          <Link to="/customer" className="lw-btn pt-btn-ghost">{t('action.cancel')}</Link>
-        )}
-        {d.step < 2 ? (
-          <button type="button" className="lw-btn lw-btn-primary" onClick={() => go(d.step + 1)} disabled={d.step === 1 && shown.length === 0}>
-            {t('customer.next')}
-          </button>
-        ) : (
-          <button type="button" className="lw-btn lw-btn-primary" onClick={send} aria-busy={sending || undefined}>
-            {sending ? <Spinner /> : <SendIcon size={16} />} {t('customer.sendRequest')}
-          </button>
-        )}
       </div>
-    </div>
+
+      {/* Live summary of the request, with the step buttons always in reach */}
+      <aside className="cu-rail cu-rq-side" aria-labelledby="rq-sum-h">
+        <section>
+          <h2 id="rq-sum-h">Your request</h2>
+          <dl className="cu-rail-dl cu-rq-dl">
+            <dt>Trade</dt>
+            <dd>{category?.name || 'Not chosen'}{d.subService ? `, ${d.subService}` : ''}</dd>
+            <dt>Job</dt>
+            <dd className={summaryJob ? '' : 'pt-muted'}>{summaryJob || 'Not described yet'}</dd>
+            <dt>Urgency</dt>
+            <dd>{d.urgency.replace('–', ' to ')}</dd>
+            <dt>Arrival</dt>
+            <dd>{d.preferredWindow.replace(' – ', ' to ')}</dd>
+            <dt>Address</dt>
+            <dd className={summaryAddr ? '' : 'pt-muted'}>{summaryAddr || 'Not set'}</dd>
+            <dt>Photos</dt>
+            <dd>{d.photos.length ? `${d.photos.length} attached` : 'None'}</dd>
+            <dt>Trader</dt>
+            <dd className={trader ? 'pt-strong' : 'pt-muted'}>{trader?.name || 'Chosen in step 2'}</dd>
+          </dl>
+        </section>
+        <section className="cu-rq-actions">
+          {d.step < 2 ? (
+            <button type="button" className="lw-btn lw-btn-primary" onClick={() => go(d.step + 1)} disabled={d.step === 1 && shown.length === 0}>
+              {d.step === 0 ? `${t('customer.next')}: ${stepLabels[1].toLowerCase()}` : `${t('customer.next')}: ${stepLabels[2].toLowerCase()}`}
+            </button>
+          ) : (
+            <button type="button" className="lw-btn lw-btn-primary" onClick={send} aria-busy={sending || undefined} disabled={sending}>
+              {sending ? <Spinner /> : <SendIcon size={16} />} {t('customer.sendRequest')}
+            </button>
+          )}
+          {d.step > 0 ? (
+            <button type="button" className="lw-btn lw-btn-outline" onClick={() => go(d.step - 1)}>
+              {t('action.back')}
+            </button>
+          ) : (
+            <Link to="/customer" className="lw-btn pt-btn-ghost">{t('action.cancel')}</Link>
+          )}
+          <p className="cu-rail-note">
+            <CheckIcon size={14} /> Nothing is booked until you accept a fixed quote. You pay after the work is done.
+          </p>
+        </section>
+      </aside>
+      </div>
+    </>
   );
 }

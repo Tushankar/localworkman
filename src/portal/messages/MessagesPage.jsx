@@ -8,20 +8,23 @@ import {
   ChevronLeftIcon,
   DownloadIcon,
   InboxIcon,
+  ListIcon,
   LockIcon,
   PhoneIcon,
   PlusIcon,
   SearchIcon,
-  ShieldIcon,
   StarFilledIcon,
+  XIcon,
 } from '../../components/Icons';
+import { QUOTABLE_STAGES } from '../../constants/defaultState';
 import { useMarketplace } from '../../hooks/useMarketplace';
 import { ACCOUNT_TYPES, unreadCountFor } from '../../services/marketplaceService';
 import { downloadJobDossierPDF } from '../../utils/exporters';
-import { formatGBP, initials } from '../../utils/formatters';
-import { fmtDate, fmtTime, timeAgo } from '../../utils/time';
+import { formatGBP } from '../../utils/formatters';
+import { fmtDate, fmtTime } from '../../utils/time';
 import { ChatThread, Composer } from '../job/ChatThread';
-import { Badge, Dialog, EmptyState, Field, MoneyInput, Segmented, SkeletonRows, StageBadge, useLoad, useUrlState } from '../ui';
+import { Avatar, Badge, Dialog, EmptyState, Field, MoneyInput, SkeletonRows, StageBadge, useLoad, useUrlState } from '../ui';
+import { useStickyColumns } from '../useStickyColumns';
 
 const CLOSED = ['PAID & CLOSED', 'CANCELLED', 'DECLINED'];
 const BOOKED = ['SCHEDULED', 'WORK COMPLETED', 'PAID & CLOSED'];
@@ -49,6 +52,7 @@ export default function MessagesPage() {
   const [filter, setFilter] = useUrlState('show', 'all');
   const [detailsOpen, setDetailsOpen] = useState(false);
   const loading = useLoad('inbox');
+  useStickyColumns(); // measures the top bar so the inbox fills exactly the space under it
 
   const conversations = useMemo(() => {
     const rows = myJobs.map((j) => {
@@ -96,12 +100,25 @@ export default function MessagesPage() {
   }, [active?.id, activeLen]);
 
   useEffect(() => setDetailsOpen(false), [id]);
+  useEffect(() => {
+    if (!detailsOpen) return undefined;
+    const onKey = (e) => e.key === 'Escape' && setDetailsOpen(false);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [detailsOpen]);
+
+  const filters = [
+    { value: 'all', label: 'All', count: counts.all },
+    { value: 'unread', label: 'Unread', count: counts.unread },
+    { value: 'active', label: 'Active', count: counts.active },
+    { value: 'closed', label: 'Closed', count: counts.closed },
+  ];
 
   return (
-    <section className={`pt-panel pt-inbox ${active ? 'has-active' : ''} ${detailsOpen ? 'is-details-open' : ''} ${active ? '' : 'is-no-details'}`} aria-label="Messages">
+    <section className={`pt-panel pt-inbox ${active ? 'has-active' : ''} ${detailsOpen ? 'is-details-open' : ''}`} aria-label="Messages">
       <div className="pt-inbox-list">
         <div className="pt-inbox-head">
-          <div className="pt-row pt-row--between">
+          <div className="pt-inbox-title">
             <h1>Messages</h1>
             {party === 'customer' && (
               <Link to="/request-quote" className="lw-btn lw-btn-outline lw-btn-sm">
@@ -114,19 +131,16 @@ export default function MessagesPage() {
             <label htmlFor="inbox-q" className="visually-hidden">
               Search conversations
             </label>
-            <input id="inbox-q" className="lw-input" type="search" placeholder="Name, job or reference" value={q} onChange={(e) => setQ(e.target.value)} />
+            <input id="inbox-q" className="lw-input" type="search" placeholder="Search by name, job or reference" value={q} onChange={(e) => setQ(e.target.value)} />
           </div>
-          <Segmented
-            label="Filter conversations"
-            value={filter}
-            onChange={setFilter}
-            options={[
-              { value: 'all', label: 'All' },
-              { value: 'unread', label: 'Unread', count: counts.unread },
-              { value: 'active', label: 'Active' },
-              { value: 'closed', label: 'Closed' },
-            ]}
-          />
+          <div className="pt-chips" role="group" aria-label="Filter conversations">
+            {filters.map((f) => (
+              <button key={f.value} type="button" className="pt-chip" aria-pressed={filter === f.value} onClick={() => setFilter(f.value)}>
+                {f.label}
+                {f.count > 0 && <span className="pt-chip-count">{f.count}</span>}
+              </button>
+            ))}
+          </div>
         </div>
         {loading ? (
           <SkeletonRows rows={6} />
@@ -158,22 +172,22 @@ export default function MessagesPage() {
                   className={`pt-conv ${c.unread ? 'is-unread' : ''}`}
                   aria-current={c.job.id === id ? 'page' : undefined}
                 >
-                  <span className="pt-avatar" aria-hidden="true">
-                    {initials(c.name)}
-                  </span>
+                  <Avatar name={c.name} />
                   <span className="pt-conv-main">
-                    <span className="pt-conv-name">{c.name}</span>
+                    <span className="pt-conv-top">
+                      <span className="pt-conv-name">{c.name}</span>
+                      <time dateTime={c.lastAt}>{sameDay(c.lastAt) ? fmtTime(c.lastAt) : fmtDate(c.lastAt)}</time>
+                    </span>
                     <span className="pt-conv-job">{c.job.title}</span>
-                    <span className="pt-conv-preview">{previewOf(c.last, party)}</span>
-                  </span>
-                  <span className="pt-conv-side">
-                    <time dateTime={c.lastAt}>{sameDay(c.lastAt) ? fmtTime(c.lastAt) : timeAgo(c.lastAt)}</time>
-                    {c.unread > 0 && (
-                      <span className="pt-unread-count">
-                        {c.unread}
-                        <span className="visually-hidden"> unread</span>
-                      </span>
-                    )}
+                    <span className="pt-conv-bottom">
+                      <span className="pt-conv-preview">{previewOf(c.last, party)}</span>
+                      {c.unread > 0 && (
+                        <span className="pt-unread-count">
+                          {c.unread}
+                          <span className="visually-hidden"> unread</span>
+                        </span>
+                      )}
+                    </span>
                   </span>
                 </Link>
               </li>
@@ -191,7 +205,7 @@ export default function MessagesPage() {
         )}
       </div>
 
-      {active && <DetailsPane job={active} party={party} rawState={rawState} />}
+      {active && detailsOpen && <DetailsPane job={active} party={party} rawState={rawState} onClose={() => setDetailsOpen(false)} />}
     </section>
   );
 }
@@ -205,9 +219,7 @@ function ThreadPane({ job, party, base, onToggleDetails, detailsOpen }) {
         <Link to={base} className="pt-iconbtn pt-inbox-back" aria-label="Back to conversations">
           <ChevronLeftIcon size={18} />
         </Link>
-        <span className="pt-avatar" aria-hidden="true">
-          {initials(other)}
-        </span>
+        <Avatar name={other} />
         <div className="pt-thread-head-main">
           <strong>{other}</strong>
           <span>
@@ -220,8 +232,10 @@ function ThreadPane({ job, party, base, onToggleDetails, detailsOpen }) {
         <Link to={`/${party}/jobs/${job.id}`} className="lw-btn lw-btn-outline lw-btn-sm pt-hide-sm">
           Open job
         </Link>
-        <button type="button" className="pt-iconbtn pt-details-toggle" aria-expanded={detailsOpen} aria-label="Job details" onClick={onToggleDetails}>
-          <ShieldIcon size={18} />
+        <button type="button" className="lw-btn lw-btn-sm pt-btn-ghost pt-details-toggle" aria-expanded={detailsOpen} aria-controls="inbox-details" onClick={onToggleDetails}>
+          <ListIcon size={16} />
+          <span className="pt-hide-sm">Job details</span>
+          <span className="visually-hidden"> for {job.id}</span>
         </button>
       </div>
       <ChatThread job={job} viewer={party} proposalActions={party === 'customer' ? <CustomerQuoteActions job={job} /> : null} counterActions={party === 'trader' ? <TraderCounterActions job={job} /> : null} />
@@ -382,7 +396,7 @@ function TraderCounterActions({ job }) {
 
 // ---------- details ----------
 
-function DetailsPane({ job, party, rawState }) {
+function DetailsPane({ job, party, rawState, onClose }) {
   const trader = rawState.traders.find((t) => t.id === job.traderId);
   const customer = rawState.users.find((u) => u.id === job.customerId);
   const engineer = job.assignedTo ? rawState.users.find((u) => u.id === job.assignedTo) : null;
@@ -391,7 +405,13 @@ function DetailsPane({ job, party, rawState }) {
   const p = job.proposal;
 
   return (
-    <aside className="pt-inbox-details" aria-label="Job details">
+    <aside className="pt-inbox-details" id="inbox-details" aria-label="Job details">
+      <div className="pt-inbox-details-head">
+        <h2>Job details</h2>
+        <button type="button" className="pt-iconbtn" aria-label="Close job details" onClick={onClose}>
+          <XIcon size={18} />
+        </button>
+      </div>
       <section>
         <h2>{party === 'customer' ? 'Trader' : 'Customer'}</h2>
         {party === 'customer' && trader ? (
@@ -483,7 +503,7 @@ function DetailsPane({ job, party, rawState }) {
           </p>
         )}
         <Link to={`/${party}/jobs/${job.id}`} className="lw-btn lw-btn-outline lw-btn-sm">
-          {party === 'trader' && ['NEW INQUIRY', 'IN NEGOTIATION'].includes(job.stage) ? (p ? 'Revise quote' : 'Send a quote') : 'Open job room'}
+          {party === 'trader' && QUOTABLE_STAGES.includes(job.stage) ? (p ? 'Revise quote' : 'Send a quote') : 'Open job room'}
         </Link>
       </section>
 

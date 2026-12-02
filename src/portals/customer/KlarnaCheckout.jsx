@@ -6,8 +6,8 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CheckIcon, LockIcon } from '../../components/Icons';
 import { useMarketplace } from '../../hooks/useMarketplace';
-import { Dialog, Spinner, splitInThree } from '../../portal/ui';
-import { formatGBP } from '../../utils/formatters';
+import { Dialog, Spinner } from '../../portal/ui';
+import { formatGBP, splitInThree } from '../../utils/formatters';
 import { fmtDate, isoAhead } from '../../utils/time';
 
 const OPTIONS = ['paynow', 'pay30', 'split3'];

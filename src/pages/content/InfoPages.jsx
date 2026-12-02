@@ -8,11 +8,11 @@ import { CheckIcon, SearchIcon } from '../../components/Icons';
 import { ROUTES } from '../../constants/routes';
 import { useMarketplace } from '../../hooks/useMarketplace';
 import { Field } from '../../portal/ui';
+import { EMAIL_RE } from '../../utils/validators';
 import ContentShell, { COMPANY_LINKS, SideCard, SideNav } from './ContentShell';
 
 export { default as AdvertisePage } from '../AdvertisePage';
 
-const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 function Sent({ title, children }) {
   return (

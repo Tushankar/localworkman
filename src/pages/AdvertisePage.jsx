@@ -6,9 +6,9 @@ import { ROUTES } from '../constants/routes';
 import { useMarketplace } from '../hooks/useMarketplace';
 import PublicInnerLayout from '../layouts/PublicInnerLayout';
 import { Field, useUrlState } from '../portal/ui';
+import { EMAIL_RE } from '../utils/validators';
 import { COMPANY_LINKS, usePageTitle } from './content/ContentShell';
 
-const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 const AD_OPTIONS = [
   {

@@ -7,8 +7,9 @@ import { useMarketplace } from '../../hooks/useMarketplace';
 import { liveCategories } from '../../services/categoryService';
 import { fmtDate } from '../../utils/time';
 import { Badge, Banner, EmptyState, Field, MoneyInput, PageHead, Panel, SkeletonRows, Tabs, useLoad, useUrlState } from '../../portal/ui';
-import { CategoryChecklist, CompanyFields, DOC_TONE, downscaleImage, emptyCompany, isCompany, KYC_TONE, normaliseCompany, PostcodeChips, RequiredDocsChecklist, useRequiredDocs, validateCompany } from './common';
-import { ACCOUNT_TYPES, REQUIRED_DOCS } from '../../services/marketplaceService';
+import { DOC_TONE, KYC_TONE } from '../../constants/statusTones';
+import { CategoryChecklist, CompanyFields, downscaleImage, emptyCompany, normaliseCompany, PostcodeChips, RequiredDocsChecklist, useRequiredDocs, validateCompany } from './common';
+import { ACCOUNT_TYPES, isCompany, REQUIRED_DOCS } from '../../services/marketplaceService';
 
 const TABS = ['profile', 'business', 'services', 'trades', 'area', 'portfolio', 'credentials'];
 const MAX_PHOTOS = 8;

@@ -9,7 +9,8 @@ import { formatGBP } from '../../utils/formatters';
 import { fmtDate, timeAgo } from '../../utils/time';
 import { EmptyState, PageHead, Panel, Segmented, Skeleton, SkeletonRows, StageBadge, useLoad, useUrlState } from '../../portal/ui';
 import { hasTraderPermission, TEAM_ROLES, teamRoleOf } from '../../services/marketplaceService';
-import { isCompany, useTeam, useTraderJobs } from './common';
+import { isCompany } from '../../services/marketplaceService';
+import { useTeam, useTraderJobs } from './common';
 
 const value = (j) => (j.proposal ? formatGBP(j.proposal.total) : null);
 

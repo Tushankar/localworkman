@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { EditIcon, PinIcon, PlusIcon } from '../../components/Icons';
 import { useMarketplace } from '../../hooks/useMarketplace';
 import { Banner, Dialog, EmptyState, Field, PageHead, Panel, SkeletonRows, Switch, useLoad } from '../../portal/ui';
-import { outward } from './adminKit';
+import { outwardCode } from '../../utils/validators';
 
 const blank = { original: null, city: '', tag: '', lat: '', lng: '' };
 
@@ -22,8 +22,8 @@ export default function AdminLocations() {
   const counts = (loc) => {
     const d = districts(loc);
     return {
-      traders: s.traders.filter((tr) => (tr.postcodes || []).some((p) => d.includes(outward(p)))).length,
-      jobs: s.jobs.filter((j) => d.includes(outward(j.postcode))).length,
+      traders: s.traders.filter((tr) => (tr.postcodes || []).some((p) => d.includes(outwardCode(p)))).length,
+      jobs: s.jobs.filter((j) => d.includes(outwardCode(j.postcode))).length,
     };
   };
 

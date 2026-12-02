@@ -1,7 +1,7 @@
 import { memo } from 'react';
 import { Link } from 'react-router-dom';
 import { ROUTES } from '../../constants/routes';
-import AccountTypeBadge from '../../portals/customer/AccountTypeBadge';
+import { AccountTypeBadge } from '../../portal/badges';
 import {
   BriefcaseIcon,
   CheckIcon,

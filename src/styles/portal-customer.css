@@ -1,54 +1,312 @@
-/* Hallmark · shape: app screen · genre: modern-minimal · theme: brand (design.md, locked) · scope: app · signature: the job room, a negotiation thread whose proposal card locks into a booking · v2.0.0 */
-/* Hallmark · pre-emit critique: P5 H4 E5 S4 R5 V4 · weakest: H, customer heads stay at the fixed 25px scale so figures and the proposal card carry each screen */
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: brand (design.md, locked) · scope: app · redesign: full · signature: the job ledger, a five-step progress track with the next step in the row · v2.0.0 */
+/* Hallmark · pre-emit critique: tables before cards, one filled primary per screen, figures inline beside the title, no icon tiles, no greeting, no promo blocks · the job room chat takes most of the screen */
 /* Hallmark · waive 26b · :active and :disabled rules for .lw-btn, .pt-iconbtn, .pt-choice and inputs live in portal.css and global.css, loaded before this file · this sheet only adds layout */
 /* customer portal screens. Loaded after portal.css; tokens only, no literal colours or fonts. */
 
-/* Overview: jobs that need the customer */
-.cu-needs { list-style: none; margin: 0; padding: 0; }
-.cu-needs li {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(136px, auto);
-  align-items: center;
-  gap: var(--space-md);
-  padding: var(--space-md) var(--space-lg);
-  border-bottom: var(--rule-hair) solid var(--color-rule);
-}
-.cu-needs li .lw-btn { justify-self: end; }
-.cu-needs li:last-child { border-bottom: 0; }
-.cu-needs-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.cu-needs-text a { border-radius: 4px; }
-.cu-needs-text a:hover { color: var(--color-accent); }
-.cu-needs-text a:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
-.cu-needs-text span { color: var(--color-ink-2); }
-
-/* Job room header */
-.cu-room-head {
+/* ---------- Shell: big logo and a trade search in the top bar ---------- */
+.pt-app--top .pt-topbar-row { flex-wrap: wrap; row-gap: var(--space-xs); padding-block: var(--space-2xs); }
+/* The logo file carries wide white margins: draw it large and pull the margins in */
+.pt-app--top .cu-brand img { height: 84px; width: auto; margin-block: calc(var(--space-sm) * -1); margin-inline: calc(var(--space-lg) * -1) calc(var(--space-md) * -1); }
+.cu-head h1, .cu-section-head h2, .cu-rail h2, .cu-due-head h2, .cu-due-pay h3 { letter-spacing: var(--tracking-tight); }
+.cu-topsearch {
+  flex: 1 1 440px;
+  min-width: 0;
+  max-width: 640px;
   display: flex;
+  gap: var(--space-xs);
+}
+.cu-topsearch .lw-input { flex: 1 1 auto; min-width: 0; height: 40px; }
+.cu-topsearch .cu-topsearch-city { flex: 0 0 140px; }
+.cu-topsearch .lw-btn { height: 40px; white-space: nowrap; }
+.pt-app--top .pt-topbar-end { margin-inline-start: auto; }
+/* Content starts close under the tab row and ends close above the window's edge */
+.pt-app--top .pt-main { padding-top: var(--space-md); padding-bottom: var(--space-lg); }
+
+/* Top-bar search: the homepage's town, radius and trade fields, sized for the bar */
+.cu-topsearch.lw-search-form { flex: 1 1 560px; min-width: 0; max-width: 720px; gap: var(--space-xs); flex-wrap: nowrap; }
+.cu-topsearch .lw-loc-wrap { width: 144px; flex: 0 1 144px; min-width: 112px; height: 44px; }
+.cu-topsearch .lw-radius-wrap { width: 174px; flex: 0 0 174px; height: 44px; }
+.cu-topsearch .lw-radius-wrap .lw-cselect-trigger { height: 44px; padding-inline: var(--space-sm) var(--space-xs); gap: var(--space-xs); font-size: var(--text-xs); white-space: nowrap; }
+.cu-topsearch .lw-query-wrap { flex: 1 1 220px; width: auto; min-width: 0; height: 44px; }
+.cu-topsearch .lw-search-btn { width: 34px; height: 34px; background: var(--color-accent); color: var(--color-accent-ink); }
+.cu-topsearch .lw-search-btn:hover { background: var(--color-accent-hover); }
+.cu-topsearch .lw-search-btn:focus-visible, .cu-topsearch .lw-voice-btn:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.cu-topsearch .lw-voice-btn { color: var(--color-ink-2); }
+.cu-topsearch .lw-voice-btn:hover, .cu-topsearch .lw-voice-btn[aria-pressed="true"] { color: var(--color-accent); }
+.cu-topsearch .lw-dropdown-menu { width: 260px; }
+.cu-topsearch .cu-no-voice .lw-query-input { padding-inline-end: var(--space-xl); }
+/* Too narrow for one line: the search takes its own row under the logo */
+@media (max-width: 78rem) {
+  .cu-topsearch.lw-search-form { order: 3; flex-basis: 100%; max-width: none; }
+}
+.cu-topsearch-none { margin: 0; padding: var(--space-xs) var(--space-sm); font-size: var(--text-xs); color: var(--color-muted); }
+.pt-tabs-nav .pt-nav-link { font-weight: 500; }
+.pt-tabs-nav .pt-nav-link[aria-current="page"] { color: var(--color-ink); font-weight: 600; }
+
+/* ---------- Page head with inline figures ---------- */
+.cu-head {
+  display: flex;
+  flex-wrap: wrap;
   align-items: flex-end;
   justify-content: space-between;
-  gap: var(--space-md);
-  flex-wrap: wrap;
+  gap: var(--space-md) var(--space-xl);
   padding-bottom: var(--space-md);
   border-bottom: var(--rule-hair) solid var(--color-rule);
-  margin-bottom: var(--space-md);
+  margin-bottom: var(--space-lg);
 }
-.cu-room-title { display: flex; flex-direction: column; gap: var(--space-xs); min-width: 0; }
+.cu-head h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: var(--display-weight);
+  line-height: 1.2;
+  letter-spacing: var(--tracking-tight);
+  color: var(--color-ink);
+  overflow-wrap: break-word;
+  min-width: 0;
+}
+.cu-head p { margin: var(--space-2xs) 0 0; color: var(--color-ink-2); }
+.cu-figures { margin: 0; display: flex; flex-wrap: wrap; row-gap: var(--space-xs); }
+.cu-figures > div { padding-inline: var(--space-lg); border-inline-start: var(--rule-hair) solid var(--color-rule); }
+.cu-figures > div:last-child { padding-inline-end: 0; }
+.cu-figures dt { font-size: var(--text-xs); color: var(--color-muted); white-space: nowrap; }
+.cu-figures dd {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: var(--display-weight);
+  color: var(--color-ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ---------- Overview layout: ledger and activity, with a side rail ---------- */
+.cu-split { display: flex; flex-wrap: wrap; gap: var(--space-lg) var(--space-xl); align-items: flex-start; }
+.cu-split-main { flex: 999 1 640px; min-width: 0; display: flex; flex-direction: column; gap: var(--space-xl); }
+.cu-section-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-md); margin-bottom: var(--space-xs); }
+.cu-section-head h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-md);
+  font-weight: var(--display-weight);
+  color: var(--color-ink);
+}
+.cu-footnote { margin: var(--space-sm) 0 0; font-size: var(--text-xs); color: var(--color-muted); }
+
+/* ---------- The job ledger ---------- */
+.cu-ledger {
+  width: 100%;
+  min-width: 760px;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-ink);
+}
+.cu-ledger--full { min-width: 1040px; }
+.cu-ledger th {
+  padding: var(--space-xs) var(--space-sm);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  color: var(--color-muted);
+  text-align: start;
+  white-space: nowrap;
+  border-bottom: var(--rule-hair) solid var(--color-rule-strong);
+}
+.cu-ledger td {
+  padding: var(--space-sm);
+  vertical-align: top;
+  border-bottom: var(--rule-hair) solid var(--color-rule);
+}
+.cu-ledger th:first-child, .cu-ledger td:first-child { padding-inline-start: 0; }
+.cu-ledger th:last-child, .cu-ledger td:last-child { padding-inline-end: 0; }
+.cu-ledger .num { text-align: end; }
+/* Inside a bordered panel the outer cells keep the panel's gutter */
+.pt-panel .cu-ledger th:first-child, .pt-panel .cu-ledger td:first-child { padding-inline-start: var(--space-lg); }
+.pt-panel .cu-ledger th:last-child, .pt-panel .cu-ledger td:last-child { padding-inline-end: var(--space-lg); }
+.pt-panel .cu-ledger tbody tr:last-child td { border-bottom: 0; }
+.cu-ledger tr.is-clickable { cursor: pointer; transition: background-color var(--dur-micro) var(--ease-out); }
+.cu-ledger tr.is-clickable:hover { background: var(--color-paper-2); }
+.cu-ledger-title { display: block; color: var(--color-ink); font-weight: 600; border-radius: 4px; max-width: 42ch; }
+.cu-ledger-title:hover { color: var(--color-accent); }
+.cu-ledger-title:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.cu-ledger-sub { display: block; font-size: var(--text-xs); color: var(--color-muted); }
+.cu-ledger-flag { display: block; font-size: var(--text-xs); font-weight: 600; color: var(--color-error); }
+.cu-nowrap { white-space: nowrap; }
+.cu-amount { display: inline-flex; flex-direction: column; align-items: flex-end; white-space: nowrap; }
+.cu-amount small { font-size: var(--text-xs); color: var(--color-muted); }
+.cu-next-btn { white-space: nowrap; }
+.cu-next-text { font-size: var(--text-xs); color: var(--color-ink-2); white-space: nowrap; }
+
+/* Five-step progress track */
+.cu-track { display: flex; flex-direction: column; gap: var(--space-2xs); min-width: 0; }
+.cu-track-bar { display: flex; gap: var(--space-2xs); margin-top: var(--space-2xs); }
+.cu-track-bar i { display: block; width: 22px; height: 4px; background: var(--color-rule-strong); }
+.cu-track-bar i.is-done { background: var(--color-ink); }
+.cu-track-bar i.is-current { background: var(--color-accent); }
+.cu-track-bar i.is-ok { background: var(--color-verified); }
+.cu-track--wide .cu-track-bar i { width: 32px; }
+.cu-track-label { font-size: var(--text-xs); color: var(--color-ink-2); white-space: nowrap; }
+.cu-track-label.is-warn { color: var(--color-warn); font-weight: 600; }
+.cu-track-label.is-danger { color: var(--color-error); font-weight: 600; }
+.cu-track-label.is-ok { color: var(--color-verified); font-weight: 600; }
+.cu-track-label.is-muted { color: var(--color-muted); }
+
+/* Recent activity */
+.cu-activity { list-style: none; margin: 0; padding: 0; font-size: var(--text-sm); }
+.cu-activity li {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr) auto;
+  gap: var(--space-md);
+  padding: var(--space-xs) 0;
+  border-top: var(--rule-hair) solid var(--color-rule);
+}
+.cu-activity li:first-child { border-top-color: var(--color-rule-strong); }
+.cu-activity li:last-child { border-bottom: var(--rule-hair) solid var(--color-rule); }
+.cu-activity time { color: var(--color-muted); white-space: nowrap; }
+
+/* Side rail: next visit, unread messages, book again */
+.cu-rail {
+  flex: 1 1 300px;
+  min-width: 0;
+  max-width: 100%;
+  padding: var(--space-2xs) var(--space-lg);
+  background: var(--color-paper-2);
+  border-radius: var(--radius-card);
+  font-size: var(--text-sm);
+}
+.cu-rail > section { padding-block: var(--space-md); }
+.cu-rail > section + section { border-top: var(--rule-hair) solid var(--color-rule-strong); }
+.cu-rail h2 {
+  margin: 0 0 var(--space-xs);
+  font-family: var(--font-display);
+  font-size: var(--text-md);
+  font-weight: var(--display-weight);
+  color: var(--color-ink);
+}
+.cu-rail-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-sm); }
+.cu-rail-head h2 { margin-bottom: var(--space-2xs); }
+.cu-rail-head a, .cu-rail-links a, .cu-rail-links .cu-linkbtn { font-weight: 600; color: var(--color-accent); border-radius: 4px; }
+.cu-rail-head a:hover, .cu-rail-links a:hover { color: var(--color-accent-hover); text-decoration: underline; }
+.cu-rail-head a:focus-visible, .cu-rail-links a:focus-visible, .cu-linkbtn:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.cu-rail-dl { margin: 0; display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: var(--space-2xs) var(--space-sm); }
+.cu-rail-dl dt { color: var(--color-muted); }
+.cu-rail-dl dd { margin: 0; }
+.cu-rail-links { display: flex; flex-wrap: wrap; gap: var(--space-xs) var(--space-lg); margin-top: var(--space-sm); font-size: var(--text-sm); }
+.cu-rail-empty, .cu-rail-note { margin: 0; font-size: var(--text-xs); color: var(--color-muted); }
+.cu-rail-note { margin-top: var(--space-xs); }
+.cu-rail-list { list-style: none; margin: 0; padding: 0; }
+.cu-rail-list > li { border-bottom: var(--rule-hair) solid var(--color-rule); }
+.cu-rail-list > li:last-child { border-bottom: 0; }
+.cu-rail-list a { display: block; padding-block: var(--space-xs); color: var(--color-ink); border-radius: 4px; }
+.cu-rail-list a:hover .cu-rail-text { color: var(--color-ink); }
+.cu-rail-list a:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.cu-rail-row { display: flex; justify-content: space-between; gap: var(--space-xs); }
+.cu-rail-row time { font-size: var(--text-xs); color: var(--color-muted); white-space: nowrap; }
+.cu-rail-text { display: block; color: var(--color-ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cu-rail-sub { display: block; font-size: var(--text-xs); color: var(--color-muted); }
+.cu-again { display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); padding-block: var(--space-xs); }
+.cu-again a.pt-strong { display: inline; padding: 0; }
+.cu-again-score { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.cu-again-score small { font-size: var(--text-xs); color: var(--color-muted); }
+.cu-linkbtn { padding: 0; border: 0; background: none; font: inherit; cursor: pointer; }
+.cu-linkbtn:hover { text-decoration: underline; }
+
+/* ---------- Payments: the invoice due, beside the ways to pay ---------- */
+.cu-due {
+  display: flex;
+  flex-wrap: wrap;
+  margin-bottom: var(--space-lg);
+  border: var(--rule-hair) solid var(--color-rule-strong);
+  border-radius: var(--radius-card);
+  background: var(--color-paper);
+  overflow: hidden;
+}
+.cu-due-invoice { flex: 1 1 420px; min-width: 0; padding: var(--space-lg); }
+.cu-due-pay { flex: 1 1 380px; min-width: 0; padding: var(--space-lg); background: var(--color-paper-2); border-inline-start: var(--rule-hair) solid var(--color-rule); }
+.cu-due-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-xs) var(--space-md); }
+.cu-due-head h2 { margin: 0; font-family: var(--font-display); font-size: var(--text-lg); font-weight: var(--display-weight); color: var(--color-ink); }
+.cu-due-date { font-size: var(--text-sm); font-weight: 600; color: var(--color-warn); }
+.cu-due-sub { margin: var(--space-2xs) 0 0; font-size: var(--text-sm); color: var(--color-ink-2); }
+.cu-sum { width: 100%; margin-top: var(--space-sm); border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.cu-sum th, .cu-sum td { padding: var(--space-xs) 0; border-top: var(--rule-hair) solid var(--color-rule); }
+.cu-sum th { text-align: start; font-weight: 400; color: var(--color-ink-2); }
+.cu-sum td { text-align: end; color: var(--color-ink); }
+.cu-sum-total th, .cu-sum-total td { border-top-color: var(--color-ink); padding-block: var(--space-sm); }
+.cu-sum-total th { font-weight: 600; color: var(--color-ink); }
+.cu-sum-total td { font-family: var(--font-display); font-size: var(--text-xl); font-weight: var(--display-weight); }
+.cu-due-pay h3 { margin: 0 0 var(--space-sm); font-family: var(--font-display); font-size: var(--text-md); font-weight: var(--display-weight); color: var(--color-ink); }
+.cu-pay-ways { margin: 0; display: grid; grid-template-columns: 128px minmax(0, 1fr); font-size: var(--text-sm); }
+.cu-pay-ways dt, .cu-pay-ways dd { padding: var(--space-xs) 0; border-top: var(--rule-hair) solid var(--color-rule); }
+.cu-pay-ways dt { font-weight: 600; color: var(--color-ink); }
+.cu-pay-ways dd { margin: 0; color: var(--color-ink-2); }
+.cu-due-btn { width: 100%; margin-top: var(--space-md); }
+.cu-due-note { margin: var(--space-sm) 0 0; font-size: var(--text-xs); color: var(--color-ink-2); }
+
+/* ---------- Job room ---------- */
+/* Compact header: title and meta on the left, progress and the dossier button on one line at the right */
+.pt-crumbs:has(+ .cu-room-head) { margin-bottom: var(--space-2xs); }
+.cu-room-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-xs) var(--space-lg);
+  flex-wrap: wrap;
+  padding-bottom: var(--space-sm);
+  border-bottom: var(--rule-hair) solid var(--color-rule);
+  margin-bottom: var(--space-sm);
+}
+.cu-room-title { display: flex; flex-direction: column; gap: var(--space-3xs); min-width: 0; }
 .cu-room-title h1 {
   margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(1.5rem, 1.4vw + 1rem, 1.875rem);
+  font-size: var(--text-xl);
   font-weight: var(--display-weight);
-  line-height: 1.15;
-  letter-spacing: var(--tracking-display);
-  text-wrap: balance;
+  line-height: 1.2;
+  letter-spacing: var(--tracking-tight);
+  overflow-wrap: break-word;
 }
-.cu-progress {
-  padding: var(--space-md) var(--space-lg);
-  margin-bottom: var(--space-md);
-  border: var(--rule-hair) solid var(--color-rule);
-  border-radius: var(--radius-card);
-  background: var(--color-paper);
+.cu-room-meta { margin: 0; font-size: var(--text-sm); color: var(--color-ink-2); }
+.cu-room-side { display: flex; flex-direction: row; align-items: center; gap: var(--space-md); }
+.cu-room-side .cu-track-bar { margin-top: 0; }
+/* The chat is the room: wider and taller than the default thread */
+.pt-room.cu-room { grid-template-columns: minmax(0, 1fr) 360px; gap: var(--space-lg); }
+/* The chat fills the window under the sticky top bar, so it can hold still while the side column scrolls */
+.cu-room .pt-chat { height: calc(100dvh - var(--cu-sticky-top, 136px) - var(--space-md)); min-height: 360px; }
+
+/* ---------- Settings: one page of sections, title on the left, controls on the right ---------- */
+.cu-head-aside { margin: 0; font-size: var(--text-sm); color: var(--color-ink-2); }
+.cu-settings { display: flex; flex-direction: column; }
+.cu-set {
+  display: grid;
+  grid-template-columns: minmax(200px, 300px) minmax(0, 1fr);
+  gap: var(--space-md) var(--space-xl);
+  padding-block: var(--space-lg);
+  border-bottom: var(--rule-hair) solid var(--color-rule);
 }
+.cu-set:first-child { padding-top: 0; }
+.cu-set:last-child { border-bottom: 0; }
+/* The short title column holds still while the section's controls scroll past */
+.cu-set-head { position: sticky; top: var(--cu-sticky-top, 136px); align-self: start; }
+.cu-set-head h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-md);
+  font-weight: var(--display-weight);
+  letter-spacing: var(--tracking-tight);
+  color: var(--color-ink);
+}
+.cu-set-head p { margin: var(--space-2xs) 0 0; font-size: var(--text-xs); color: var(--color-muted); }
+.cu-set-body { min-width: 0; }
+.cu-set-form { max-width: 640px; }
+.cu-set-actions { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-sm); margin-top: var(--space-md); }
+.cu-set-undo, .cu-set-empty { margin: 0 0 var(--space-sm); font-size: var(--text-sm); color: var(--color-ink-2); }
+.cu-set-rowactions { display: inline-flex; gap: var(--space-md); white-space: nowrap; }
+.cu-ledger--compact { min-width: 520px; max-width: 760px; }
+.cu-lang { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--space-xs); }
+.cu-linkbtn { color: var(--color-accent); font-weight: 600; border-radius: 4px; }
+.cu-linkbtn:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.cu-linkbtn--danger { color: var(--color-error); }
 .pt-room .pt-stack > .pt-panel + .pt-panel { margin-top: 0; }
 
 .cu-pay-total {
@@ -62,7 +320,7 @@
 .cu-reply {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-2xs);
   padding: var(--space-sm) var(--space-md);
   border-radius: var(--radius-sm);
   background: var(--color-paper-2);
@@ -83,7 +341,7 @@
 }
 .cu-pref-list li:first-child { padding-top: 0; }
 .cu-pref-list li:last-child { border-bottom: 0; padding-bottom: 0; }
-.cu-pref-list li > div { display: flex; flex-direction: column; gap: 2px; }
+.cu-pref-list li > div { display: flex; flex-direction: column; gap: var(--space-3xs); }
 
 /* Request a quote: trader choice */
 .cu-traders { display: flex; flex-direction: column; gap: var(--space-xs); padding: var(--space-md) var(--space-lg); }
@@ -91,9 +349,29 @@
 .cu-trader-top { display: flex; align-items: center; gap: var(--space-xs); flex-wrap: wrap; }
 .cu-trader-top strong { font-size: var(--text-md); }
 .cu-trader-score { font-weight: 700; color: var(--color-accent); font-size: var(--text-sm); }
-.cu-trader-meta { display: flex; flex-wrap: wrap; gap: 4px var(--space-md); color: var(--color-ink-2); }
-.cu-rating { display: inline-flex; align-items: center; gap: 4px; }
+.cu-trader-meta { display: flex; flex-wrap: wrap; gap: var(--space-2xs) var(--space-md); color: var(--color-ink-2); }
+.cu-rating { display: inline-flex; align-items: center; gap: var(--space-2xs); }
 .cu-rating svg { color: var(--color-warn); }
+
+/* Request a quote: the form on the left, a live summary with the step buttons on the right */
+.cu-rq-head .cu-rq-steps { margin: 0; }
+.cu-rq { display: flex; flex-wrap: wrap; gap: var(--space-lg); align-items: flex-start; }
+.cu-rq-main { flex: 999 1 600px; min-width: 0; }
+.cu-rq-side { flex: 1 1 300px; max-width: 100%; }
+.cu-rq-form { gap: var(--space-md); }
+.cu-rq-when { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: var(--space-md); align-items: start; }
+.cu-rq-urgency { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* No reserved blank help lines under fields that have nothing to say */
+.cu-rq-form .pt-help:empty { display: none; }
+.cu-rq-addr { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+.cu-rq-drop { flex-direction: row; align-items: center; justify-content: flex-start; gap: var(--space-sm); padding: var(--space-sm) var(--space-md); text-align: start; }
+.cu-rq-drop .pt-small { color: var(--color-muted); }
+.cu-rq-dl { grid-template-columns: 64px minmax(0, 1fr); }
+.cu-rq-dl dd { overflow-wrap: anywhere; }
+.cu-rq-actions { display: flex; flex-direction: column; gap: var(--space-xs); }
+.cu-rq-actions .lw-btn { width: 100%; justify-content: center; }
+.cu-rq-actions .cu-rail-note { display: flex; gap: var(--space-2xs); align-items: flex-start; margin-top: var(--space-2xs); }
+.cu-rq-actions .cu-rail-note svg { flex-shrink: 0; margin-top: 2px; color: var(--color-verified); }
 
 .cu-wizard-nav {
   display: flex;
@@ -103,9 +381,36 @@
 }
 
 @media (max-width: 60rem) {
-  .cu-needs li { grid-template-columns: minmax(0, 1fr); gap: var(--space-xs); padding: var(--space-sm) var(--space-md); }
-  .cu-needs li .lw-btn, .cu-needs li .pt-badge { justify-self: start; }
+  .cu-topsearch.lw-search-form { flex-wrap: wrap; order: 3; flex-basis: 100%; max-width: none; }
+  .cu-topsearch .lw-loc-wrap { flex: 1 1 140px; }
+  .cu-topsearch .lw-radius-wrap { flex: 1 1 140px; }
+  .cu-topsearch .lw-query-wrap { flex-basis: 100%; }
+  .pt-app--top .cu-brand img { height: 64px; margin-block: calc(var(--space-xs) * -1); }
+  .cu-figures > div:first-child { padding-inline-start: 0; border-inline-start: 0; }
+  .cu-room-side { align-items: flex-start; }
+  .cu-room .pt-chat { height: 78dvh; min-height: 480px; }
+  .cu-set { grid-template-columns: minmax(0, 1fr); gap: var(--space-sm); }
+  .cu-rq-when, .cu-rq-urgency { grid-template-columns: minmax(0, 1fr); }
+  .cu-set-head { position: static; }
+  .cu-activity li { grid-template-columns: minmax(0, 1fr) auto; }
+  .cu-activity time { grid-column: 1 / -1; }
+  .cu-due-pay { border-inline-start: 0; border-top: var(--rule-hair) solid var(--color-rule); }
   .cu-traders { padding: var(--space-sm); }
-  .cu-progress { padding: var(--space-sm) var(--space-md); overflow-x: auto; scrollbar-width: none; -ms-overflow-style: none; }
-  .cu-progress::-webkit-scrollbar { display: none; }
+}
+/* Phone: each job row restacks as a block; the title and the next step stay in view */
+@media (max-width: 40rem) {
+  .cu-figures { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-sm) var(--space-md); width: 100%; }
+  .cu-figures > div, .cu-figures > div:last-child { padding-inline: 0; border-inline-start: 0; }
+  .cu-ledger, .cu-ledger--full { min-width: 0; }
+  .cu-ledger thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .cu-ledger tr { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs) var(--space-md); padding: var(--space-sm) 0; border-bottom: var(--rule-hair) solid var(--color-rule); }
+  .pt-panel .cu-ledger tr { padding-inline: var(--space-md); }
+  .cu-ledger td, .pt-panel .cu-ledger td:first-child, .pt-panel .cu-ledger td:last-child { display: block; padding: 0; border: 0; }
+  .cu-ledger td:first-child { flex-basis: 100%; }
+  .cu-ledger .num { text-align: start; }
+  .cu-ledger td:last-child { margin-inline-start: auto; }
+  .cu-amount { align-items: flex-start; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cu-ledger tr.is-clickable { transition: none; }
 }

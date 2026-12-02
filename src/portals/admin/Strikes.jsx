@@ -2,8 +2,7 @@
 // 'Repeat offender' flag. Admins can reset the count after a review.
 import { useState } from 'react';
 import { useMarketplace } from '../../hooks/useMarketplace';
-import { Badge } from '../../portal/ui';
-import { ConfirmDialog } from './adminKit';
+import { Badge, ConfirmDialog } from '../../portal/ui';
 
 export default function Strikes({ user, compact = false }) {
   const { rawState: s, adminUpdate, showToast } = useMarketplace();

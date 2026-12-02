@@ -5,23 +5,22 @@ import logoImg from '../../assets/localworkman-logo.png';
 import { CheckIcon, LockIcon, UploadIcon } from '../../components/Icons';
 import { useMarketplace } from '../../hooks/useMarketplace';
 import { liveCategories } from '../../services/categoryService';
-import { ACCOUNT_TYPES, effectiveSubscription } from '../../services/marketplaceService';
+import { ACCOUNT_TYPES, effectiveSubscription, isCompany } from '../../services/marketplaceService';
+import { UK_POSTCODE } from '../../utils/validators';
 import { formatGBP, vatOf } from '../../utils/formatters';
-import { Field, MoneyInput, Panel, Spinner, useUrlState } from '../../portal/ui';
+import { Banner, Field, MoneyInput, Panel, Spinner, useUrlState } from '../../portal/ui';
 import { LanguageSwitcher } from '../../portal/shell/TopbarControls';
 import {
   CategoryChecklist,
   CompanyFields,
   downscaleImage,
   emptyCompany,
-  isCompany,
   normaliseCompany,
   RequiredDocsChecklist,
   useRequiredDocs,
   validateCompany,
   formatCardNumber,
   formatExpiry,
-  FULL_POSTCODE,
   PostcodeChips,
 } from './common';
 
@@ -234,7 +233,7 @@ function TradesStep({ onNext, onBack }) {
     e.preventDefault();
     const errs = {};
     if (!categoryIds.length) errs.cats = 'Choose at least one trade.';
-    if (!FULL_POSTCODE.test(base.trim())) errs.base = 'Enter your full base postcode, like NW1 7HU.';
+    if (!UK_POSTCODE.test(base.trim())) errs.base = 'Enter your full base postcode, like NW1 7HU.';
     if (!postcodes.length) errs.postcodes = 'Add at least one postcode district you cover.';
     setErrors(errs);
     if (Object.keys(errs).length) {
@@ -362,7 +361,7 @@ function SubscriptionStep({ onBack }) {
     if (!(mm >= 1 && mm <= 12 && yy >= 0)) errs.exp = 'Use MM/YY, like 08/28.';
     if (!/^\d{3,4}$/.test(c.cvc)) errs.cvc = '3 digits on the back.';
     if (!c.name.trim()) errs.name = 'Enter the name on the card.';
-    if (!FULL_POSTCODE.test(c.postcode.trim())) errs.postcode = 'Enter the billing postcode.';
+    if (!UK_POSTCODE.test(c.postcode.trim())) errs.postcode = 'Enter the billing postcode.';
     setErrors(errs);
     const first = Object.keys(errs)[0];
     if (first) {

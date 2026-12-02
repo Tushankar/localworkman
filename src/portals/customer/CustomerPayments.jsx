@@ -7,8 +7,8 @@ import { useMarketplace } from '../../hooks/useMarketplace';
 import { Badge, EmptyState, PageHead, Panel, SkeletonRows, StatRow, useLoad } from '../../portal/ui';
 import { selectMyJobs } from '../../store';
 import { downloadCSV, downloadInvoicePDF } from '../../utils/exporters';
-import { formatGBP, KLARNA_LABELS } from '../../utils/formatters';
-import { fmtDate } from '../../utils/time';
+import { formatGBP, KLARNA_LABELS, splitInThree } from '../../utils/formatters';
+import { fmtDate, isoAhead } from '../../utils/time';
 import KlarnaCheckout from './KlarnaCheckout';
 
 const PAID_CSV = [
@@ -62,12 +62,20 @@ export default function CustomerPayments() {
         />
       )}
 
-      <Panel title={t('customer.due')} flush>
-        {loading ? (
-          <SkeletonRows rows={2} />
-        ) : due.length === 0 ? (
+      {loading ? (
+        <div className="pt-panel">
+          <SkeletonRows rows={3} />
+        </div>
+      ) : due.length === 0 ? (
+        <div className="pt-panel">
           <EmptyState icon={ReceiptIcon} title="Nothing to pay" text="When a trader finishes a job, their invoice appears here. It always matches the price you locked." />
-        ) : (
+        </div>
+      ) : (
+        <DueInvoice job={due[0]} trader={traderOf(due[0])} vatRate={rawState.settings.vatRate} onPay={() => setPayJobId(due[0].id)} />
+      )}
+
+      {!loading && due.length > 1 && (
+      <Panel title={`${due.length - 1} more ${due.length - 1 === 1 ? 'invoice' : 'invoices'} due`} flush>
           <div className="pt-table-wrap">
             <table className="pt-table pt-table--stack">
               <thead>
@@ -80,7 +88,7 @@ export default function CustomerPayments() {
                 </tr>
               </thead>
               <tbody>
-                {due.map((j, i) => (
+                {due.slice(1).map((j) => (
                   <tr key={j.id}>
                     <td data-label="">
                       <div className="pt-cell-title">
@@ -92,7 +100,7 @@ export default function CustomerPayments() {
                     <td data-label={t('customer.col.dueDate')}>{fmtDate(j.invoice.dueAt)}</td>
                     <td data-label={t('customer.col.amount')} className="num pt-strong">{formatGBP(j.invoice.amount)}</td>
                     <td data-label="" className="num">
-                      <button type="button" className={`lw-btn lw-btn-sm ${i === 0 ? 'lw-btn-primary' : 'lw-btn-outline'}`} onClick={() => setPayJobId(j.id)}>
+                      <button type="button" className="lw-btn lw-btn-sm lw-btn-outline" onClick={() => setPayJobId(j.id)}>
                         {t('customer.payKlarna')}
                       </button>
                     </td>
@@ -101,8 +109,8 @@ export default function CustomerPayments() {
               </tbody>
             </table>
           </div>
-        )}
       </Panel>
+      )}
 
       <Panel title={t('customer.paid')} flush>
         {loading ? (
@@ -152,5 +160,71 @@ export default function CustomerPayments() {
 
       <KlarnaCheckout job={payJob} open={!!payJob} onClose={() => setPayJobId(null)} />
     </>
+  );
+}
+
+/** The invoice that is due, itemised, beside the three ways to pay it. */
+function DueInvoice({ job, trader, vatRate, onPay }) {
+  const amount = job.invoice.amount;
+  const parts = splitInThree(amount);
+  const p = job.proposal;
+  const lines = p && p.base + p.parts === amount ? [['Labour', p.base], ['Parts', p.parts]] : [];
+  return (
+    <section className="cu-due" aria-labelledby="cu-due-h">
+      <div className="cu-due-invoice">
+        <div className="cu-due-head">
+          <h2 id="cu-due-h">Invoice {job.invoice.number}</h2>
+          <span className="cu-due-date">Due {fmtDate(job.invoice.dueAt)}</span>
+        </div>
+        <p className="cu-due-sub">
+          {job.traderName}, {job.title}. Issued {fmtDate(job.invoice.issuedAt)}.
+        </p>
+        <table className="cu-sum">
+          <tbody>
+            {lines.map(([label, v]) => (
+              <tr key={label}>
+                <th scope="row">{label}</th>
+                <td>{formatGBP(v)}</td>
+              </tr>
+            ))}
+            <tr className="cu-sum-total">
+              <th scope="row">Total inc. VAT</th>
+              <td>{formatGBP(amount)}</td>
+            </tr>
+          </tbody>
+        </table>
+        {p?.status === 'LOCKED' && (
+          <p className="cu-due-sub">
+            Matches quote v{p.version}
+            {p.notes ? `. ${p.notes}` : '.'}
+          </p>
+        )}
+        <div className="cu-rail-links">
+          <button type="button" className="pt-link cu-linkbtn" onClick={() => downloadInvoicePDF(job, trader, vatRate)}>
+            Download invoice (PDF)
+          </button>
+          <Link to={`/customer/jobs/${job.id}`}>Open the job</Link>
+        </div>
+      </div>
+      <div className="cu-due-pay">
+        <h3>Three ways to pay with Klarna</h3>
+        <dl className="cu-pay-ways">
+          <dt>Pay now</dt>
+          <dd>{formatGBP(amount)} today, by card or bank.</dd>
+          <dt>Pay in 30 days</dt>
+          <dd>
+            {formatGBP(amount)} due {fmtDate(isoAhead({ days: 30 }))}. No interest, no fees if paid on time.
+          </dd>
+          <dt>Pay in 3</dt>
+          <dd>3 payments of about {formatGBP(parts[0])}, every 30 days.</dd>
+        </dl>
+        <button type="button" className="lw-btn lw-btn-primary cu-due-btn" onClick={onPay}>
+          Choose how to pay {formatGBP(amount)}
+        </button>
+        <p className="cu-due-note">
+          Paying through Local Workman confirms the work is complete and lets you leave a verified review. Klarna may run a soft credit check for Pay in 30 days and Pay in 3.
+        </p>
+      </div>
+    </section>
   );
 }

@@ -3,8 +3,6 @@
  * axes: light/grotesk-sans/chromatic-indigo · posture: restrained · contrast: pass · fold: pass · v2.0.0 */
 /* Hallmark · pre-emit critique: P5 H5 E5 S4 R5 V4 · weakest: S, generic inner subheads replaced with concrete UK trade register facts and tabular GBP pricing */
 /* Hallmark · dropped onChange={(e) => setArrivalWindow(e.target.value)}, onChange={(e) => setCity(e.target.value)}, onChange={(e) => setSortMode(e.target.value)}, onChange={(e) => setUrgency(e.target.value)} · replaced native select elements with accessible CustomSelect popover */
-@import url("./tokens.css");
-@import url("./base.css");
 
 .lw-container {
   width: 100%;

@@ -5,8 +5,9 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router-dom';
 import { CLOSED_STAGES, JOB_STAGES } from '../constants/defaultState';
-import { memberPermissions, TRADER_PERMISSIONS } from '../services/marketplaceService';
+import { STAGE_TONE } from '../constants/statusTones';
 import { AlertIcon, CheckIcon, StarFilledIcon, XIcon } from '../components/Icons';
+import { initials } from '../utils/formatters';
 
 // ---------- layout ----------
 
@@ -76,23 +77,13 @@ export function StatRow({ items }) {
 
 // ---------- badges ----------
 
-const STAGE_TONE = {
-  'NEW INQUIRY': 'new',
-  'IN NEGOTIATION': 'neg',
-  SCHEDULED: 'sch',
-  'WORK COMPLETED': 'done',
-  'PAID & CLOSED': 'paid',
-  CANCELLED: 'off',
-  DECLINED: 'off',
-};
-
 export function StageBadge({ stage }) {
   const { t } = useTranslation();
   return <span className={`pt-badge pt-badge--${STAGE_TONE[stage] || 'new'}`}>{t(`stage.${stage}`, stage)}</span>;
 }
 
-export function Badge({ tone = 'neutral', children }) {
-  return <span className={`pt-badge pt-badge--${tone}`}>{children}</span>;
+export function Badge({ tone = 'neutral', className = '', children }) {
+  return <span className={`pt-badge pt-badge--${tone}${className ? ` ${className}` : ''}`}>{children}</span>;
 }
 
 export function StageProgress({ stage }) {
@@ -289,6 +280,41 @@ export function Dialog({ open, onClose, title, description, children, footer, wi
   );
 }
 
+/** Standard confirm / cancel dialog. `error` shows a server or validation message under the body. */
+export function ConfirmDialog({ open, onClose, title, description, confirmLabel, danger = false, onConfirm, children, confirmDisabled, error }) {
+  const { t } = useTranslation();
+  return (
+    <Dialog
+      open={open}
+      onClose={onClose}
+      title={title}
+      description={description}
+      footer={
+        <>
+          <button type="button" className="lw-btn lw-btn-outline" onClick={onClose}>
+            {t('action.cancel')}
+          </button>
+          <button
+            type="button"
+            className={`lw-btn ${danger ? 'pt-btn-danger' : 'lw-btn-primary'}`}
+            disabled={confirmDisabled}
+            onClick={onConfirm}
+          >
+            {confirmLabel || t('action.confirm')}
+          </button>
+        </>
+      }
+    >
+      {children}
+      {error && (
+        <p className="pt-help is-error" role="alert">
+          {error}
+        </p>
+      )}
+    </Dialog>
+  );
+}
+
 // ---------- URL state (filters, tabs, views live in the URL) ----------
 
 export function useUrlState(key, fallback) {
@@ -379,58 +405,12 @@ export function Spinner() {
   return <span className="pt-spinner" aria-hidden="true" />;
 }
 
-/** Klarna Pay in 3 schedule: 3 equal instalments, the last one absorbs rounding */
-export function splitInThree(total) {
-  const part = Math.floor((total / 3) * 100) / 100;
-  return [part, part, Math.round((total - part * 2) * 100) / 100];
-}
-
-/** Dialog for editing per-seat team access permissions (Owner/Admin or Platform Admin) */
-export function PermissionsDialog({ open, member, onClose, onSave }) {
-  const { t } = useTranslation();
-  const [draft, setDraft] = useState({});
-  useEffect(() => {
-    if (member) setDraft(memberPermissions(member));
-  }, [member]);
-
+/** Initials avatar. `label` overrides the initials (e.g. 'LW' for platform staff). */
+export function Avatar({ name, label, size, className = '' }) {
+  const cls = ['pt-avatar', size && `pt-avatar--${size}`, className].filter(Boolean).join(' ');
   return (
-    <Dialog
-      open={open && !!member}
-      onClose={onClose}
-      title={member ? `Access for ${member.name}` : 'Access'}
-      description="Control which parts of the trader workspace this seat can open and change. Assigned jobs are always visible to the assigned seat."
-      footer={
-        <>
-          <button type="button" className="lw-btn lw-btn-outline" onClick={onClose}>
-            {t('action.cancel')}
-          </button>
-          <button
-            type="button"
-            className="lw-btn lw-btn-primary"
-            onClick={() => {
-              onSave?.(member, draft);
-            }}
-          >
-            Save permissions
-          </button>
-        </>
-      }
-    >
-      <ul className="pt-perm-list">
-        {TRADER_PERMISSIONS.map((p) => (
-          <li key={p.key}>
-            <div>
-              <span className="pt-strong">{p.label}</span>
-              <span className="pt-muted pt-small">{p.help}</span>
-            </div>
-            <Switch
-              checked={!!draft[p.key]}
-              onChange={(v) => setDraft((prev) => ({ ...prev, [p.key]: v }))}
-              label={<span className="visually-hidden">{p.label}</span>}
-            />
-          </li>
-        ))}
-      </ul>
-    </Dialog>
+    <span className={cls} aria-hidden="true">
+      {label || initials(name)}
+    </span>
   );
 }

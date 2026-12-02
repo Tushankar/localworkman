@@ -2,19 +2,19 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router-dom';
 import { DownloadIcon } from '../../components/Icons';
-import { CLOSED_STAGES, JOB_STAGES } from '../../constants/defaultState';
+import { CLOSED_STAGES, JOB_STAGES, OPEN_STAGES } from '../../constants/defaultState';
 import { useMarketplace } from '../../hooks/useMarketplace';
-import { TEAM_ROLES, teamMembers, teamRoleOf } from '../../services/marketplaceService';
+import { activeTeamMembers, TEAM_ROLES, teamRoleOf } from '../../services/marketplaceService';
 import { ChatThread, Composer } from '../../portal/job/ChatThread';
 import { downloadInvoicePDF, downloadJobDossierPDF } from '../../utils/exporters';
 import { formatGBP, KLARNA_LABELS } from '../../utils/formatters';
 import { fmtDateTime } from '../../utils/time';
-import { Badge, Banner, Field, PageHead, Panel, StageProgress, Timeline } from '../../portal/ui';
-import { ConfirmDialog, NotFound } from './adminKit';
-import { assigneeName, KlarnaBadge, PayoutBadge } from './JobsTable';
+import { KlarnaBadge, PayoutBadge } from '../../portal/badges';
+import { Badge, Banner, ConfirmDialog, Field, PageHead, Panel, StageProgress, Timeline } from '../../portal/ui';
+import { NotFound } from './adminKit';
+import { assigneeName } from './JobsTable';
 
 const ALL_STAGES = [...JOB_STAGES, ...CLOSED_STAGES.filter((x) => !JOB_STAGES.includes(x))];
-const OPEN_STAGES = ['NEW INQUIRY', 'IN NEGOTIATION', 'SCHEDULED', 'WORK COMPLETED'];
 
 export default function AdminJobDetail() {
   const { id } = useParams();
@@ -31,7 +31,7 @@ export default function AdminJobDetail() {
   const trader = s.traders.find((tr) => tr.id === job.traderId);
   const isCo = trader?.accountType === 'company';
   const closed = CLOSED_STAGES.includes(job.stage);
-  const activeMembers = isCo ? teamMembers(s, trader.id).filter((u) => u.status === 'active') : [];
+  const activeMembers = isCo ? activeTeamMembers(s, trader.id) : [];
   const assignedUser = job.assignedTo ? s.users.find((u) => u.id === job.assignedTo) : null;
   const openByMember = (uid) => s.jobs.filter((j) => j.assignedTo === uid && OPEN_STAGES.includes(j.stage)).length;
 
@@ -180,7 +180,7 @@ export default function AdminJobDetail() {
               <dd>{job.klarna?.paidAt ? fmtDateTime(job.klarna.paidAt) : 'Not yet'}</dd>
               <dt>Payout</dt>
               <dd>
-                <PayoutBadge job={job} />
+                <PayoutBadge status={job.klarna?.payoutStatus} />
               </dd>
             </dl>
           </Panel>

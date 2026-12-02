@@ -5,13 +5,12 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { CheckIcon, FileIcon, UploadIcon, XIcon } from '../../components/Icons';
 import { useMarketplace } from '../../hooks/useMarketplace';
-import { COMPANY_NUMBER_RE, effectiveSubscription, graceDaysLeft, REQUIRED_DOCS, teamMembers, VAT_NUMBER_RE } from '../../services/marketplaceService';
+import { activeTeamMembers, COMPANY_NUMBER_RE, effectiveSubscription, graceDaysLeft, REQUIRED_DOCS, VAT_NUMBER_RE } from '../../services/marketplaceService';
 import { groupCategories } from '../../services/categoryService';
 import { fmtDate } from '../../utils/time';
+import { OUTWARD_CODE } from '../../utils/validators';
+import { DOC_TONE } from '../../constants/statusTones';
 import { Badge, Banner, Field } from '../../portal/ui';
-
-export const OUTWARD_CODE = /^[A-Z]{1,2}\d[A-Z\d]?$/;
-export const FULL_POSTCODE = /^[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}$/i;
 
 /** Jobs belonging to the signed-in trader, newest activity first */
 export function useTraderJobs() {
@@ -22,10 +21,8 @@ export function useTraderJobs() {
 /** Active people on the signed-in trader's account */
 export function useTeam() {
   const { rawState, myTrader } = useMarketplace();
-  return useMemo(() => (myTrader ? teamMembers(rawState, myTrader.id).filter((u) => u.status === 'active') : []), [rawState, myTrader]);
+  return useMemo(() => (myTrader ? activeTeamMembers(rawState, myTrader.id) : []), [rawState, myTrader]);
 }
-
-export const isCompany = (trader) => trader?.accountType === 'company';
 
 /** Resize an image file to a JPEG data URL no wider/taller than `max` px */
 export function downscaleImage(file, max = 800, quality = 0.82) {
@@ -165,7 +162,6 @@ export function PostcodeChips({ value = [], onChange, id, error: externalError }
   );
 }
 
-/** Multi-select of active trade categories (the emoji icons are never shown) */
 /**
  * Trade picker over the admin taxonomy: grouped, searchable, selected trades
  * pinned on top. `categories` is the live list (see categoryService.liveCategories).
@@ -238,15 +234,6 @@ export function CategoryOptions({ categories }) {
       ))}
     </optgroup>
   ));
-}
-
-export const SUB_TONE = { active: 'ok', past_due: 'warn', paused: 'danger', incomplete: 'neutral', canceled: 'off' };
-export const KYC_TONE = { verified: 'ok', pending: 'warn', rejected: 'danger' };
-export const DOC_TONE = { approved: 'ok', pending: 'warn', rejected: 'danger' };
-
-export function SubBadge({ status }) {
-  const { t } = useTranslation();
-  return <Badge tone={SUB_TONE[status] || 'neutral'}>{t(`trader.sub.${status}`, status)}</Badge>;
 }
 
 /** Account-state banners: verification and subscription health */

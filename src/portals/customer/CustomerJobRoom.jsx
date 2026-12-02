@@ -1,16 +1,18 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { AlertIcon, CheckIcon, DownloadIcon, LockIcon, ReceiptIcon, ScaleIcon, StarFilledIcon } from '../../components/Icons';
 import { CLOSED_STAGES } from '../../constants/defaultState';
 import { useMarketplace } from '../../hooks/useMarketplace';
 import { ChatThread, Composer } from '../../portal/job/ChatThread';
-import { Banner, Dialog, ErrorState, Field, MoneyInput, Panel, Skeleton, StageBadge, StageProgress, Stars, Timeline, useLoad } from '../../portal/ui';
+import { AccountTypeBadge } from '../../portal/badges';
+import { Banner, ConfirmDialog, Dialog, ErrorState, Field, MoneyInput, Panel, Skeleton, Stars, Timeline, useLoad } from '../../portal/ui';
 import { downloadCSV, downloadInvoicePDF, downloadJobDossierPDF, JOB_CSV_COLUMNS } from '../../utils/exporters';
 import { formatGBP, KLARNA_LABELS } from '../../utils/formatters';
 import { fmtDate, fmtDateTime } from '../../utils/time';
-import AccountTypeBadge from './AccountTypeBadge';
 import KlarnaCheckout from './KlarnaCheckout';
+import { JobTrack } from './JobProgress';
+import { useStickyColumns } from '../../portal/useStickyColumns';
 
 // ---------- dialogs ----------
 
@@ -112,31 +114,6 @@ function CounterDialog({ job, open, onClose }) {
           {(a) => <textarea {...a} id="cu-counter-note" className="lw-textarea" rows={3} value={note} onChange={(e) => setNote(e.target.value)} />}
         </Field>
       </form>
-    </Dialog>
-  );
-}
-
-function ConfirmDialog({ open, onClose, title, description, confirmLabel, onConfirm, danger, children, error }) {
-  const { t } = useTranslation();
-  return (
-    <Dialog
-      open={open}
-      onClose={onClose}
-      title={title}
-      description={description}
-      footer={
-        <>
-          <button type="button" className="lw-btn lw-btn-outline" onClick={onClose}>
-            {t('action.cancel')}
-          </button>
-          <button type="button" className={`lw-btn ${danger ? 'pt-btn-danger' : 'lw-btn-primary'}`} onClick={onConfirm}>
-            {confirmLabel}
-          </button>
-        </>
-      }
-    >
-      {children}
-      {error && <p className="pt-help is-error" role="alert">{error}</p>}
     </Dialog>
   );
 }
@@ -277,6 +254,9 @@ export default function CustomerJobRoom() {
       },
       { replace: true }
     );
+  // Chat and side column: the shorter one holds still while the other scrolls
+  const roomRef = useRef(null);
+  useStickyColumns(roomRef, `${loading}-${job?.id}-${job?.stage}`);
 
   if (loading) {
     return (
@@ -340,26 +320,21 @@ export default function CustomerJobRoom() {
       <header className="cu-room-head">
         <div className="cu-room-title">
           <h1>{job.title}</h1>
-          <div className="pt-row pt-muted">
-            <StageBadge stage={job.stage} />
-            <span>
-              with{' '}
-              <Link to={`/trader-profile?id=${job.traderId}`} className="pt-link">
-                {job.traderName}
-              </Link>
-            </span>
-            <span>Requested {fmtDate(job.createdAt)}</span>
-          </div>
+          <p className="cu-room-meta">
+            With{' '}
+            <Link to={`/trader-profile?id=${job.traderId}`} className="pt-link">
+              {job.traderName}
+            </Link>
+            , requested {fmtDate(job.createdAt)}
+          </p>
         </div>
-        <div className="pt-actions">
-          <button type="button" className="lw-btn lw-btn-outline" onClick={() => downloadJobDossierPDF(job)}>
+        <div className="cu-room-side">
+          <JobTrack job={job} wide />
+          <button type="button" className="lw-btn lw-btn-outline lw-btn-sm" onClick={() => downloadJobDossierPDF(job)}>
             <DownloadIcon size={16} /> {t('customer.downloadDossier')}
           </button>
         </div>
       </header>
-      <div className="pt-progress-card cu-progress">
-        <StageProgress stage={job.stage} />
-      </div>
 
       {job.stage === 'NEW INQUIRY' && <Banner title={`Waiting for a quote from ${job.traderName}`}>They usually reply within {trader?.avgReplyMins || 30} minutes. You will get a notification when the quote lands.</Banner>}
       {job.stage === 'DECLINED' && (
@@ -374,7 +349,7 @@ export default function CustomerJobRoom() {
         </Banner>
       )}
 
-      <div className="pt-room">
+      <div className="pt-room cu-room" ref={roomRef}>
         <section className="pt-panel pt-chat" aria-label="Negotiation chat">
           <div className="pt-panel-head">
             <div>

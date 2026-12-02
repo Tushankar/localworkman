@@ -5,8 +5,10 @@ import { CheckIcon, FileIcon } from '../../components/Icons';
 import { useMarketplace } from '../../hooks/useMarketplace';
 import { ACCOUNT_TYPES, accessSummary, REQUIRED_DOCS, TEAM_ROLES, teamMembers, teamRoleOf } from '../../services/marketplaceService';
 import { fmtDate, timeAgo } from '../../utils/time';
-import { Badge, EmptyState, Panel, PermissionsDialog } from '../../portal/ui';
-import { ConfirmDialog, DOC_TONE, KYC_TONE } from './adminKit';
+import { DOC_TONE, KYC_TONE } from '../../constants/statusTones';
+import { AccountTypeBadge, RoleBadge } from '../../portal/badges';
+import PermissionsDialog from '../../portal/PermissionsDialog';
+import { Badge, ConfirmDialog, EmptyState, Panel } from '../../portal/ui';
 import Strikes from './Strikes';
 
 const COMPANIES_HOUSE = 'https://find-and-update.company-information.service.gov.uk/company/';
@@ -31,7 +33,7 @@ export function BusinessPanel({ trader }) {
       <dl className="pt-dl">
         <dt>Account type</dt>
         <dd>
-          <Badge tone={isCo ? 'info' : 'neutral'}>{ACCOUNT_TYPES[trader.accountType] || 'Sole trader'}</Badge>
+          <AccountTypeBadge trader={{ accountType: trader.accountType || 'sole_trader' }} />
         </dd>
         {isCo && c ? (
           <>
@@ -260,7 +262,7 @@ export function TeamPanel({ trader }) {
                   </td>
                   <td data-label="Role">
                     {isOwner ? (
-                      <Badge tone="info">{TEAM_ROLES.owner}</Badge>
+                      <RoleBadge role="owner" />
                     ) : (
                       <>
                         <label htmlFor={`adm-role-${m.id}`} className="visually-hidden">
@@ -321,7 +323,9 @@ export function TeamPanel({ trader }) {
                     </span>
                   </div>
                 </td>
-                <td data-label="Role">{TEAM_ROLES[i.teamRole] || i.teamRole}</td>
+                <td data-label="Role">
+                  <RoleBadge role={i.teamRole} />
+                </td>
                 <td data-label="Access">
                   <span className="pt-small pt-muted">{i.teamRole === 'admin' ? 'Full business access' : 'Assigned jobs only'}</span>
                 </td>

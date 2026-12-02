@@ -6,10 +6,12 @@ import { useMarketplace } from '../../hooks/useMarketplace';
 import { hasTraderPermission } from '../../services/marketplaceService';
 import { formatGBP } from '../../utils/formatters';
 import { fmtDate, timeAgo } from '../../utils/time';
-import { Badge, EmptyState, PageHead, Panel, SkeletonRows, StageBadge, StatRow, useLoad } from '../../portal/ui';
-import { isCompany, parseArrival, TraderStatusBanners, useTeam, useTraderJobs } from './common';
+import { OPEN_STAGES } from '../../constants/defaultState';
+import { PayoutBadge } from '../../portal/badges';
+import { EmptyState, PageHead, Panel, SkeletonRows, StageBadge, StatRow, useLoad } from '../../portal/ui';
+import { isCompany } from '../../services/marketplaceService';
+import { parseArrival, TraderStatusBanners, useTeam, useTraderJobs } from './common';
 
-const PAYOUT_TONE = { processing: 'warn', paid_out: 'ok', reversed: 'danger' };
 
 export default function TraderDashboard() {
   const { t } = useTranslation();
@@ -49,8 +51,8 @@ export default function TraderDashboard() {
       upcoming,
       payouts,
       awaitingPay: by('WORK COMPLETED'),
-      unassigned: jobs.filter((j) => !j.assignedTo && ['NEW INQUIRY', 'IN NEGOTIATION', 'SCHEDULED'].includes(j.stage)).length,
-      openCount: jobs.filter((j) => ['NEW INQUIRY', 'IN NEGOTIATION', 'SCHEDULED', 'WORK COMPLETED'].includes(j.stage)).length,
+      unassigned: jobs.filter((j) => !j.assignedTo && OPEN_STAGES.includes(j.stage) && j.stage !== 'WORK COMPLETED').length,
+      openCount: jobs.filter((j) => OPEN_STAGES.includes(j.stage)).length,
     };
   }, [jobs]);
 
@@ -222,7 +224,7 @@ export default function TraderDashboard() {
                     </div>
                     <div className="tr-list-end">
                       <span className="pt-strong pt-num">{formatGBP(j.klarna.payoutAmount ?? j.invoice?.amount)}</span>
-                      <Badge tone={PAYOUT_TONE[j.klarna.payoutStatus] || 'neutral'}>{t(`trader.payout.${j.klarna.payoutStatus}`, j.klarna.payoutStatus || '')}</Badge>
+                      <PayoutBadge status={j.klarna.payoutStatus} empty={null} />
                     </div>
                   </li>
                 ))}

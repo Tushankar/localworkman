@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import AccountTypeBadge, { isCompany, teamSize } from '../../portals/customer/AccountTypeBadge';
+import { AccountTypeBadge } from '../../portal/badges';
+import { activeTeamMembers, isCompany } from '../../services/marketplaceService';
 import {
   BookmarkIcon,
   BriefcaseIcon,
@@ -77,7 +78,7 @@ export default function TraderOverviewCard({ trader, rawState, onShowToast }) {
             <span>VAT registered: {trader.company.vatNumber ? 'Yes' : 'No'}</span>
           </span>
           <span className="jd-meta-item">
-            <span>Team of {Math.max(1, teamSize(rawState, trader.id))}</span>
+            <span>Team of {Math.max(1, activeTeamMembers(rawState, trader.id).length)}</span>
           </span>
         </div>
       )}

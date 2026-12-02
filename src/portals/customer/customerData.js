@@ -59,8 +59,6 @@ export const writeDraft = (d) => {
   }
 };
 
-export const UK_POSTCODE = /^[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}$/i;
-
 export const normalisePostcode = (p) => {
   const c = String(p || '').toUpperCase().replace(/\s+/g, '');
   return c.length > 3 ? `${c.slice(0, -3)} ${c.slice(-3)}` : c;

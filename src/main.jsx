@@ -1,6 +1,9 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
+// Design tokens and element base load once, before every component sheet
+import './styles/tokens.css';
+import './styles/base.css';
 import './styles/variables.css';
 import './styles/global.css';
 import './styles/homepage.css';

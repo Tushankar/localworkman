@@ -18,24 +18,14 @@ export const initials = (name = '') =>
     .map((p) => p[0].toUpperCase())
     .join('') || 'LW';
 
-export const getStageBadgeClass = (stage, variant = 'shared') => {
-  if (variant === 'legacy') {
-    if (stage === 'PAID & CLOSED') return 'is-paid';
-    if (stage === 'WORK COMPLETED') return 'is-done';
-    if (stage === 'SCHEDULED') return 'is-sch';
-    if (stage === 'IN NEGOTIATION') return 'is-neg';
-    return 'is-new';
-  }
-  if (stage === 'PAID & CLOSED') return 'paid';
-  if (stage === 'WORK COMPLETED') return 'done';
-  if (stage === 'SCHEDULED') return 'sch';
-  if (stage === 'IN NEGOTIATION') return 'neg';
-  if (stage === 'CANCELLED' || stage === 'DECLINED') return 'off';
-  return 'new';
-};
-
 export const KLARNA_LABELS = {
   paynow: 'Pay Now',
   pay30: 'Pay in 30 Days',
   split3: 'Pay in 3 (0% APR)',
+};
+
+/** Klarna Pay in 3 schedule: 3 equal instalments, the last one absorbs rounding */
+export const splitInThree = (total) => {
+  const part = Math.floor((total / 3) * 100) / 100;
+  return [part, part, Math.round((total - part * 2) * 100) / 100];
 };

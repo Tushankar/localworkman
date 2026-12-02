@@ -2,11 +2,10 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { BellIcon } from '../components/Icons';
-import { portalPathFor, useMarketplace } from '../hooks/useMarketplace';
+import { portalLinkFor, useMarketplace } from '../hooks/useMarketplace';
 import { fmtDateTime, timeAgo } from '../utils/time';
 import { EmptyState, PageHead, Panel, Segmented, SkeletonRows, useLoad, useUrlState } from './ui';
 
-const linkFor = (link, role) => (link || '/').replace(/^\/(customer|trader|admin)(?=\/|$)/, portalPathFor(role));
 
 export default function NotificationsPage() {
   const { t } = useTranslation();
@@ -58,7 +57,7 @@ export default function NotificationsPage() {
                   className={`pt-pop-item pt-notif ${n.read ? '' : 'is-unread'}`}
                   onClick={() => {
                     if (!n.read) markNotificationsRead([n.id]);
-                    navigate(linkFor(n.link, currentUser.role));
+                    navigate(portalLinkFor(n.link, currentUser.role));
                   }}
                 >
                   <span className="pt-unread-mark" aria-hidden="true" />

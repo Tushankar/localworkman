@@ -6,12 +6,13 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AlertIcon, CalendarIcon, CheckIcon, FileIcon, FlagIcon, ImageIcon, LockIcon, SendIcon, ShieldIcon, XIcon } from '../../components/Icons';
+import { QUOTABLE_STAGES } from '../../constants/defaultState';
 import { useMarketplace } from '../../hooks/useMarketplace';
 import { moderateText } from '../../services/moderationService';
-import { formatGBP, initials } from '../../utils/formatters';
+import { formatGBP } from '../../utils/formatters';
 import { fmtDate, fmtTime } from '../../utils/time';
 import { broadcastTyping, fileToAttachment, useTyping } from '../messages/typing';
-import { Dialog, Field, Spinner } from '../ui';
+import { Avatar, Dialog, Field, Spinner } from '../ui';
 
 const dayKey = (iso) => new Date(iso).toDateString();
 const fmtSlot = (iso) =>
@@ -287,9 +288,7 @@ export function ChatThread({ job, viewer, proposalActions, counterActions }) {
             ) : (
               <div className={`pt-msgrow ${mine ? 'is-mine' : ''} ${grouped ? 'is-grouped' : ''}`}>
                 {!mine && (
-                  <span className={`pt-avatar pt-avatar--sm ${grouped ? 'is-hidden' : ''}`} aria-hidden="true">
-                    {msg.sender === 'admin' ? 'LW' : initials(msg.author)}
-                  </span>
+                  <Avatar size="sm" className={grouped ? 'is-hidden' : ''} name={msg.author} label={msg.sender === 'admin' ? 'LW' : undefined} />
                 )}
                 <div className={`pt-msg ${mine ? 'is-mine' : ''} ${card ? 'is-card' : ''}`}>
                   {!grouped && (
@@ -427,8 +426,8 @@ export function Composer({ job, disabled, disabledReason, viewer }) {
   useEffect(() => {
     const ta = taRef.current;
     if (!ta) return;
-    ta.style.height = '42px';
-    ta.style.height = `${Math.min(160, ta.scrollHeight + 2)}px`;
+    ta.style.height = 'auto';
+    ta.style.height = `${Math.min(180, Math.max(ta.scrollHeight + 2, 72))}px`;
   }, [text]);
 
   // Live check, before sending: the same rules the server applies
@@ -478,7 +477,7 @@ export function Composer({ job, disabled, disabledReason, viewer }) {
     );
   }
 
-  const canPropose = party !== 'admin' && ['NEW INQUIRY', 'IN NEGOTIATION'].includes(job.stage);
+  const canPropose = party !== 'admin' && QUOTABLE_STAGES.includes(job.stage);
   const quick = QUICK_REPLIES[party] || [];
   const showQuick = quick.length > 0 && job.messages.filter((m) => m.sender === party).length < 3 && !text;
 
@@ -506,16 +505,7 @@ export function Composer({ job, disabled, disabledReason, viewer }) {
           ))}
         </div>
       )}
-      <div className="pt-composer-row">
-        <input ref={fileRef} type="file" accept="image/*,application/pdf" multiple hidden onChange={(e) => { addFiles(e.target.files); e.target.value = ''; }} />
-        <button type="button" className="pt-iconbtn" aria-label="Attach photos or a PDF" title="Attach photos or a PDF" disabled={files.length >= 4} onClick={() => fileRef.current?.click()}>
-          <ImageIcon size={18} />
-        </button>
-        {canPropose && (
-          <button type="button" className="pt-iconbtn" aria-label="Suggest visit times" title="Suggest visit times" onClick={() => setTimesOpen(true)}>
-            <CalendarIcon size={18} />
-          </button>
-        )}
+      <div className="pt-composer-box">
         <label htmlFor={`composer-${job.id}`} className="visually-hidden">
           {t('chat.placeholder')}
         </label>
@@ -525,7 +515,7 @@ export function Composer({ job, disabled, disabledReason, viewer }) {
           className="lw-textarea"
           placeholder={t('chat.placeholder')}
           value={text}
-          rows={1}
+          rows={3}
           maxLength={2000}
           aria-invalid={error ? 'true' : undefined}
           aria-describedby={`composer-note-${job.id}`}
@@ -544,11 +534,17 @@ export function Composer({ job, disabled, disabledReason, viewer }) {
             if (e.key === 'Enter' && !e.shiftKey) submit(e);
           }}
         />
-        <button type="submit" className="lw-btn lw-btn-outline pt-send" aria-busy={sending || undefined} disabled={!text.trim() && !files.length}>
-          {sending ? <Spinner /> : <SendIcon size={16} />}
-          <span className="pt-hide-sm">{t('action.send')}</span>
-        </button>
       </div>
+      <div className="pt-composer-bar">
+        <input ref={fileRef} type="file" accept="image/*,application/pdf" multiple hidden onChange={(e) => { addFiles(e.target.files); e.target.value = ''; }} />
+        <button type="button" className="pt-iconbtn" aria-label="Attach photos or a PDF" title="Attach photos or a PDF" disabled={files.length >= 4} onClick={() => fileRef.current?.click()}>
+          <ImageIcon size={18} />
+        </button>
+        {canPropose && (
+          <button type="button" className="pt-iconbtn" aria-label="Suggest visit times" title="Suggest visit times" onClick={() => setTimesOpen(true)}>
+            <CalendarIcon size={18} />
+          </button>
+        )}
       <div id={`composer-note-${job.id}`} className={`pt-composer-note ${error ? 'is-error' : preview ? 'is-warn' : ''}`} role={error ? 'alert' : undefined}>
         {error ? (
           <>
@@ -574,10 +570,14 @@ export function Composer({ job, disabled, disabledReason, viewer }) {
                 ? 'Booking confirmed: contact details can now be shared. Keep payment on Local Workman.'
                 : 'Moderated chat. Phone numbers, emails and links unlock once the booking is locked.'}
             </span>
-            {text.length > 1700 && <span className="pt-spacer" />}
-            {text.length > 1700 && <span className="pt-num">{2000 - text.length} left</span>}
+            {text.length > 1700 && <span className="pt-num">, {2000 - text.length} characters left</span>}
           </>
         )}
+      </div>
+        <button type="submit" className="lw-btn lw-btn-primary lw-btn-sm pt-send" aria-busy={sending || undefined} disabled={!text.trim() && !files.length}>
+          {sending ? <Spinner /> : <SendIcon size={16} />}
+          {t('action.send')}
+        </button>
       </div>
       <VisitTimesDialog open={timesOpen} onClose={() => setTimesOpen(false)} job={job} />
     </form>

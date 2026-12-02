@@ -6,7 +6,8 @@ import { useMarketplace } from '../../hooks/useMarketplace';
 import { ACCOUNT_TYPES, effectiveSubscription, isTraderListed, teamMembers } from '../../services/marketplaceService';
 import { downloadCSV } from '../../utils/exporters';
 import { Badge, EmptyState, PageHead, Panel, Segmented, SkeletonRows, useLoad, useUrlState } from '../../portal/ui';
-import { ExportButtons, KYC_TONE, Pager, SearchBox, SUB_TONE, usePaged, useSubLabel } from './adminKit';
+import { KYC_TONE, SUB_TONE } from '../../constants/statusTones';
+import { ExportButtons, Pager, SearchBox, usePaged, useSubLabel } from './adminKit';
 
 export default function AdminTraders() {
   const { t } = useTranslation();

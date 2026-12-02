@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
-import { isCompany, useTeam } from './common';
-import { hasTraderPermission, TEAM_ROLES, teamRoleOf } from '../../services/marketplaceService';
+import { useTeam } from './common';
+import { hasTraderPermission, isCompany, TEAM_ROLES, teamRoleOf } from '../../services/marketplaceService';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router-dom';
 import { AlertIcon, ChatIcon, DownloadIcon, ReceiptIcon } from '../../components/Icons';
@@ -25,8 +25,8 @@ import {
   Timeline,
   useLoad,
 } from '../../portal/ui';
+import { PayoutBadge } from '../../portal/badges';
 
-const PAYOUT_TONE = { processing: 'warn', paid_out: 'ok', reversed: 'danger' };
 const PICK = '__pick__';
 
 const composeArrival = (date, time) => {
@@ -255,7 +255,7 @@ function ActionPanel({ job }) {
           <dd>{fmtDate(job.klarna?.paidAt)}</dd>
           <dt>Payout</dt>
           <dd>
-            <Badge tone={PAYOUT_TONE[ps] || 'neutral'}>{t(`trader.payout.${ps}`, ps || 'None')}</Badge>
+            <PayoutBadge status={ps} />
           </dd>
           <dt>Review</dt>
           <dd>{job.review ? `${job.review.rating} of 5` : 'Not yet reviewed'}</dd>

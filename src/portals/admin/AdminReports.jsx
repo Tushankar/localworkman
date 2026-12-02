@@ -7,7 +7,8 @@ import { downloadCSV, downloadTablePDF } from '../../utils/exporters';
 import { formatGBP, KLARNA_LABELS } from '../../utils/formatters';
 import { fmtDate, fmtDateTime } from '../../utils/time';
 import { Badge, EmptyState, PageHead, Panel, SkeletonRows, StatRow, Tabs, useLoad, useUrlState } from '../../portal/ui';
-import { ExportButtons, SUB_TONE, sum, useSubLabel } from './adminKit';
+import { SUB_TONE } from '../../constants/statusTones';
+import { ExportButtons, sum, useSubLabel } from './adminKit';
 
 const monthKey = (iso) => {
   const d = new Date(iso);

@@ -3,13 +3,14 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { CheckIcon, PlusIcon, UsersIcon } from '../../components/Icons';
 import { useMarketplace } from '../../hooks/useMarketplace';
-import { accessSummary, TEAM_ROLES, teamMembers, teamRoleOf } from '../../services/marketplaceService';
+import { accessSummary, isCompany, TEAM_ROLES, teamMembers, teamRoleOf } from '../../services/marketplaceService';
 import { fmtDate } from '../../utils/time';
-import { Badge, Dialog, EmptyState, Field, PageHead, Panel, PermissionsDialog, SkeletonRows, useLoad } from '../../portal/ui';
-import { isCompany, useTraderJobs } from './common';
+import { OPEN_STAGES } from '../../constants/defaultState';
+import { RoleBadge } from '../../portal/badges';
+import PermissionsDialog from '../../portal/PermissionsDialog';
+import { Avatar, Badge, Dialog, EmptyState, Field, PageHead, Panel, SkeletonRows, useLoad } from '../../portal/ui';
+import { useTraderJobs } from './common';
 
-const ROLE_TONE = { owner: 'info', admin: 'sch', engineer: 'neutral' };
-const OPEN = ['NEW INQUIRY', 'IN NEGOTIATION', 'SCHEDULED', 'WORK COMPLETED'];
 const inviteLink = (id) => `${window.location.origin}/join?invite=${id}`;
 
 function copy(text, onDone) {
@@ -37,7 +38,7 @@ export default function TraderTeam() {
 
   const openCount = useMemo(() => {
     const m = {};
-    jobs.filter((j) => j.assignedTo && OPEN.includes(j.stage)).forEach((j) => {
+    jobs.filter((j) => j.assignedTo && OPEN_STAGES.includes(j.stage)).forEach((j) => {
       m[j.assignedTo] = (m[j.assignedTo] || 0) + 1;
     });
     return m;
@@ -105,9 +106,7 @@ export default function TraderTeam() {
                     <tr key={m.id}>
                       <td data-label="">
                         <div className="pt-row" style={{ flexWrap: 'nowrap', gap: 'var(--space-sm)' }}>
-                          <span className="pt-avatar" aria-hidden="true">
-                            {m.name.split(' ').map((p) => p[0]).slice(0, 2).join('')}
-                          </span>
+                          <Avatar name={m.name} />
                           <div className="pt-cell-title">
                             <strong>
                               {m.name}
@@ -121,7 +120,7 @@ export default function TraderTeam() {
                       </td>
                       <td data-label="Role">
                         {isOwner || isMe || !canEditSeat ? (
-                          <Badge tone={ROLE_TONE[role]}>{TEAM_ROLES[role]}</Badge>
+                          <RoleBadge role={role} />
                         ) : (
                           <>
                             <label htmlFor={`role-${m.id}`} className="visually-hidden">
@@ -200,7 +199,7 @@ export default function TraderTeam() {
                       </div>
                     </td>
                     <td data-label="Role">
-                      <Badge tone={ROLE_TONE[i.teamRole]}>{TEAM_ROLES[i.teamRole]}</Badge>
+                      <RoleBadge role={i.teamRole} />
                     </td>
                     <td data-label="Sent">
                       {fmtDate(i.at)} by {i.invitedBy}

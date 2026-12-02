@@ -1,7 +1,7 @@
 // Pure state transitions for the whole marketplace (acts as the mock REST/Socket backend).
 // Every function takes the current state and returns { state, ok, error?, result? }.
 
-import { CLOSED_STAGES, JOB_STAGES } from '../constants/defaultState';
+import { CLOSED_STAGES, JOB_STAGES, QUOTABLE_STAGES } from '../constants/defaultState';
 import { formatGBP } from '../utils/formatters';
 import { daysBetween, isoAhead, nowIso } from '../utils/time';
 import { moderateText } from './moderationService';
@@ -25,6 +25,8 @@ export const adminIds = (state) => state.users.filter((u) => u.role === 'admin')
 // ---------- trader accounts: sole trader vs limited company, with team roles ----------
 
 export const ACCOUNT_TYPES = { sole_trader: 'Sole trader', company: 'Limited company' };
+
+export const isCompany = (trader) => trader?.accountType === 'company';
 export const TEAM_ROLES = { owner: 'Owner', admin: 'Admin', engineer: 'Engineer' };
 export const TRADER_PERMISSIONS = [
   { key: 'leads', label: 'All leads & messages', help: 'View and reply to every company enquiry, quote and booked job.' },
@@ -76,6 +78,9 @@ export const accessSummary = (user) => {
 /** Owner and company admins run the business: storefront, billing, team, all leads */
 export const canManageBusiness = (user) => ['owner', 'admin'].includes(teamRoleOf(user));
 export const teamMembers = (state, traderId) => state.users.filter((u) => u.role === 'trader' && u.traderId === traderId);
+
+/** Members of a trader account who can currently sign in (owner plus active team) */
+export const activeTeamMembers = (state, traderId) => teamMembers(state, traderId).filter((u) => u.status === 'active');
 
 /** Who at the trading business hears about a job: managers with leads access, plus the assigned engineer */
 export const traderRecipients = (state, jobOrRef) => {
@@ -430,7 +435,7 @@ export const sendJobMessage = (state, actor, jobId, text, attachments = []) => {
 export const traderSendQuote = (state, actor, jobId, { base, parts, arrival, notes }) => {
   const job = findJob(state, jobId);
   if (actorParty(state, job, actor) !== 'trader') return fail(state, 'You do not have access to this job.');
-  if (!['NEW INQUIRY', 'IN NEGOTIATION'].includes(job.stage)) return fail(state, 'Quotes can only be sent before the booking is locked.');
+  if (!QUOTABLE_STAGES.includes(job.stage)) return fail(state, 'Quotes can only be sent before the booking is locked.');
   const b = Math.max(0, Number(base) || 0);
   const p = Math.max(0, Number(parts) || 0);
   const total = Math.round((b + p) * 100) / 100;
@@ -598,7 +603,7 @@ export const traderRespondToCounter = (state, actor, jobId, accept) => {
 export const traderDeclineLead = (state, actor, jobId, reason) => {
   const job = findJob(state, jobId);
   if (actorParty(state, job, actor) !== 'trader') return fail(state, 'You do not have access to this job.');
-  if (!['NEW INQUIRY', 'IN NEGOTIATION'].includes(job.stage)) return fail(state, 'Only open leads can be declined.');
+  if (!QUOTABLE_STAGES.includes(job.stage)) return fail(state, 'Only open leads can be declined.');
   let s = patchJob(state, jobId, (j) =>
     withEvent(
       { ...j, stage: 'DECLINED' },
@@ -910,7 +915,7 @@ export const proposeVisitTimes = (state, actor, jobId, { slots, note }) => {
   const job = findJob(state, jobId);
   const party = actorParty(state, job, actor);
   if (!job || !party || party === 'admin') return fail(state, 'You do not have access to this job.');
-  if (!['NEW INQUIRY', 'IN NEGOTIATION'].includes(job.stage)) return fail(state, 'Visit times can be arranged before the booking is locked.');
+  if (!QUOTABLE_STAGES.includes(job.stage)) return fail(state, 'Visit times can be arranged before the booking is locked.');
   const clean = (slots || []).filter(Boolean).filter((x) => new Date(x).getTime() > Date.now());
   if (!clean.length) return fail(state, 'Add at least one future date and time.');
   if (note?.trim()) {

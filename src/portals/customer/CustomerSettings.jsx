@@ -1,30 +1,37 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { EditIcon, PinIcon, PlusIcon, TrashIcon } from '../../components/Icons';
+import { useSearchParams } from 'react-router-dom';
+import { PlusIcon } from '../../components/Icons';
 import { LANGUAGE_OPTIONS } from '../../constants/i18n';
 import { useMarketplace } from '../../hooks/useMarketplace';
-import { Badge, Dialog, EmptyState, Field, PageHead, Panel, Switch, Tabs, useUrlState } from '../../portal/ui';
-import { normalisePostcode, UK_POSTCODE } from './customerData';
+import { Dialog, Field, Switch } from '../../portal/ui';
+import { UK_POSTCODE } from '../../utils/validators';
+import { normalisePostcode } from './customerData';
+import { useStickyColumns } from '../../portal/useStickyColumns';
 
-const TABS = ['profile', 'addresses', 'notifications', 'language', 'security'];
+const SECTIONS = ['profile', 'addresses', 'notifications', 'language', 'security'];
 const RADII = [1, 3, 5, 10, 25, 50];
 
-function SavedNote({ at }) {
-  if (!at) return <span className="pt-help" />;
+/** One settings section: what it is on the left, its controls on the right. */
+function Section({ id, title, description, children }) {
   return (
-    <span className="pt-help" role="status">
-      Saved.
-    </span>
+    <section className="cu-set" id={`set-${id}`} aria-labelledby={`set-${id}-h`}>
+      <div className="cu-set-head">
+        <h2 id={`set-${id}-h`}>{title}</h2>
+        {description && <p>{description}</p>}
+      </div>
+      <div className="cu-set-body">{children}</div>
+    </section>
   );
 }
 
-function ProfileTab() {
+function ProfileSection() {
   const { t } = useTranslation();
   const { currentUser, updateProfile } = useMarketplace();
   const [name, setName] = useState(currentUser.name);
   const [phone, setPhone] = useState(currentUser.phone || '');
   const [errors, setErrors] = useState({});
-  const [savedAt, setSavedAt] = useState(null);
+  const [saved, setSaved] = useState(false);
 
   const submit = (e) => {
     e.preventDefault();
@@ -34,35 +41,37 @@ function ProfileTab() {
     setErrors(errs);
     if (Object.keys(errs).length) return;
     const res = updateProfile.silent({ name, phone });
-    if (res.ok) setSavedAt(Date.now());
+    if (res.ok) setSaved(true);
     else setErrors({ form: res.error });
   };
 
   return (
-    <Panel title="Profile" description="Traders see your name. Your phone number is only shared once a booking is locked.">
-      <form className="pt-form" onSubmit={submit} noValidate style={{ maxWidth: 520 }}>
-        <Field label={t('auth.fullName')} error={errors.name} htmlFor="cs-name">
-          {(a) => <input {...a} className="lw-input" autoComplete="name" value={name} onChange={(e) => { setName(e.target.value); setSavedAt(null); }} />}
-        </Field>
+    <Section id="profile" title="Profile" description="Traders see your name. Your phone number is only shared once a booking is locked.">
+      <form className="pt-form cu-set-form" onSubmit={submit} noValidate>
+        <div className="pt-form-row">
+          <Field label={t('auth.fullName')} error={errors.name} htmlFor="cs-name">
+            {(a) => <input {...a} className="lw-input" autoComplete="name" value={name} onChange={(e) => { setName(e.target.value); setSaved(false); }} />}
+          </Field>
+          <Field label={t('auth.phone')} optional error={errors.phone} htmlFor="cs-phone">
+            {(a) => <input {...a} className="lw-input" type="tel" autoComplete="tel" inputMode="tel" value={phone} onChange={(e) => { setPhone(e.target.value); setSaved(false); }} />}
+          </Field>
+        </div>
         <Field label={t('auth.email')} help="Contact support to change the email you sign in with." htmlFor="cs-email">
           {(a) => <input {...a} className="lw-input" type="email" value={currentUser.email} readOnly />}
         </Field>
-        <Field label={t('auth.phone')} optional error={errors.phone} htmlFor="cs-phone">
-          {(a) => <input {...a} className="lw-input" type="tel" autoComplete="tel" inputMode="tel" value={phone} onChange={(e) => { setPhone(e.target.value); setSavedAt(null); }} />}
-        </Field>
         {errors.form && <p className="pt-help is-error" role="alert">{errors.form}</p>}
-        <div className="pt-row">
+        <div className="cu-set-actions">
           <button type="submit" className="lw-btn lw-btn-primary">{t('action.save')}</button>
-          <SavedNote at={savedAt} />
+          {saved && <span className="pt-help" role="status">Saved.</span>}
         </div>
       </form>
-    </Panel>
+    </Section>
   );
 }
 
 const EMPTY_ADDR = { label: '', line: '', postcode: '' };
 
-function AddressesTab() {
+function AddressesSection() {
   const { t } = useTranslation();
   const { currentUser, saveAddresses } = useMarketplace();
   const addresses = currentUser.addresses || [];
@@ -105,61 +114,55 @@ function AddressesTab() {
     undoTimer.current = setTimeout(() => setUndo(null), 8000);
   };
 
+  const openNew = () => {
+    setErrors({});
+    setEditing({ ...EMPTY_ADDR });
+  };
+
   return (
-    <Panel
-      title="Saved addresses"
-      description="Pick one when you request a quote. The default is preselected."
-      flush
-      actions={
-        <button type="button" className="lw-btn lw-btn-outline" onClick={() => { setErrors({}); setEditing({ ...EMPTY_ADDR }); }}>
-          <PlusIcon size={16} /> {t('customer.addAddress')}
-        </button>
-      }
-    >
+    <Section id="addresses" title="Saved addresses" description="Pick one when you request a quote. The default is preselected.">
       {undo && (
-        <div className="pt-toolbar" role="status">
-          <span>Removed {undo.label}.</span>
-          <button type="button" className="lw-btn pt-btn-ghost lw-btn-sm" onClick={() => { saveAddresses(undo.before); setUndo(null); }}>
+        <p className="cu-set-undo" role="status">
+          Removed {undo.label}.{' '}
+          <button type="button" className="cu-linkbtn" onClick={() => { saveAddresses(undo.before); setUndo(null); }}>
             Undo
           </button>
-        </div>
+        </p>
       )}
       {addresses.length === 0 ? (
-        <EmptyState icon={PinIcon} title="No saved addresses" text="Save your home or business address to request quotes faster." />
+        <p className="cu-set-empty">No saved addresses yet. Save your home or business address to request quotes faster.</p>
       ) : (
         <div className="pt-table-wrap">
-          <table className="pt-table pt-table--stack">
+          <table className="cu-ledger cu-ledger--compact">
             <thead>
               <tr>
                 <th scope="col">Name</th>
                 <th scope="col">Address</th>
                 <th scope="col">Postcode</th>
-                <th scope="col"><span className="visually-hidden">Actions</span></th>
+                <th scope="col" className="num"><span className="visually-hidden">Actions</span></th>
               </tr>
             </thead>
             <tbody>
               {addresses.map((a) => (
                 <tr key={a.id}>
-                  <td data-label="">
-                    <span className="pt-row">
-                      <span className="pt-strong">{a.label}</span>
-                      {a.isDefault && <Badge tone="sch">{t('customer.default')}</Badge>}
-                    </span>
+                  <td>
+                    <span className="pt-strong">{a.label}</span>
+                    {a.isDefault && <span className="cu-ledger-sub">{t('customer.default')}</span>}
                   </td>
-                  <td data-label="Address">{a.line}</td>
-                  <td data-label="Postcode">{a.postcode}</td>
-                  <td data-label="" className="num">
-                    <span className="pt-row" style={{ justifyContent: 'flex-end' }}>
+                  <td>{a.line}</td>
+                  <td className="cu-nowrap">{a.postcode}</td>
+                  <td className="num">
+                    <span className="cu-set-rowactions">
                       {!a.isDefault && (
-                        <button type="button" className="lw-btn pt-btn-ghost lw-btn-sm" onClick={() => persist(addresses.map((x) => ({ ...x, isDefault: x.id === a.id })))}>
+                        <button type="button" className="cu-linkbtn" onClick={() => persist(addresses.map((x) => ({ ...x, isDefault: x.id === a.id })))}>
                           {t('customer.makeDefault')}
                         </button>
                       )}
-                      <button type="button" className="pt-iconbtn" aria-label={`Edit ${a.label}`} onClick={() => { setErrors({}); setEditing({ ...a }); }}>
-                        <EditIcon size={16} />
+                      <button type="button" className="cu-linkbtn" aria-label={`Edit ${a.label}`} onClick={() => { setErrors({}); setEditing({ ...a }); }}>
+                        Edit
                       </button>
-                      <button type="button" className="pt-iconbtn" aria-label={`Remove ${a.label}`} onClick={() => remove(a)}>
-                        <TrashIcon size={16} />
+                      <button type="button" className="cu-linkbtn cu-linkbtn--danger" aria-label={`Remove ${a.label}`} onClick={() => remove(a)}>
+                        Remove
                       </button>
                     </span>
                   </td>
@@ -169,6 +172,11 @@ function AddressesTab() {
           </table>
         </div>
       )}
+      <div className="cu-set-actions">
+        <button type="button" className="lw-btn lw-btn-outline" onClick={openNew}>
+          <PlusIcon size={16} /> {t('customer.addAddress')}
+        </button>
+      </div>
       <Dialog
         open={!!editing}
         onClose={() => setEditing(null)}
@@ -194,11 +202,11 @@ function AddressesTab() {
           </form>
         )}
       </Dialog>
-    </Panel>
+    </Section>
   );
 }
 
-function NotificationsTab() {
+function NotificationsSection() {
   const { currentUser, updateProfile } = useMarketplace();
   const prefs = currentUser.notifyPrefs || { email: true, sms: true, push: true };
   const set = (k) => (v) => updateProfile({ notifyPrefs: { ...prefs, [k]: v } });
@@ -208,8 +216,8 @@ function NotificationsTab() {
     { k: 'push', title: 'Browser and app alerts', text: 'New chat messages while you are signed in.' },
   ];
   return (
-    <Panel title="Notifications" description="Changes save as you switch them. Account and payment emails are always sent.">
-      <ul className="cu-pref-list">
+    <Section id="notifications" title="Notifications" description="Changes save as you switch them. Account and payment emails are always sent.">
+      <ul className="cu-pref-list cu-set-form">
         {rows.map((r) => (
           <li key={r.k}>
             <div>
@@ -220,33 +228,33 @@ function NotificationsTab() {
           </li>
         ))}
       </ul>
-    </Panel>
+    </Section>
   );
 }
 
-function LanguageTab() {
+function LanguageSection() {
   const { t } = useTranslation();
   const { rawState, langCode, setLanguage, setCity, setRadius } = useMarketplace();
   const enabled = rawState.settings?.enabledLanguages || {};
   const options = LANGUAGE_OPTIONS.filter((o) => enabled[o.code] !== false || o.code === 'EN');
   const cities = rawState.ukLocations.filter((l) => l.active !== false);
   return (
-    <div className="pt-grid pt-grid--2">
-      <Panel title={t('shell.language')} description="Arabic and Urdu switch the layout to right-to-left.">
-        <fieldset className="pt-choices pt-fieldset">
-          <legend className="visually-hidden">{t('shell.language')}</legend>
-          {options.map((o) => (
-            <label key={o.code} className="pt-choice">
-              <input type="radio" name="cs-lang" checked={langCode === o.code} onChange={() => setLanguage(o.code)} />
-              <span className="pt-choice-body">
-                <strong>{o.label}</strong>
-              </span>
-            </label>
-          ))}
+    <Section id="language" title="Language and area" description="Arabic and Urdu switch the layout to right-to-left. Search and trader suggestions start from your default area.">
+      <div className="pt-form cu-set-form">
+        <fieldset className="pt-fieldset">
+          <legend className="pt-label">{t('shell.language')}</legend>
+          <div className="cu-lang">
+            {options.map((o) => (
+              <label key={o.code} className="pt-choice">
+                <input type="radio" name="cs-lang" checked={langCode === o.code} onChange={() => setLanguage(o.code)} />
+                <span className="pt-choice-body">
+                  <strong>{o.label}</strong>
+                </span>
+              </label>
+            ))}
+          </div>
         </fieldset>
-      </Panel>
-      <Panel title={t('shell.location')} description="Search and trader suggestions start from here.">
-        <div className="pt-form">
+        <div className="pt-form-row">
           <Field label="Default area" htmlFor="cs-city">
             {(a) => (
               <select {...a} className="lw-select" value={rawState.city} onChange={(e) => setCity(e.target.value)}>
@@ -266,12 +274,12 @@ function LanguageTab() {
             )}
           </Field>
         </div>
-      </Panel>
-    </div>
+      </div>
+    </Section>
   );
 }
 
-function SecurityTab() {
+function SecuritySection() {
   const { currentUser, updateProfile } = useMarketplace();
   const [f, setF] = useState({ current: '', next: '', confirm: '' });
   const [errors, setErrors] = useState({});
@@ -301,33 +309,52 @@ function SecurityTab() {
     </Field>
   );
   return (
-    <Panel title="Password" description="You will stay signed in on this device.">
-      <form className="pt-form" onSubmit={submit} noValidate style={{ maxWidth: 520 }}>
+    <Section id="security" title="Password" description="You will stay signed in on this device.">
+      <form className="pt-form cu-set-form" onSubmit={submit} noValidate>
         {input('current', 'Current password', 'current-password')}
-        {input('next', 'New password', 'new-password', 'At least 8 characters.')}
-        {input('confirm', 'Repeat new password', 'new-password')}
-        <div className="pt-row">
-          <button type="submit" className="lw-btn lw-btn-primary">Update password</button>
+        <div className="pt-form-row">
+          {input('next', 'New password', 'new-password', 'At least 8 characters.')}
+          {input('confirm', 'Repeat new password', 'new-password')}
+        </div>
+        <div className="cu-set-actions">
+          <button type="submit" className="lw-btn lw-btn-outline">Update password</button>
           {saved && <span className="pt-help" role="status">Password updated.</span>}
         </div>
       </form>
-    </Panel>
+    </Section>
   );
 }
 
 export default function CustomerSettings() {
   const { t } = useTranslation();
-  const [tab, setTab] = useUrlState('tab', 'profile');
-  const current = TABS.includes(tab) ? tab : 'profile';
+  const { currentUser } = useMarketplace();
+  const [params] = useSearchParams();
+  useStickyColumns(); // sets --cu-sticky-top so each section's title holds under the top bar
+
+  // Old ?tab= links land on their section
+  useEffect(() => {
+    const tab = params.get('tab');
+    if (SECTIONS.includes(tab)) document.getElementById(`set-${tab}`)?.scrollIntoView({ block: 'start' });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
   return (
     <>
-      <PageHead title={t('customer.settingsTitle')} description="Your details, saved addresses, alerts and language." />
-      <Tabs label="Settings sections" value={current} onChange={setTab} tabs={TABS.map((k) => ({ value: k, label: t(`customer.tab.${k}`) }))} />
-      {current === 'profile' && <ProfileTab />}
-      {current === 'addresses' && <AddressesTab />}
-      {current === 'notifications' && <NotificationsTab />}
-      {current === 'language' && <LanguageTab />}
-      {current === 'security' && <SecurityTab />}
+      <header className="cu-head">
+        <div style={{ minWidth: 0 }}>
+          <h1>{t('customer.settingsTitle')}</h1>
+          <p>Your details, saved addresses, alerts and language.</p>
+        </div>
+        <p className="cu-head-aside">
+          Signed in as <strong>{currentUser.email}</strong>
+        </p>
+      </header>
+      <div className="cu-settings">
+        <ProfileSection />
+        <AddressesSection />
+        <NotificationsSection />
+        <LanguageSection />
+        <SecuritySection />
+      </div>
     </>
   );
 }

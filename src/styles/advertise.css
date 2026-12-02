@@ -3,8 +3,6 @@
  * axes: light/grotesk-sans/chromatic-indigo · posture: restrained · contrast: pass · fold: pass · v2.0.0 */
 /* Hallmark · pre-emit critique: P5 H5 E5 S5 R5 V4 · weakest: V, shared brand tokens and Banner hero kept per design.md while replacing PricingPage's table+stories+FAQ flow with a 7/5 callback workspace and numbered process dossier */
 /* Hallmark · finish-review: subagent · 7 findings · 7 resolved · note: static review only, puppeteer-core absent */
-@import url("./tokens.css");
-@import url("./base.css");
 
 /* ---- Restrained Banner hero override ---- */
 .lw-page-hero.lw-adv-hero {

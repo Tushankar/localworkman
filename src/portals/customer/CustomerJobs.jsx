@@ -3,12 +3,13 @@ import { useTranslation } from 'react-i18next';
 import { useSelector } from 'react-redux';
 import { Link, useNavigate } from 'react-router-dom';
 import { BriefcaseIcon, DownloadIcon, SearchIcon } from '../../components/Icons';
-import { EmptyState, PageHead, Panel, SkeletonRows, StageBadge, Tabs, useLoad, useUrlState } from '../../portal/ui';
+import { EmptyState, PageHead, Panel, SkeletonRows, Tabs, useLoad, useUrlState } from '../../portal/ui';
 import { selectMyJobs } from '../../store';
 import { downloadCSV, downloadTablePDF, JOB_CSV_COLUMNS } from '../../utils/exporters';
 import { formatGBP } from '../../utils/formatters';
-import { fmtDate } from '../../utils/time';
+import { fmtDate, timeAgo } from '../../utils/time';
 import { agreedTotal, JOB_FILTERS } from './customerData';
+import { JobAmount, JobTrack, NextStep } from './JobProgress';
 
 const TAB_KEYS = ['all', 'open', 'scheduled', 'toPay', 'closed'];
 
@@ -107,38 +108,46 @@ export default function CustomerJobs() {
           )
         ) : (
           <div className="pt-table-wrap">
-            <table className="pt-table pt-table--stack">
+            <table className="cu-ledger cu-ledger--full">
               <thead>
                 <tr>
                   <th scope="col">{t('customer.col.job')}</th>
                   <th scope="col">{t('customer.col.trader')}</th>
-                  <th scope="col">{t('customer.col.stage')}</th>
-                  <th scope="col" className="num">{t('customer.col.total')}</th>
+                  <th scope="col">Progress</th>
                   <th scope="col">{t('customer.col.requested')}</th>
+                  <th scope="col" className="num">Amount</th>
+                  <th scope="col" className="num">{t('customer.col.updated')}</th>
+                  <th scope="col" className="num">Next step</th>
                 </tr>
               </thead>
               <tbody>
                 {rows.map((j) => (
                   <tr key={j.id} className="is-clickable" onClick={() => navigate(`/customer/jobs/${j.id}`)}>
-                    <td data-label="">
-                      <div className="pt-cell-title">
-                        <Link to={`/customer/jobs/${j.id}`} onClick={(e) => e.stopPropagation()}>
-                          {j.title}
-                        </Link>
-                        <span>
-                          {j.id}, {j.category}
-                        </span>
-                      </div>
+                    <td>
+                      <Link to={`/customer/jobs/${j.id}`} className="cu-ledger-title" onClick={(e) => e.stopPropagation()}>
+                        {j.title}
+                      </Link>
+                      <span className="cu-ledger-sub">
+                        {j.id}, {j.category}
+                      </span>
+                      {j.urgency?.startsWith('Emergency') && !['PAID & CLOSED', 'CANCELLED', 'DECLINED'].includes(j.stage) && <span className="cu-ledger-flag">Emergency</span>}
                     </td>
-                    <td data-label={t('customer.col.trader')}>{j.traderName}</td>
-                    <td data-label={t('customer.col.stage')}>
-                      <StageBadge stage={j.stage} />
+                    <td>
+                      {j.traderName}
+                      {j.distance && <span className="cu-ledger-sub">{j.distance}</span>}
                     </td>
-                    <td data-label={t('customer.col.total')} className="num">
-                      {agreedTotal(j) != null ? formatGBP(agreedTotal(j)) : <span className="pt-muted">Not agreed</span>}
+                    <td>
+                      <JobTrack job={j} />
                     </td>
-                    <td data-label={t('customer.col.requested')} className="pt-muted">
-                      {fmtDate(j.createdAt)}
+                    <td className="cu-nowrap">{fmtDate(j.createdAt)}</td>
+                    <td className="num">
+                      <span className="cu-amount">
+                        <JobAmount job={j} />
+                      </span>
+                    </td>
+                    <td className="num pt-muted cu-nowrap">{timeAgo(j.updatedAt)}</td>
+                    <td className="num">
+                      <NextStep job={j} />
                     </td>
                   </tr>
                 ))}

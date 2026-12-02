@@ -28,6 +28,10 @@ import {
 export const portalPathFor = (role) =>
   role === 'admin' ? '/admin' : role === 'trader' ? '/trader' : '/customer';
 
+/** Rewrite a stored portal link (e.g. "/trader/jobs/J1") into the viewer's own portal */
+export const portalLinkFor = (link, role) =>
+  (link || '/').replace(/^\/(customer|trader|admin)(?=\/|$)/, portalPathFor(role));
+
 // Keeps <html lang/dir> and i18next in step with the store
 function I18nSync() {
   const lang = useSelector((s) => s.marketplace.lang);
