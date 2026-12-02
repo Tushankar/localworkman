@@ -114,6 +114,8 @@ export default function SearchMapWorkspace({
             selectedId={selectedTrader?.id}
             onSelectTrader={onSelectPin}
             pinLabel={numberPin}
+            zoomOffset={-1}
+            scrollWheelZoom={false}
           />
         </Suspense>
 

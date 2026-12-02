@@ -44,6 +44,10 @@ export default function OpenStreetMapView({
   // Optional (trader, index) => string; pins show the call-out fee by default
   pinLabel,
   showHud = true,
+  // Negative values zoom out, e.g. for a small map that must show every pin
+  zoomOffset = 0,
+  // Off for maps embedded in a scrolling page, so the wheel scrolls the page
+  scrollWheelZoom = true,
 }) {
   const containerRef = useRef(null);
   const mapRef = useRef(null);
@@ -68,10 +72,10 @@ export default function OpenStreetMapView({
   const handleRecentre = useCallback(() => {
     const map = mapRef.current;
     if (!map) return;
-    map.setView([center.lat, center.lng], getZoomForRadius(radiusMiles), {
+    map.setView([center.lat, center.lng], getZoomForRadius(radiusMiles) + zoomOffset, {
       animate: true,
     });
-  }, [center.lat, center.lng, radiusMiles]);
+  }, [center.lat, center.lng, radiusMiles, zoomOffset]);
 
   // Initialize Leaflet map once with official OpenStreetMap tiles (no API key required)
   useEffect(() => {
@@ -79,9 +83,9 @@ export default function OpenStreetMapView({
 
     const map = L.map(containerRef.current, {
       center: [center.lat, center.lng],
-      zoom: getZoomForRadius(radiusMiles),
+      zoom: getZoomForRadius(radiusMiles) + zoomOffset,
       zoomControl: false,
-      scrollWheelZoom: true,
+      scrollWheelZoom,
     });
 
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -121,11 +125,11 @@ export default function OpenStreetMapView({
     const map = mapRef.current;
     if (!map) return;
 
-    map.setView([center.lat, center.lng], getZoomForRadius(radiusMiles), {
+    map.setView([center.lat, center.lng], getZoomForRadius(radiusMiles) + zoomOffset, {
       animate: false,
     });
     map.invalidateSize();
-  }, [center.lat, center.lng, radiusMiles]);
+  }, [center.lat, center.lng, radiusMiles, zoomOffset]);
 
   // Gently pan only when user clicks a trader outside the current map view
   const prevSelectedRef = useRef(selectedId);

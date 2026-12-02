@@ -32,6 +32,8 @@ export default function SearchMapRail({ city, locationOptions, radiusMiles, list
             onSelectTrader={onOpenMap}
             pinLabel={numberPin}
             showHud={false}
+            zoomOffset={-2}
+            scrollWheelZoom={false}
           />
         </Suspense>
       </div>

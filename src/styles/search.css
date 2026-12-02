@@ -959,7 +959,11 @@
 }
 
 /* ---------- Map view: numbered list + large map ---------- */
+/* The map view is never taller than the window below the site header, so it
+ * sticks whole and never slides under the header. --cu-sticky-top is set by
+ * useStickyColumns (header height + gap). */
 .lw-mapview {
+  --lw-mapview-h: clamp(420px, calc(100dvh - var(--cu-sticky-top, 84px) - 16px), 720px);
   display: grid;
   grid-template-columns: 320px minmax(0, 1fr);
   gap: var(--space-md);
@@ -968,7 +972,7 @@
 .lw-mapview-list {
   display: flex;
   flex-direction: column;
-  max-height: 640px;
+  height: var(--lw-mapview-h);
   min-width: 0;
   overflow: hidden;
 }
@@ -978,7 +982,6 @@
   padding: 0;
   list-style: none;
   overflow-y: auto;
-  overscroll-behavior: contain;
 }
 .lw-mapview-rows li {
   border-bottom: var(--rule-hair) solid var(--color-rule);
@@ -1051,7 +1054,7 @@
   min-width: 0;
 }
 .lw-mapview-map .uk-map {
-  height: 640px;
+  height: var(--lw-mapview-h);
   border-radius: var(--radius-sm);
 }
 .lw-map-card {
@@ -1332,7 +1335,10 @@
     height: 460px;
   }
   .lw-mapview-list {
-    max-height: none;
+    height: auto;
+  }
+  .lw-mapview-rows {
+    overflow: visible;
   }
 }
 
@@ -1481,11 +1487,20 @@
   .lw-search-title {
     font-size: 1.3125rem;
   }
-  .lw-search-controls {
-    flex-wrap: wrap;
-  }
   .lw-sort {
-    flex: 1 1 140px;
+    flex: 1 1 120px;
+  }
+  /* Icon-only view toggle keeps the toolbar on one row; labels stay for screen readers */
+  .lw-seg-btn {
+    padding: 0 10px;
+  }
+  .lw-seg-btn span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
   .lw-quick-filters {
     flex-wrap: nowrap;

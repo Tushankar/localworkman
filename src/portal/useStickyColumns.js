@@ -32,8 +32,11 @@ export function useStickyColumns(ref, key, barSelector = PORTAL_TOPBAR) {
       root.style.setProperty('--cu-sticky-top', `${Math.round(offset)}px`);
       if (!container) return;
       const cols = [...container.children].filter((el) => el.offsetParent !== null);
-      // Side by side only when every column starts on the same row
-      const sideBySide = cols.length > 1 && cols.every((c) => Math.abs(c.offsetTop - cols[0].offsetTop) < 2);
+      // Side by side when no two columns share a left edge (stacked columns all do).
+      // Not offsetTop: a column that is already stuck reports its stuck position,
+      // which made a re-measure mid-scroll think the layout had stacked and unstick it.
+      const lefts = cols.map((c) => Math.round(c.getBoundingClientRect().left));
+      const sideBySide = cols.length > 1 && new Set(lefts).size === cols.length;
       const view = window.innerHeight;
       cols.forEach((col) => {
         if (!sideBySide) {
