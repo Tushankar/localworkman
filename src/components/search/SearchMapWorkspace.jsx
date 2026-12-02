@@ -1,17 +1,30 @@
 import { Suspense, lazy } from 'react';
 import { Link } from 'react-router-dom';
 import { ROUTES } from '../../constants/routes';
-import { AccountTypeBadge } from '../../portal/badges';
-import {
-  PinIcon,
-  ShieldIcon,
-  StarFilledIcon,
-  VerifiedSealIcon,
-} from '../Icons';
-import { getTraderThumb } from './searchUtils';
+import { StarFilledIcon, VerifiedSealIcon, XIcon } from '../Icons';
 
 const OpenStreetMapView = lazy(() => import('../OpenStreetMapView'));
 
+const numberPin = (_t, idx) => String(idx + 1);
+
+function Rating({ trader }) {
+  if (!(trader.reviews > 0)) return <span className="lw-new-chip">New listing</span>;
+  return (
+    <>
+      <span className="lw-rating-chip">
+        <span>{trader.rating.toFixed(2)}</span>
+        <StarFilledIcon size={11} />
+        <span className="visually-hidden">out of 5</span>
+      </span>
+      <span className="lw-mapview-reviews">
+        {trader.reviews} {trader.reviews === 1 ? 'review' : 'reviews'}
+      </span>
+    </>
+  );
+}
+
+// Map view: a compact numbered list beside a large map. Picking a row or a pin
+// selects that trader and shows its card over the map.
 export default function SearchMapWorkspace({
   city,
   locationOptions,
@@ -19,26 +32,80 @@ export default function SearchMapWorkspace({
   list,
   selectedTrader,
   onSelectPin,
+  onWiden,
+  widenTo,
 }) {
   return (
-    <div className="lw-map-workspace">
-      <div className="map-split">
-        <Suspense
-          fallback={
-            <div
-              className="uk-map"
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                color: 'var(--color-muted)',
-                fontSize: 'var(--text-sm)',
-              }}
-            >
-              Loading map...
-            </div>
-          }
-        >
+    <div className="lw-mapview">
+      <section className="lw-mapview-list" aria-label="Tradespeople on the map">
+        <div className="lw-results-bar">
+          <span>
+            <strong>
+              {list.length} {list.length === 1 ? 'trader' : 'traders'}
+            </strong>{' '}
+            in this area
+          </span>
+          <span>Pick one to see it on the map</span>
+        </div>
+
+        <ol className="lw-mapview-rows">
+          {list.map((b, i) => {
+            const isSelected = selectedTrader?.id === b.id;
+            return (
+              <li key={b.id} className={isSelected ? 'is-selected' : ''}>
+                <button
+                  type="button"
+                  className="lw-mapview-pick"
+                  aria-pressed={isSelected}
+                  onClick={() => onSelectPin(b.id)}
+                >
+                  <span className="lw-pin-num">{i + 1}</span>
+                  <span className="lw-mapview-info">
+                    <span className="lw-mapview-name">
+                      {b.name}
+                      {b.verified && <VerifiedSealIcon size={15} />}
+                    </span>
+                    <span className="lw-mapview-sub">
+                      {[b.category, b.cert].filter(Boolean).join(', ')}
+                    </span>
+                    <span className="lw-mapview-meta">
+                      <Rating trader={b} />
+                      <span>
+                        {b.distance} mi, {b.area}
+                      </span>
+                    </span>
+                  </span>
+                </button>
+                {isSelected && (
+                  <div className="lw-mapview-row-cta">
+                    <span>Call-out {b.callout || 'on request'}</span>
+                    <Link
+                      to={`${ROUTES.REQUEST_QUOTE}?trader=${b.id}`}
+                      className="lw-btn lw-btn-primary lw-btn-sm"
+                    >
+                      Request quote
+                    </Link>
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+
+        <div className="lw-mapview-foot">
+          <Link to={ROUTES.REQUEST_QUOTE} className="lw-btn lw-btn-outline">
+            Post one job, get several quotes
+          </Link>
+          {widenTo && (
+            <button type="button" className="lw-link-btn" onClick={onWiden}>
+              Widen search to {widenTo} miles
+            </button>
+          )}
+        </div>
+      </section>
+
+      <div className="lw-mapview-map">
+        <Suspense fallback={<div className="uk-map lw-map-loading">Loading map...</div>}>
           <OpenStreetMapView
             city={city}
             locations={locationOptions}
@@ -46,155 +113,64 @@ export default function SearchMapWorkspace({
             traders={list}
             selectedId={selectedTrader?.id}
             onSelectTrader={onSelectPin}
+            pinLabel={numberPin}
           />
         </Suspense>
 
         {selectedTrader && (
-          <aside className="lw-map-spotlight" aria-label="Selected business details">
-            <Link
-              to={`${ROUTES.TRADER_PROFILE}?id=${selectedTrader.id}`}
-              className="lw-spotlight-media"
-            >
-              <img
-                src={getTraderThumb(selectedTrader)}
-                alt={selectedTrader.name}
-                width={360}
-                height={156}
-                loading="lazy"
-                decoding="async"
-                className="lw-spotlight-thumb"
-              />
-            </Link>
-
-            <div className="lw-spotlight-body">
-              <div className="lw-spotlight-tags">
-                <span className="lw-spotlight-cat">{selectedTrader.category}</span>
-                {selectedTrader.cert && (
-                  <span className="lw-badge paid">{selectedTrader.cert}</span>
-                )}
-                <AccountTypeBadge trader={selectedTrader} />
-                {selectedTrader.verified && (
-                  <span title="Verified UK Business" style={{ display: 'inline-flex' }}>
-                    <VerifiedSealIcon size={16} />
-                  </span>
-                )}
+          <article className="lw-map-card" aria-label={`Selected: ${selectedTrader.name}`}>
+            <div className="lw-map-card-head">
+              <span className="lw-pin-num is-selected">
+                {list.findIndex((b) => b.id === selectedTrader.id) + 1}
+              </span>
+              <div className="lw-map-card-title">
+                <Link to={`${ROUTES.TRADER_PROFILE}?id=${selectedTrader.id}`}>
+                  {selectedTrader.name}
+                </Link>
+                <span className="lw-mapview-meta">
+                  <Rating trader={selectedTrader} />
+                  <span>{selectedTrader.distance} mi</span>
+                </span>
               </div>
-
-              <Link
-                to={`${ROUTES.TRADER_PROFILE}?id=${selectedTrader.id}`}
-                className="lw-spotlight-name"
+              <button
+                type="button"
+                className="lw-icon-btn"
+                aria-label="Close trader card"
+                onClick={() => onSelectPin(null)}
               >
-                {selectedTrader.name}
-              </Link>
-
-              <div className="lw-spotlight-loc">
-                <PinIcon size={15} />
-                <span>
-                  {selectedTrader.area} &middot; {selectedTrader.distance} miles away
-                </span>
-              </div>
-
-              <div className="lw-spotlight-metrics">
-                <div className="lw-spotlight-stat">
-                  <span className="lw-stat-val">
-                    {selectedTrader.rating.toFixed(2)} &#9733;
-                  </span>
-                  <span className="lw-stat-label">
-                    {selectedTrader.reviews} reviews
-                  </span>
-                </div>
-                <div className="lw-spotlight-stat">
-                  <span className="lw-stat-val">{selectedTrader.callout}</span>
-                  <span className="lw-stat-label">Call-out fee</span>
-                </div>
-                <div className="lw-spotlight-stat">
-                  <span className="lw-stat-val">
-                    {selectedTrader.avgReplyMins} mins
-                  </span>
-                  <span className="lw-stat-label">Avg reply</span>
-                </div>
-              </div>
-
-              <p className="lw-spotlight-bio">{selectedTrader.bio}</p>
-
-              <div className="lw-spotlight-assurance">
-                <ShieldIcon size={15} />
-                <span>
-                  {selectedTrader.insurance || '£5M Public Liability'} &middot; Written quotes
-                </span>
-              </div>
+                <XIcon size={16} />
+              </button>
             </div>
-
-            <div className="lw-spotlight-actions">
+            <dl className="lw-map-card-facts">
+              <div>
+                <dt>Call-out</dt>
+                <dd>{selectedTrader.callout || 'On request'}</dd>
+              </div>
+              <div>
+                <dt>Replies in</dt>
+                <dd>About {selectedTrader.avgReplyMins} min</dd>
+              </div>
+              <div>
+                <dt>Covers</dt>
+                <dd>{selectedTrader.radius ? `${selectedTrader.radius} mi` : 'Local'}</dd>
+              </div>
+            </dl>
+            <div className="lw-map-card-actions">
               <Link
-                to={`/request-quote?trader=${selectedTrader.id}`}
+                to={`${ROUTES.REQUEST_QUOTE}?trader=${selectedTrader.id}`}
                 className="lw-btn lw-btn-primary"
               >
-                Request Quote
+                Request quote
               </Link>
               <Link
                 to={`${ROUTES.TRADER_PROFILE}?id=${selectedTrader.id}`}
                 className="lw-btn lw-btn-outline"
               >
-                Full Profile
+                View profile
               </Link>
             </div>
-          </aside>
+          </article>
         )}
-      </div>
-
-      <div className="lw-map-tray" aria-label="Tradespeople on map">
-        <div className="lw-map-tray-head">
-          <h2 className="lw-map-tray-title">
-            Tradespeople in map area ({list.length})
-          </h2>
-          <span className="lw-map-tray-hint">
-            Click a business or price pin to focus
-          </span>
-        </div>
-        <div className="lw-map-tray-grid">
-          {list.map((b) => {
-            const isSelected = selectedTrader?.id === b.id;
-            return (
-              <button
-                key={b.id}
-                type="button"
-                className={`lw-map-mini-card ${isSelected ? 'is-selected' : ''}`}
-                onClick={() => onSelectPin(b.id)}
-              >
-                <img
-                  src={getTraderThumb(b)}
-                  alt=""
-                  width={52}
-                  height={52}
-                  loading="lazy"
-                  decoding="async"
-                  className="lw-mini-thumb"
-                />
-                <div className="lw-mini-info">
-                  <div className="lw-mini-name-row">
-                    <span className="lw-mini-name">{b.name}</span>
-                    {b.verified && <VerifiedSealIcon size={14} />}
-                  </div>
-                  <div className="lw-mini-area">
-                    {b.area} &middot; {b.distance} mi
-                  </div>
-                  <div className="lw-mini-meta">
-                    <span className="lw-rating-chip">
-                      <span>{b.rating.toFixed(2)}</span>
-                      <StarFilledIcon size={11} />
-                    </span>
-                    <span className="lw-mini-reviews">{b.reviews} reviews</span>
-                  </div>
-                </div>
-                <div className="lw-mini-price">
-                  <span className="lw-mini-callout">{b.callout}</span>
-                  <span className="lw-mini-price-sub">Call-out</span>
-                </div>
-              </button>
-            );
-          })}
-        </div>
       </div>
     </div>
   );

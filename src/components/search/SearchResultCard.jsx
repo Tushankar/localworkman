@@ -1,119 +1,153 @@
-import { memo } from 'react';
+import { memo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { ROUTES } from '../../constants/routes';
-import { AccountTypeBadge } from '../../portal/badges';
+import { isCompany } from '../../services/marketplaceService';
 import {
-  BriefcaseIcon,
-  CheckIcon,
   ClockIcon,
+  PhoneIcon,
   PinIcon,
-  ShieldIcon,
   StarFilledIcon,
   VerifiedSealIcon,
 } from '../Icons';
-import { getTraderThumb } from './searchUtils';
+import {
+  FAST_REPLY_MINS,
+  formatLiability,
+  getTraderThumb,
+  phoneHref,
+} from './searchUtils';
 
-const SearchResultCard = memo(function SearchResultCard({ trader, isBestMatch }) {
+// One row of the results list: photo with its map number, details, actions,
+// then a strip of facts so rows compare at a glance.
+const SearchResultCard = memo(function SearchResultCard({ trader, index, isBestMatch }) {
+  const { t } = useTranslation();
+  const [showPhone, setShowPhone] = useState(false);
+  const profileTo = `${ROUTES.TRADER_PROFILE}?id=${trader.id}`;
+  const quoteTo = `${ROUTES.REQUEST_QUOTE}?trader=${trader.id}`;
+  const liability = formatLiability(trader.insurance);
+  const fastReply = trader.avgReplyMins <= FAST_REPLY_MINS;
+  const nameId = `result-${trader.id}`;
+
   return (
-    <article className="lw-listing-card">
-      <Link
-        to={`${ROUTES.TRADER_PROFILE}?id=${trader.id}`}
-        className="lw-listing-media"
-      >
+    <article className="lw-result" aria-labelledby={nameId}>
+      <Link to={profileTo} className="lw-result-media" tabIndex={-1} aria-hidden="true">
         <img
           src={getTraderThumb(trader)}
-          alt={trader.name}
-          width={220}
-          height={210}
+          alt=""
+          width={96}
+          height={96}
           loading="lazy"
           decoding="async"
-          className="lw-listing-thumb"
         />
+        <span className="lw-result-num">{index + 1}</span>
       </Link>
 
-      <div className="lw-listing-body">
-        <div>
-          <div className="lw-listing-eyebrow">
-            {trader.category && (
-              <span className="lw-listing-cat">{trader.category}</span>
+      <div className="lw-result-main">
+        <div className="lw-result-eyebrow">
+          {trader.category && <span>{trader.category}</span>}
+          {isBestMatch && <span className="lw-top-badge">Best match</span>}
+        </div>
+
+        <h3 className="lw-result-name" id={nameId}>
+          <Link to={profileTo}>{trader.name}</Link>
+          {trader.verified && (
+            <span className="lw-result-seal" title="Verified UK business">
+              <VerifiedSealIcon size={17} />
+              <span className="visually-hidden">Verified UK business</span>
+            </span>
+          )}
+        </h3>
+
+        {(trader.cert || trader.accountType) && (
+          <div className="lw-result-tags">
+            {trader.cert && <span className="lw-tag is-cert">{trader.cert}</span>}
+            {trader.accountType && (
+              <span className="lw-tag">
+                {t(isCompany(trader) ? 'customer.type.company' : 'customer.type.sole_trader')}
+              </span>
             )}
-            {isBestMatch && <span className="lw-top-badge">Best match</span>}
           </div>
-          <div className="lw-listing-title-row">
-            <Link
-              to={`${ROUTES.TRADER_PROFILE}?id=${trader.id}`}
-              className="lw-listing-name"
+        )}
+
+        <div className="lw-result-meta">
+          {trader.reviews > 0 ? (
+            <>
+              <span className="lw-rating-chip">
+                <span>{trader.rating.toFixed(2)}</span>
+                <StarFilledIcon size={12} />
+                <span className="visually-hidden">out of 5</span>
+              </span>
+              <Link to={`${profileTo}#reviews`} className="lw-result-reviews">
+                {trader.reviews} {trader.reviews === 1 ? 'review' : 'reviews'}
+              </Link>
+            </>
+          ) : (
+            <span className="lw-new-chip">New listing</span>
+          )}
+          <span className="lw-result-loc">
+            <PinIcon size={15} />
+            <span>
+              {trader.distance} mi, {trader.area}
+            </span>
+          </span>
+        </div>
+
+        {trader.bio && <p className="lw-result-bio">{trader.bio}</p>}
+      </div>
+
+      <div className="lw-result-actions">
+        <p className={`lw-result-reply ${fastReply ? 'is-fast' : ''}`}>
+          <ClockIcon size={14} />
+          <span>Replies in about {trader.avgReplyMins} min</span>
+        </p>
+        <Link to={quoteTo} className="lw-btn lw-btn-primary">
+          Request quote
+        </Link>
+        <Link to={profileTo} className="lw-btn lw-btn-outline">
+          View profile
+        </Link>
+        {trader.phone &&
+          (showPhone ? (
+            <a href={phoneHref(trader.phone)} className="lw-result-phone">
+              <PhoneIcon size={14} />
+              <span>{trader.phone}</span>
+            </a>
+          ) : (
+            <button
+              type="button"
+              className="lw-result-phone"
+              onClick={() => setShowPhone(true)}
             >
-              {trader.name}
-            </Link>
-            {trader.verified && (
-              <span title="Verified UK Business" style={{ display: 'inline-flex' }}>
-                <VerifiedSealIcon size={16} />
-              </span>
-            )}
-            {trader.cert && <span className="lw-badge paid">{trader.cert}</span>}
-            <AccountTypeBadge trader={trader} />
-          </div>
-
-          <div className="lw-listing-meta">
-            {trader.reviews > 0 ? (
-              <>
-                <span className="lw-rating-chip">
-                  <span>{trader.rating.toFixed(2)}</span>
-                  <StarFilledIcon size={12} />
-                </span>
-                <span className="lw-review-count">
-                  {trader.reviews} {trader.reviews === 1 ? 'review' : 'reviews'}
-                </span>
-              </>
-            ) : (
-              <span className="lw-new-chip">New listing</span>
-            )}
-            <span className="lw-meta-chip">
-              <PinIcon size={16} />
+              <PhoneIcon size={14} />
               <span>
-                {trader.distance} miles ({trader.area})
+                Show number<span className="visually-hidden"> for {trader.name}</span>
               </span>
-            </span>
-            <span className="lw-meta-chip">
-              <ClockIcon size={16} />
-              <span>{trader.avgReplyMins} mins avg reply</span>
-            </span>
+            </button>
+          ))}
+      </div>
+
+      <dl className="lw-result-facts">
+        <div>
+          <dt>Call-out fee</dt>
+          <dd>{trader.callout || 'On request'}</dd>
+        </div>
+        {liability && (
+          <div>
+            <dt>Public liability</dt>
+            <dd>{liability}</dd>
           </div>
-
-          <p className="lw-listing-bio">{trader.bio}</p>
+        )}
+        {trader.radius > 0 && (
+          <div>
+            <dt>Covers</dt>
+            <dd>Up to {trader.radius} miles</dd>
+          </div>
+        )}
+        <div>
+          <dt>Quotes</dt>
+          <dd>Written, free</dd>
         </div>
-
-        <div className="lw-listing-facts">
-          <span>
-            <BriefcaseIcon size={16} />
-            <span>Call-out {trader.callout}</span>
-          </span>
-          <span>
-            <ShieldIcon size={16} />
-            <span>{trader.insurance || '£5M Public Liability'}</span>
-          </span>
-          <span>
-            <CheckIcon size={16} />
-            <span>Written quotes</span>
-          </span>
-        </div>
-      </div>
-
-      <div className="lw-listing-actions">
-        <Link
-          to={`/request-quote?trader=${trader.id}`}
-          className={`lw-btn ${isBestMatch ? 'lw-btn-primary' : 'lw-btn-outline'}`}
-        >
-          Request Quote
-        </Link>
-        <Link
-          to={`${ROUTES.TRADER_PROFILE}?id=${trader.id}`}
-          className="lw-btn lw-btn-outline"
-        >
-          View Profile
-        </Link>
-      </div>
+      </dl>
     </article>
   );
 });

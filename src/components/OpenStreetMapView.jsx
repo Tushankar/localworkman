@@ -41,6 +41,9 @@ export default function OpenStreetMapView({
   traders = [],
   selectedId,
   onSelectTrader,
+  // Optional (trader, index) => string; pins show the call-out fee by default
+  pinLabel,
+  showHud = true,
 }) {
   const containerRef = useRef(null);
   const mapRef = useRef(null);
@@ -186,9 +189,11 @@ export default function OpenStreetMapView({
       );
       const isSelected = selectedId === t.id;
       const isBest = idx === 0;
+      const label = pinLabel ? pinLabel(t, idx) : t.callout;
       const classes = [
         'osm-price-pin',
-        isBest ? 'is-best' : '',
+        pinLabel ? 'is-numbered' : '',
+        isBest && !pinLabel ? 'is-best' : '',
         isSelected ? 'is-selected' : '',
       ]
         .filter(Boolean)
@@ -196,7 +201,7 @@ export default function OpenStreetMapView({
 
       const icon = L.divIcon({
         className: 'osm-pin-wrapper',
-        html: `<button type="button" class="${classes}" aria-label="${escapeHtml(t.name)} ${escapeHtml(t.callout)}">${escapeHtml(t.callout)}</button>`,
+        html: `<button type="button" class="${classes}" aria-label="${escapeHtml(label)}. ${escapeHtml(t.name)}, call-out ${escapeHtml(t.callout)}">${escapeHtml(label)}</button>`,
         iconSize: [0, 0],
         iconAnchor: [0, 0],
       });
@@ -217,11 +222,12 @@ export default function OpenStreetMapView({
 
       marker.addTo(group);
     });
-  }, [center.lat, center.lng, city, radiusMiles, traders, selectedId, onSelectTrader]);
+  }, [center.lat, center.lng, city, radiusMiles, traders, selectedId, onSelectTrader, pinLabel]);
 
   return (
     <div className="uk-map" aria-label="Interactive OpenStreetMap UK Trades Map">
       <div ref={containerRef} className="osm-map-canvas" />
+      {showHud && (
       <div className="osm-map-hud">
         <div className="osm-map-overlay-pill">
           <span className="osm-live-dot" aria-hidden="true" />
@@ -253,6 +259,7 @@ export default function OpenStreetMapView({
           <span>Recentre</span>
         </button>
       </div>
+      )}
     </div>
   );
 }

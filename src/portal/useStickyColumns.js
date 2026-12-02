@@ -8,16 +8,19 @@ import { useEffect } from 'react';
 
 const GAP = 16;
 
-function topbarHeight() {
-  const bar = document.querySelector('.pt-app--top .pt-topbar');
+const PORTAL_TOPBAR = '.pt-app--top .pt-topbar';
+
+function topbarHeight(selector) {
+  const bar = document.querySelector(selector);
   return bar ? bar.getBoundingClientRect().height : 0;
 }
 
 /**
  * @param {React.RefObject<HTMLElement>} ref container whose direct children are the columns (optional)
  * @param {unknown} key re-measure when this changes, e.g. once a loading skeleton gives way to the columns
+ * @param {string} [barSelector] the sticky bar the columns sit under; public pages pass '.lw-header'
  */
-export function useStickyColumns(ref, key) {
+export function useStickyColumns(ref, key, barSelector = PORTAL_TOPBAR) {
   useEffect(() => {
     const root = document.documentElement;
     const container = ref?.current;
@@ -25,7 +28,7 @@ export function useStickyColumns(ref, key) {
 
     const apply = () => {
       frame = 0;
-      const offset = topbarHeight() + GAP;
+      const offset = topbarHeight(barSelector) + GAP;
       root.style.setProperty('--cu-sticky-top', `${Math.round(offset)}px`);
       if (!container) return;
       const cols = [...container.children].filter((el) => el.offsetParent !== null);
@@ -54,7 +57,7 @@ export function useStickyColumns(ref, key) {
     apply();
     const ro = new ResizeObserver(schedule);
     if (container) [...container.children].forEach((c) => ro.observe(c));
-    const bar = document.querySelector('.pt-app--top .pt-topbar');
+    const bar = document.querySelector(barSelector);
     if (bar) ro.observe(bar);
     window.addEventListener('resize', schedule);
     return () => {
@@ -69,5 +72,5 @@ export function useStickyColumns(ref, key) {
         });
       }
     };
-  }, [ref, key]);
+  }, [ref, key, barSelector]);
 }

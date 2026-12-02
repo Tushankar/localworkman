@@ -55,6 +55,31 @@ export function getTraderThumb(trader) {
   return bannerInteriors;
 }
 
+/** "£5M Public Liability (AXA UK)" → "£5M, AXA UK"; falls back to the raw text */
+export function formatLiability(insurance) {
+  if (!insurance) return null;
+  const amount = insurance.match(/£\s?[\d.]+\s?[MK]/i)?.[0]?.replace(/\s/g, '');
+  const provider = insurance.match(/\(([^)]+)\)/)?.[1];
+  if (amount && provider) return `${amount}, ${provider}`;
+  return amount || insurance;
+}
+
+export function phoneHref(phone = '') {
+  return `tel:${String(phone).replace(/[^\d+]/g, '')}`;
+}
+
+/** The next distance preset above the current radius, or null at the top */
+export function nextRadiusPreset(rad) {
+  return RADIUS_PRESETS.find((r) => r > rad) ?? null;
+}
+
+export const SORT_NOTES = {
+  recommended: 'Ranked by match, rating and reply time',
+  distance: 'Nearest first',
+  rating: 'Highest rated first',
+  callout: 'Lowest call-out fee first',
+};
+
 export function parseCalloutNumber(callout = '') {
   const num = Number(String(callout).replace(/[^\d.]/g, ''));
   return Number.isFinite(num) && num > 0 ? num : 999;
