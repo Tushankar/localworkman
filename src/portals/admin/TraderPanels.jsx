@@ -291,7 +291,7 @@ export function TeamPanel({ trader }) {
                     <Strikes user={m} compact />
                   </td>
                   <td data-label="" className="num">
-                    <div className="pt-row" style={{ justifyContent: 'flex-end' }}>
+                    <div className="pt-row pt-row--actions">
                       {!isOwner && (
                         <button type="button" className="lw-btn lw-btn-outline lw-btn-sm" onClick={() => setAccessTarget(m)}>
                           Manage access

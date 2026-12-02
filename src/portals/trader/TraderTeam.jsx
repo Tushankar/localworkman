@@ -153,7 +153,7 @@ export default function TraderTeam() {
                       </td>
                       <td data-label="" className="num">
                         {canEditSeat && (
-                          <div className="pt-row" style={{ justifyContent: 'flex-end' }}>
+                          <div className="pt-row pt-row--actions">
                             <button type="button" className="lw-btn lw-btn-outline lw-btn-sm" onClick={() => setAccessTarget(m)}>
                               Access
                             </button>
