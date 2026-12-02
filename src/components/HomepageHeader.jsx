@@ -164,7 +164,7 @@ export default function HomepageHeader({
                   <button
                     type="button"
                     className="lw-dd-item"
-                    style={{ color: '#0F3C78', fontWeight: 700 }}
+                    style={{ color: 'var(--lw-navy)', fontWeight: 700 }}
                     onClick={handleDetectGps}
                   >
                     Detect My Location (GPS)
@@ -192,7 +192,7 @@ export default function HomepageHeader({
                       style={{
                         padding: '10px 14px',
                         fontSize: '12px',
-                        color: '#64748b',
+                        color: 'var(--color-muted)',
                       }}
                     >
                       No matching UK town or postcode
@@ -290,7 +290,7 @@ export default function HomepageHeader({
           <button type="button" className="lw-download-cta" onClick={onOpenDownloadApp}>
             <span>Download App</span>
             <span className="lw-phone-badge">
-              <span style={{ color: '#0F3C78' }}>L</span>
+              <span style={{ color: 'var(--lw-navy)' }}>L</span>
               <span style={{ color: '#C8102E' }}>W</span>
             </span>
           </button>

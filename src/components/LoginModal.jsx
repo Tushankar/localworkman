@@ -165,13 +165,13 @@ export default function LoginModal({ isOpen, onClose, next, initialMethod }) {
           />
           <div
             id="loginModalTitle"
-            style={{ fontSize: '17.5px', fontWeight: 700, color: '#061b31' }}
+            style={{ fontSize: '17.5px', fontWeight: 700, color: 'var(--color-ink)' }}
           >
             {view === 'forgot'
               ? 'Reset your password'
               : 'Sign In to Local Workman UK'}
           </div>
-          <div style={{ fontSize: '12.5px', color: '#59697d' }}>
+          <div style={{ fontSize: '12.5px', color: 'var(--color-muted)' }}>
             {view === 'forgot'
               ? 'Enter the email you signed up with and we will send you a reset link.'
               : 'Select your account type and verify via +44 SMS OTP or Email'}
@@ -189,7 +189,7 @@ export default function LoginModal({ isOpen, onClose, next, initialMethod }) {
                   background: 'var(--color-verified-bg)',
                   border: '1px solid var(--color-verified-rule)',
                   fontSize: '13px',
-                  color: '#1a2c44',
+                  color: 'var(--color-ink-2)',
                   marginBottom: '14px',
                 }}
               >
@@ -207,7 +207,7 @@ export default function LoginModal({ isOpen, onClose, next, initialMethod }) {
                     display: 'block',
                     fontSize: '12.5px',
                     fontWeight: 600,
-                    color: '#1a2c44',
+                    color: 'var(--color-ink-2)',
                     marginBottom: '6px',
                   }}
                 >
@@ -228,7 +228,7 @@ export default function LoginModal({ isOpen, onClose, next, initialMethod }) {
                   style={{
                     width: '100%',
                     height: '42px',
-                    border: `1px solid ${error ? 'var(--color-error)' : '#d4dee9'}`,
+                    border: `1px solid ${error ? 'var(--color-error)' : 'var(--color-rule-strong)'}`,
                     borderRadius: '6px',
                     padding: '0 12px',
                     fontSize: '13.5px',
@@ -289,7 +289,7 @@ export default function LoginModal({ isOpen, onClose, next, initialMethod }) {
                 style={{
                   fontSize: '11px',
                   fontWeight: 700,
-                  color: '#59697d',
+                  color: 'var(--color-muted)',
                   marginBottom: '6px',
                   textTransform: 'uppercase',
                   letterSpacing: '0.4px',
@@ -370,7 +370,7 @@ export default function LoginModal({ isOpen, onClose, next, initialMethod }) {
                     style={{
                       width: '100%',
                       height: '42px',
-                      border: '1px solid #d4dee9',
+                      border: '1px solid var(--color-rule-strong)',
                       borderRadius: '6px',
                       padding: '0 12px',
                       fontSize: '13.5px',
@@ -389,7 +389,7 @@ export default function LoginModal({ isOpen, onClose, next, initialMethod }) {
                     style={{
                       width: '100%',
                       height: '42px',
-                      border: '1px solid #d4dee9',
+                      border: '1px solid var(--color-rule-strong)',
                       borderRadius: '6px',
                       padding: '0 12px',
                       fontSize: '13.5px',
@@ -414,7 +414,7 @@ export default function LoginModal({ isOpen, onClose, next, initialMethod }) {
                     style={{
                       display: 'flex',
                       alignItems: 'center',
-                      border: '1px solid #d4dee9',
+                      border: '1px solid var(--color-rule-strong)',
                       borderRadius: '6px',
                       height: '44px',
                       padding: '0 12px',
@@ -425,9 +425,9 @@ export default function LoginModal({ isOpen, onClose, next, initialMethod }) {
                       style={{
                         fontSize: '14px',
                         fontWeight: 600,
-                        color: '#1a2c44',
+                        color: 'var(--color-ink-2)',
                         paddingRight: '10px',
-                        borderRight: '1px solid #e3e8ee',
+                        borderRight: '1px solid var(--color-rule)',
                         marginRight: '10px',
                       }}
                     >
@@ -458,7 +458,7 @@ export default function LoginModal({ isOpen, onClose, next, initialMethod }) {
                       alignItems: 'center',
                       gap: '8px',
                       fontSize: '12px',
-                      color: '#425466',
+                      color: 'var(--color-ink-2)',
                       marginBottom: '14px',
                     }}
                   >
@@ -466,7 +466,7 @@ export default function LoginModal({ isOpen, onClose, next, initialMethod }) {
                       type="checkbox"
                       checked={agree}
                       onChange={(e) => setAgree(e.target.checked)}
-                      style={{ accentColor: '#0060b8' }}
+                      style={{ accentColor: 'var(--color-accent)' }}
                     />
                     <span>
                       I agree to the{' '}
@@ -474,7 +474,7 @@ export default function LoginModal({ isOpen, onClose, next, initialMethod }) {
                         to="/legal/terms"
                         target="_blank"
                         rel="noopener"
-                        style={{ color: '#0060b8', fontWeight: 600 }}
+                        style={{ color: 'var(--color-accent)', fontWeight: 600 }}
                       >
                         Terms of use
                       </Link>{' '}
@@ -483,7 +483,7 @@ export default function LoginModal({ isOpen, onClose, next, initialMethod }) {
                         to="/legal/privacy"
                         target="_blank"
                         rel="noopener"
-                        style={{ color: '#0060b8', fontWeight: 600 }}
+                        style={{ color: 'var(--color-accent)', fontWeight: 600 }}
                       >
                         Privacy policy
                       </Link>
@@ -505,7 +505,7 @@ export default function LoginModal({ isOpen, onClose, next, initialMethod }) {
                     style={{
                       margin: '0 0 10px',
                       fontSize: '13px',
-                      color: '#1a2c44',
+                      color: 'var(--color-ink-2)',
                     }}
                   >
                     Enter the code sent to <strong>{otpTarget}</strong>
@@ -522,7 +522,7 @@ export default function LoginModal({ isOpen, onClose, next, initialMethod }) {
                     style={{
                       width: '100%',
                       height: '44px',
-                      border: '1px solid #d4dee9',
+                      border: '1px solid var(--color-rule-strong)',
                       borderRadius: '6px',
                       padding: '0 12px',
                       fontSize: '14px',
@@ -577,7 +577,7 @@ export default function LoginModal({ isOpen, onClose, next, initialMethod }) {
             {/* Demo mode only. Remove before launch. */}
             <details className="pt-demo" style={{ marginTop: '14px', paddingTop: '10px' }}>
               <summary style={{ fontSize: '13px' }}>Demo accounts</summary>
-              <p style={{ margin: '4px 0 6px', fontSize: '12px', color: '#59697d' }}>
+              <p style={{ margin: '4px 0 6px', fontSize: '12px', color: 'var(--color-muted)' }}>
                 One click signs in. Passwords: demo1234 (admin1234 for the admin).
               </p>
               <div className="pt-demo-list" style={{ maxHeight: '220px', overflowY: 'auto' }}>

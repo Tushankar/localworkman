@@ -29,4 +29,48 @@
   --lw-danger: #b13600;
   --lw-danger-bg: #fff1f2;
   --lw-klarna: #ffb3c7;
+  /* Navy as a fill (buttons, tiles); --lw-navy itself is also used as a text colour */
+  --lw-navy-fill: #0a2540;
+  --lw-navy-fill-hover: #061b31;
+  --lw-rose-bg: #fff1f2;
+  --lw-rose-bg-2: #ffe4e6;
+  --lw-rose-rule: #fecdd3;
+  --lw-rose-ink: #9f1239;
+}
+
+/* Dark theme (see tokens.css): text colours lift, fills stay deep, borders become hairlines */
+:root[data-theme="dark"] {
+  --lw-navy: #9cc4ff;
+  --lw-navy-dark: #b8d4ff;
+  --lw-ink: #e9edf3;
+  --lw-ink-dash: #c9d2de;
+  --lw-muted: #a7b0bd;
+  --lw-subtle: #8e98a7;
+  --lw-blurple: #3d86dc;
+  --lw-blurple-hover: #5797e3;
+  --lw-blurple-dark: #5797e3;
+  --lw-blurple-soft: #6aa6ea;
+  --lw-blurple-stroke: #6aa6ea;
+  --lw-blurple-tint: #172a45;
+  --lw-crimson: #3d86dc;
+  --lw-crimson-dark: #5797e3;
+  --lw-slate: #a9b6c7;
+  --lw-indigo: #6aa6ea;
+  --lw-border: #282e38;
+  --lw-hairline: #323a46;
+  --lw-surface: #10141a;
+  --lw-surface-muted: #151a21;
+  --lw-green: #6fcf97;
+  --lw-green-bg: #11291c;
+  --lw-warn: #f0b860;
+  --lw-warn-bg: #2d2312;
+  --lw-gold: #f5a37a;
+  --lw-danger: #f59a9a;
+  --lw-danger-bg: #3a1717;
+  --lw-navy-fill: #1d3657;
+  --lw-navy-fill-hover: #26466f;
+  --lw-rose-bg: #3a1a22;
+  --lw-rose-bg-2: #45202a;
+  --lw-rose-rule: #5e2a36;
+  --lw-rose-ink: #f5a3b8;
 }

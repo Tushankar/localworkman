@@ -3,7 +3,7 @@ import Modal from '../Modal';
 
 const inputStyle = {
   height: '42px',
-  border: '1px solid #cbd5e1',
+  border: '1px solid var(--color-rule-strong)',
   borderRadius: '6px',
   padding: '0 12px',
   fontSize: '13px',
@@ -46,7 +46,7 @@ export default function FooterModals({ footerModal, onClose, onNotify }) {
           Notify me
         </button>
       </form>
-      <p style={{ margin: 0, fontSize: '12px', color: '#4B5563' }}>
+      <p style={{ margin: 0, fontSize: '12px', color: 'var(--color-ink-2)' }}>
         Until then, everything works in your browser on any phone.
       </p>
     </Modal>

@@ -7,7 +7,7 @@ import Modal from '../Modal';
 
 const modalInputStyle = {
   height: '42px',
-  border: '1px solid #cbd5e1',
+  border: '1px solid var(--color-rule-strong)',
   borderRadius: '6px',
   padding: '0 12px',
   fontSize: '13px',
@@ -51,7 +51,7 @@ export default function HomeModals({
             <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
           </svg>
         </div>
-        <div style={{ textAlign: 'center', fontSize: '13px', color: '#4B5563', marginBottom: '14px' }}>
+        <div style={{ textAlign: 'center', fontSize: '13px', color: 'var(--color-ink-2)', marginBottom: '14px' }}>
           {voiceStatus}
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', justifyContent: 'center' }}>
@@ -109,7 +109,7 @@ export default function HomeModals({
             Notify me
           </button>
         </form>
-        <p style={{ margin: 0, fontSize: '12px', color: '#4B5563' }}>
+        <p style={{ margin: 0, fontSize: '12px', color: 'var(--color-ink-2)' }}>
           Until then, everything works in your browser on any phone.
         </p>
       </Modal>
@@ -170,9 +170,9 @@ export default function HomeModals({
             Continue to trader sign-up
           </button>
         </form>
-        <p style={{ margin: '12px 0 0', fontSize: '12px', color: '#4B5563' }}>
+        <p style={{ margin: '12px 0 0', fontSize: '12px', color: 'var(--color-ink-2)' }}>
           Looking for featured placement or a brand campaign?{' '}
-          <Link to="/advertise" onClick={onClose} style={{ color: '#0060b8', fontWeight: 600 }}>
+          <Link to="/advertise" onClick={onClose} style={{ color: 'var(--color-accent)', fontWeight: 600 }}>
             See advertising options
           </Link>
         </p>
@@ -203,7 +203,7 @@ function AllCategoriesList({ onPick }) {
   const toSearch = useSearchPath();
   return groupCategories(rawState).map(({ group, categories }) => (
     <div key={group.id} style={{ marginBottom: '14px' }}>
-      <h3 style={{ fontSize: '14px', fontWeight: 600, color: '#0F3C78', margin: '0 0 6px' }}>{group.name}</h3>
+      <h3 style={{ fontSize: '14px', fontWeight: 600, color: 'var(--lw-navy)', margin: '0 0 6px' }}>{group.name}</h3>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
         {categories.map((cat) => (
           <Link key={cat.id} to={toSearch(cat.name)} className="lw-btn-outline-sm" style={{ padding: '4px 10px', fontSize: '12px' }} onClick={onPick}>
