@@ -375,7 +375,7 @@ function FragmentWithDay({ showDay, at, children }) {
 
 // ---------- trader portal look (variant="trader") ----------
 
-const firstName = (name = '') => name.trim().split(/\s+/)[0] || name;
+const firstName = (name) => (name || '').trim().split(/\s+/)[0];
 
 function TraderProposalCard({ job, entry, viewer, actions }) {
   const p = job.proposal;
@@ -621,8 +621,12 @@ function VisitTimesDialog({ open, onClose, job }) {
   );
 }
 
-/** Composer with live AI-moderation preview (spec §4.4), attachments and quick replies */
-export function Composer({ job, disabled, disabledReason, viewer }) {
+/**
+ * Composer with live AI-moderation preview (spec §4.4), attachments and quick replies.
+ * variant="trader" renders the trader portal look; sendTone ('primary' | 'secondary')
+ * picks the Send button style there, so a page keeps one filled primary.
+ */
+export function Composer({ job, disabled, disabledReason, viewer, variant, sendTone = 'primary' }) {
   const { t } = useTranslation();
   const { sendJobMessage, rawState, currentUser } = useMarketplace();
   const party = viewer || (currentUser?.role === 'admin' ? 'admin' : currentUser?.role);
@@ -639,8 +643,8 @@ export function Composer({ job, disabled, disabledReason, viewer }) {
     const ta = taRef.current;
     if (!ta) return;
     ta.style.height = 'auto';
-    ta.style.height = `${Math.min(160, Math.max(ta.scrollHeight, 44))}px`;
-  }, [text]);
+    ta.style.height = `${Math.min(160, Math.max(ta.scrollHeight, variant === 'trader' ? 40 : 44))}px`;
+  }, [text, variant]);
 
   // Live check, before sending: the same rules the server applies
   const preview = useMemo(() => {
@@ -679,6 +683,16 @@ export function Composer({ job, disabled, disabledReason, viewer }) {
     }
   };
 
+  if (disabled && variant === 'trader') {
+    return (
+      <div className="tu-composer-form">
+        <p className="tu-composer-note">
+          <LockIcon size={14} /> {disabledReason}
+        </p>
+      </div>
+    );
+  }
+
   if (disabled) {
     return (
       <div className="pt-composer">
@@ -692,6 +706,106 @@ export function Composer({ job, disabled, disabledReason, viewer }) {
   const canPropose = party !== 'admin' && QUOTABLE_STAGES.includes(job.stage);
   const quick = QUICK_REPLIES[party] || [];
   const showQuick = quick.length > 0 && job.messages.filter((m) => m.sender === party).length < 3 && !text;
+
+  if (variant === 'trader') {
+    const flagged = error || preview || text.length > 1700;
+    return (
+      <form className="tu-composer-form" onSubmit={submit}>
+        {showQuick && (
+          <div className="pt-quick" role="group" aria-label="Quick replies">
+            {quick.map((q) => (
+              <button key={q} type="button" className="pt-quick-chip" onClick={() => setText(q)}>
+                {q}
+              </button>
+            ))}
+          </div>
+        )}
+        {files.length > 0 && (
+          <div className="pt-att-tray">
+            {files.map((f, i) => (
+              <span key={i} className="pt-att-chip">
+                {f.type.startsWith('image/') ? <img src={f.dataUrl} alt="" width="28" height="28" /> : <FileIcon size={16} />}
+                <span>{f.name}</span>
+                <button type="button" className="pt-iconbtn" aria-label={`Remove ${f.name}`} onClick={() => setFiles((x) => x.filter((_, j) => j !== i))}>
+                  <XIcon size={14} />
+                </button>
+              </span>
+            ))}
+          </div>
+        )}
+        <div className="tu-composer">
+          <label htmlFor={`composer-${job.id}`} className="visually-hidden">
+            {t('chat.placeholder')}
+          </label>
+          <textarea
+            id={`composer-${job.id}`}
+            ref={taRef}
+            className="lw-textarea"
+            placeholder={t('chat.placeholder')}
+            value={text}
+            rows={1}
+            maxLength={2000}
+            aria-invalid={error ? 'true' : undefined}
+            aria-describedby={`composer-note-${job.id}`}
+            onChange={(e) => {
+              setText(e.target.value);
+              if (error) setError('');
+              if (party !== 'admin') broadcastTyping(job.id, party);
+            }}
+            onPaste={(e) => {
+              if (e.clipboardData?.files?.length) {
+                e.preventDefault();
+                addFiles(e.clipboardData.files);
+              }
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.shiftKey) submit(e);
+            }}
+          />
+          <input ref={fileRef} type="file" accept="image/*,application/pdf" multiple hidden onChange={(e) => { addFiles(e.target.files); e.target.value = ''; }} />
+          <button type="button" className="tu-icon-btn" aria-label="Attach photos or a PDF" title="Attach photos or a PDF" disabled={files.length >= 4} onClick={() => fileRef.current?.click()}>
+            <PaperclipIcon />
+          </button>
+          {canPropose && (
+            <button type="button" className="tu-icon-btn" aria-label="Suggest visit times" title="Suggest visit times" onClick={() => setTimesOpen(true)}>
+              <CalendarIcon size={18} />
+            </button>
+          )}
+          <button
+            type="submit"
+            className={`lw-btn ${sendTone === 'secondary' ? 'lw-btn-outline' : 'lw-btn-primary'} tu-send`}
+            aria-busy={sending || undefined}
+            disabled={!text.trim() && !files.length}
+          >
+            {sending && <Spinner />}
+            {t('action.send')}
+          </button>
+        </div>
+        <div id={`composer-note-${job.id}`} className={`tu-composer-note${error ? ' is-error' : preview ? ' is-warn' : ''}`} role={error ? 'alert' : undefined} hidden={!flagged}>
+          {error ? (
+            <>
+              <AlertIcon size={14} />
+              <span>
+                {error}
+                {strikes &&
+                  (strikes.strikes >= strikes.maxStrikes
+                    ? ` That was warning ${strikes.maxStrikes} of ${strikes.maxStrikes}, so our safety team will review your account.`
+                    : ` Warning ${strikes.strikes} of ${strikes.maxStrikes}. At ${strikes.maxStrikes}, our safety team reviews the account.`)}
+              </span>
+            </>
+          ) : preview ? (
+            <>
+              <AlertIcon size={14} />
+              <span>This looks like {preview.category === 'Contact Leakage' ? 'contact details' : preview.category === 'Anti-Circumvention' ? 'a link or an off-platform payment' : 'abusive language'} and will be blocked if sent.</span>
+            </>
+          ) : (
+            text.length > 1700 && <span className="tu-num">{2000 - text.length} characters left</span>
+          )}
+        </div>
+        <VisitTimesDialog open={timesOpen} onClose={() => setTimesOpen(false)} job={job} />
+      </form>
+    );
+  }
 
   return (
     <form className="pt-composer" onSubmit={submit}>

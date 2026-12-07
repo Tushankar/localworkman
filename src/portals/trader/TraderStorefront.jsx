@@ -380,37 +380,35 @@ function ProfileTab({ draft, set, dirty, onSave, onDiscard }) {
   return (
     <Panel title={t('trader.tab.profile')} description="The first thing customers read about you." footer={<SaveBar dirty={dirty} onSave={onSave} onDiscard={onDiscard} />}>
       <div className="tu-form">
-        <div>
-          <div className="tu-drop">
-            <div className="tu-logo-box" aria-hidden={!draft.logo}>
-              {draft.logo ? <img src={draft.logo} alt="Company logo" width="64" height="64" /> : (draft.name || '?').slice(0, 2).toUpperCase()}
-            </div>
-            <div style={{ display: 'grid', gap: 2, flex: 1, minWidth: 0 }}>
-              <span className="tu-strong">{t('trader.logo')}</span>
-              <span className={`tu-small ${logoErr ? 'tu-danger' : 'tu-faint'}`} role={logoErr ? 'alert' : undefined}>
-                {logoErr || 'Square image. Shown on your listing and invoices.'}
-              </span>
-            </div>
-            <div className="tu-row">
-              {draft.logo && (
-                <button type="button" className="lw-btn tu-btn-quiet lw-btn-sm" onClick={() => set('logo')('')}>
-                  Remove
-                </button>
-              )}
-              <FileButton
-                accept="image/*"
-                onFile={async (file) => {
-                  try {
-                    set('logo')(await downscaleImage(file, 320));
-                    setLogoErr('');
-                  } catch (err) {
-                    setLogoErr(err.message);
-                  }
-                }}
-              >
-                <UploadIcon size={14} /> {draft.logo ? 'Replace logo' : 'Upload logo'}
-              </FileButton>
-            </div>
+        <div className="tu-drop sf-logo">
+          <div className="tu-logo-box" aria-hidden={!draft.logo}>
+            {draft.logo ? <img src={draft.logo} alt="Company logo" width="64" height="64" /> : (draft.name || '?').slice(0, 2).toUpperCase()}
+          </div>
+          <div style={{ display: 'grid', gap: 2, flex: 1, minWidth: 0 }}>
+            <span className="tu-strong">{t('trader.logo')}</span>
+            <span className={`tu-small ${logoErr ? 'tu-danger' : 'tu-faint'}`} role={logoErr ? 'alert' : undefined}>
+              {logoErr || 'Square image. Shown on your listing and invoices.'}
+            </span>
+          </div>
+          <div className="tu-row">
+            {draft.logo && (
+              <button type="button" className="lw-btn tu-btn-quiet lw-btn-sm" onClick={() => set('logo')('')}>
+                Remove
+              </button>
+            )}
+            <FileButton
+              accept="image/*"
+              onFile={async (file) => {
+                try {
+                  set('logo')(await downscaleImage(file, 320));
+                  setLogoErr('');
+                } catch (err) {
+                  setLogoErr(err.message);
+                }
+              }}
+            >
+              <UploadIcon size={14} /> {draft.logo ? 'Replace logo' : 'Upload logo'}
+            </FileButton>
           </div>
         </div>
         <Field label={t('trader.tradingName')} htmlFor="sf-name">

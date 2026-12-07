@@ -23,7 +23,6 @@ const invoiceText = (inv) => {
   return `${inv.number}, ${String(inv.status || '').toLowerCase()}`;
 };
 // A small control inside a table row: 30px like the design's compact select
-const rowSelect = { height: 30, minHeight: 30, fontSize: 13, paddingBlock: 0 };
 
 export default function TraderLeads() {
   const { t } = useTranslation();
@@ -157,7 +156,7 @@ export default function TraderLeads() {
             <label htmlFor="lead-sort" className="visually-hidden">
               Sort by
             </label>
-            <select id="lead-sort" className="lw-select" style={{ height: 36 }} value={sort} onChange={(e) => setSort(e.target.value)}>
+            <select id="lead-sort" className="lw-select" value={sort} onChange={(e) => setSort(e.target.value)}>
               <option value="updated">Last activity</option>
               <option value="created">Newest request</option>
               <option value="value">Highest value</option>
@@ -254,7 +253,7 @@ export default function TraderLeads() {
                                 <label htmlFor={`as-${j.id}`} className="visually-hidden">
                                   Assign {j.id}
                                 </label>
-                                <select id={`as-${j.id}`} className="lw-select" style={rowSelect} value={j.assignedTo || ''} onChange={(e) => assignJob(j.id, e.target.value || null)}>
+                                <select id={`as-${j.id}`} className="lw-select tu-select-sm" value={j.assignedTo || ''} onChange={(e) => assignJob(j.id, e.target.value || null)}>
                                   <option value="">Unassigned</option>
                                   {team.map((m) => (
                                     <option key={m.id} value={m.id}>
@@ -310,7 +309,7 @@ export default function TraderLeads() {
                 <section className="tu-col" key={s} aria-label={`${t(`stage.${s}`)}, ${col.length}`}>
                   <div className="tu-col-head">
                     {t(`stage.${s}`)}
-                    <span>{col.length}</span>
+                    <span className="tu-count">{col.length}</span>
                   </div>
                   {col.length === 0 && <span className="tu-small tu-faint" style={{ padding: '0 2px' }}>{q ? 'No matches' : 'Nothing here'}</span>}
                   {col.map((j) => (

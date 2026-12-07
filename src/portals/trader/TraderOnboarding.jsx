@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useLogo } from '../../utils/theme';
@@ -8,7 +8,7 @@ import { liveCategories } from '../../services/categoryService';
 import { ACCOUNT_TYPES, effectiveSubscription, isCompany } from '../../services/marketplaceService';
 import { UK_POSTCODE } from '../../utils/validators';
 import { formatGBP, vatOf } from '../../utils/formatters';
-import { Banner, Field, MoneyInput, Panel, Spinner, useUrlState } from '../../portal/ui';
+import { Banner, Field, MoneyInput, PageHead, Panel, Spinner, useUrlState } from '../../portal/ui';
 import { LanguageSwitcher } from '../../portal/shell/TopbarControls';
 import {
   CategoryChecklist,
@@ -26,10 +26,13 @@ import {
 
 const STEPS = ['business', 'trades', 'credentials', 'subscription'];
 
+// Bare fieldset: the group and its legend without the browser's box
+const FIELDSET = { border: 0, margin: 0, padding: 0, minWidth: 0, display: 'grid', gap: 8 };
+
 export default function TraderOnboarding() {
   const logoImg = useLogo();
   const { t } = useTranslation();
-  const { myTrader, currentUser, rawState, logout } = useMarketplace();
+  const { myTrader, rawState, logout } = useMarketplace();
   const [step, setStep] = useUrlState('step', 'business');
   const idx = Math.max(0, STEPS.indexOf(step));
 
@@ -39,48 +42,55 @@ export default function TraderOnboarding() {
   const go = (i) => setStep(STEPS[Math.min(STEPS.length - 1, Math.max(0, i))]);
 
   return (
-    <div className="pt-app tr-onb">
-      <header className="pt-topbar">
-        <div className="pt-topbar-inner tr-onb-wrap">
-          <div className="pt-topbar-start">
-            <Link to="/" className="pt-brand" aria-label="Local Workman home">
-              <img src={logoImg} alt="" width="131" height="32" />
-            </Link>
-          </div>
-          <div className="pt-topbar-end">
-            <span className="pt-muted pt-hide-sm">{currentUser.email}</span>
-            <LanguageSwitcher compact />
-            <button type="button" className="lw-btn pt-btn-ghost" onClick={logout}>
-              {t('nav.signOut')}
-            </button>
-          </div>
+    <div className="pt-app" style={{ background: 'var(--color-paper-2)' }}>
+      {/* Own slim top bar: no portal shell until the account is live */}
+      <header
+        className="tp"
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 16,
+          height: 64,
+          padding: '0 clamp(16px, 4vw, 24px)',
+          borderBottom: '1px solid var(--color-rule)',
+          background: 'var(--color-paper)',
+        }}
+      >
+        <Link to="/" aria-label="Local Workman home" style={{ display: 'inline-flex', borderRadius: 'var(--radius-sm)' }}>
+          <img src={logoImg} alt="" width="168" height="56" style={{ display: 'block', width: 168, height: 'auto' }} />
+        </Link>
+        <div className="tu-row">
+          <LanguageSwitcher compact />
+          {/* Each finished step is saved on Continue; this signs out and onboarding resumes at the next sign-in */}
+          <button type="button" className="lw-btn tu-btn-quiet lw-btn-sm" onClick={logout}>
+            Save and finish later
+          </button>
         </div>
       </header>
-      <main id="pt-main" className="pt-main">
-        <div className="pt-container tr-onb-wrap">
-          <div className="pt-pagehead">
-            <div>
-              <h1>{t('trader.onboarding.title')}</h1>
-              <p>Four short steps. Your storefront goes live in search when the subscription starts.</p>
-            </div>
-          </div>
-          <ol className="pt-steps" aria-label="Setup progress">
-            {STEPS.map((s, i) => (
-              <li key={s} className={i < idx ? 'is-done' : ''} aria-current={i === idx ? 'step' : undefined}>
-                {t(`trader.step.${s}`)}
-              </li>
-            ))}
-          </ol>
-          {step === 'business' && <BusinessStep onNext={() => go(1)} />}
-          {step === 'trades' && <TradesStep onNext={() => go(2)} onBack={() => go(0)} />}
-          {step === 'credentials' && <CredentialsStep onNext={() => go(3)} onBack={() => go(1)} />}
-          {step === 'subscription' && <SubscriptionStep onBack={() => go(2)} />}
-        </div>
+
+      <main id="pt-main" className="tp" style={{ width: '100%', maxWidth: 1080, margin: '0 auto', padding: '28px clamp(16px, 4vw, 24px) 40px', gap: 20 }}>
+        <PageHead
+          title={t('trader.onboarding.title')}
+          description={`Step ${idx + 1} of ${STEPS.length}. Your listing goes live in search as soon as the subscription starts.`}
+        />
+        <ol className="tu-ob-steps" aria-label="Setup progress">
+          {STEPS.map((s, i) => (
+            <li key={s} className={i < idx ? 'is-done' : i === idx ? 'is-now' : undefined} aria-current={i === idx ? 'step' : undefined}>
+              {t(`trader.step.${s}`)}
+            </li>
+          ))}
+        </ol>
+        {step === 'business' && <BusinessStep onNext={() => go(1)} />}
+        {step === 'trades' && <TradesStep onNext={() => go(2)} onBack={() => go(0)} />}
+        {step === 'credentials' && <CredentialsStep onNext={() => go(3)} onBack={() => go(1)} />}
+        {step === 'subscription' && <SubscriptionStep onBack={() => go(2)} />}
       </main>
     </div>
   );
 }
 
+/** Step footer: Back on the left, the step's one primary action on the right */
 function StepNav({ onBack, nextLabel, busy, form }) {
   const { t } = useTranslation();
   return (
@@ -112,6 +122,7 @@ function BusinessStep({ onNext }) {
   const [co, setCo] = useState({ ...emptyCompany(), ...(myTrader.company || {}) });
   const [errors, setErrors] = useState({});
   const [logoErr, setLogoErr] = useState('');
+  const fileRef = useRef(null);
   const set = (k) => (v) => setF((p) => ({ ...p, [k]: v }));
 
   const submit = (e) => {
@@ -145,19 +156,21 @@ function BusinessStep({ onNext }) {
 
   return (
     <Panel title={t('trader.step.business')} description="How your business appears on your storefront and in search." footer={<StepNav form="ob-business" />}>
-      <form id="ob-business" className="pt-form" onSubmit={submit} noValidate>
-        <div className="tr-acct">
-          <div className="pt-cell-title">
-            <span>Account type</span>
-            <strong>{ACCOUNT_TYPES[myTrader.accountType] || ACCOUNT_TYPES.sole_trader}</strong>
-          </div>
-          <p className="pt-muted pt-small" style={{ margin: 0 }}>
-            {company ? 'Chosen at sign-up. Limited companies can add admins and engineers once live.' : 'Chosen at sign-up. Contact support to switch to a limited company account.'}
-          </p>
-        </div>
+      <form id="ob-business" className="tu-form" onSubmit={submit} noValidate>
+        <dl className="tu-dl">
+          <dt>Account type</dt>
+          <dd>
+            {ACCOUNT_TYPES[myTrader.accountType] || ACCOUNT_TYPES.sole_trader}
+            <span className="tu-small tu-faint" style={{ display: 'block', fontWeight: 400 }}>
+              {company ? 'Chosen at sign-up. Limited companies can add admins and engineers once live.' : 'Chosen at sign-up. Contact support to switch to a limited company account.'}
+            </span>
+          </dd>
+        </dl>
         {company && (
-          <fieldset className="tr-fieldset">
-            <legend className="pt-label">Company details</legend>
+          <fieldset style={FIELDSET}>
+            <legend className="pt-label" style={{ marginBottom: 8 }}>
+              Company details
+            </legend>
             <CompanyFields
               value={co}
               onChange={setCo}
@@ -165,48 +178,56 @@ function BusinessStep({ onNext }) {
             />
           </fieldset>
         )}
-        <div className="tr-logo-row">
-          <div className="tr-logo" aria-hidden={!f.logo}>
-            {f.logo ? <img src={f.logo} alt="Company logo preview" width="72" height="72" /> : <span>{(f.name || 'LW').slice(0, 2).toUpperCase()}</span>}
+        <div className="tu-drop" style={{ flexWrap: 'wrap' }}>
+          <div className="tu-logo-box" aria-hidden={!f.logo}>
+            {f.logo ? <img src={f.logo} alt="Company logo preview" width="64" height="64" /> : (f.name || 'LW').slice(0, 2).toUpperCase()}
           </div>
-          <div className="pt-field">
-            <span className="pt-label">{t('trader.logo')} <span className="pt-label-opt">(optional)</span></span>
-            <div className="pt-row">
-              <label className="lw-btn lw-btn-outline tr-file">
-                <UploadIcon size={16} /> {f.logo ? 'Replace logo' : 'Upload logo'}
-                <input
-                  type="file"
-                  accept="image/*"
-                  className="visually-hidden"
-                  onChange={async (e) => {
-                    const file = e.target.files?.[0];
-                    e.target.value = '';
-                    try {
-                      set('logo')(await downscaleImage(file, 320));
-                      setLogoErr('');
-                    } catch (err) {
-                      setLogoErr(err.message);
-                    }
-                  }}
-                />
-              </label>
-              {f.logo && (
-                <button type="button" className="lw-btn pt-btn-ghost" onClick={() => set('logo')('')}>
-                  Remove
-                </button>
-              )}
-            </div>
-            <div className={`pt-help ${logoErr ? 'is-error' : ''}`}>{logoErr || 'Square images work best. We resize it for you.'}</div>
+          <div style={{ display: 'grid', gap: 2, flex: 1, minWidth: 160 }}>
+            <span className="tu-strong">
+              {t('trader.logo')} <span className="pt-label-opt">(optional)</span>
+            </span>
+            <span className={`tu-small ${logoErr ? 'tu-danger' : 'tu-faint'}`} role={logoErr ? 'alert' : undefined}>
+              {logoErr || 'Square images work best. We resize it for you.'}
+            </span>
+          </div>
+          <div className="tu-row">
+            {f.logo && (
+              <button type="button" className="lw-btn tu-btn-quiet lw-btn-sm" onClick={() => set('logo')('')}>
+                Remove
+              </button>
+            )}
+            <button type="button" className="lw-btn lw-btn-outline lw-btn-sm" onClick={() => fileRef.current?.click()}>
+              <UploadIcon size={14} /> {f.logo ? 'Replace logo' : 'Upload logo'}
+            </button>
+            <input
+              ref={fileRef}
+              type="file"
+              accept="image/*"
+              className="visually-hidden"
+              tabIndex={-1}
+              aria-hidden="true"
+              onChange={async (e) => {
+                const file = e.target.files?.[0];
+                e.target.value = '';
+                if (!file) return;
+                try {
+                  set('logo')(await downscaleImage(file, 320));
+                  setLogoErr('');
+                } catch (err) {
+                  setLogoErr(err.message);
+                }
+              }}
+            />
           </div>
         </div>
         <Field label={t('trader.tradingName')} error={errors.name} htmlFor="ob-name">
           {(a) => <input {...a} className="lw-input" autoComplete="organization" value={f.name} onChange={(e) => set('name')(e.target.value)} aria-required="true" />}
         </Field>
         <Field label={t('trader.bio')} error={errors.bio} help={`${f.bio.trim().length} characters. Contact details are removed automatically.`} htmlFor="ob-bio">
-          {(a) => <textarea {...a} className="lw-textarea" rows={4} value={f.bio} onChange={(e) => set('bio')(e.target.value)} aria-required="true" />}
+          {(a) => <textarea {...a} className="lw-textarea" rows={5} style={{ minHeight: 132 }} value={f.bio} onChange={(e) => set('bio')(e.target.value)} aria-required="true" />}
         </Field>
-        <div className="pt-form-row">
-          <Field label={t('trader.phone')} error={errors.phone} htmlFor="ob-phone">
+        <div className="tu-form-2">
+          <Field label={t('trader.phone')} error={errors.phone} help="Shared only after a customer locks a booking." htmlFor="ob-phone">
             {(a) => <input {...a} className="lw-input" type="tel" autoComplete="tel" inputMode="tel" value={f.phone} onChange={(e) => set('phone')(e.target.value)} aria-required="true" />}
           </Field>
           <Field label={t('trader.callout')} error={errors.callout} help="Shown on your listing. Enter 0 for free quotes." htmlFor="ob-callout">
@@ -255,18 +276,24 @@ function TradesStep({ onNext, onBack }) {
 
   return (
     <Panel title={t('trader.step.trades')} description="What you do and where. This decides which searches you appear in." footer={<StepNav form="ob-trades" onBack={onBack} />}>
-      <form id="ob-trades" className="pt-form" onSubmit={submit} noValidate>
-        <fieldset className="tr-fieldset" id="ob-cats" tabIndex={-1}>
-          <legend className="pt-label">{t('trader.trades')}</legend>
+      <form id="ob-trades" className="tu-form" onSubmit={submit} noValidate>
+        <fieldset style={FIELDSET} id="ob-cats" tabIndex={-1} aria-describedby="ob-cats-help">
+          <legend className="pt-label" style={{ marginBottom: 8 }}>
+            {t('trader.trades')}
+          </legend>
           <CategoryChecklist categories={cats} value={categoryIds} onChange={setCats} />
-          <div className={`pt-help ${errors.cats ? 'is-error' : ''}`}>{errors.cats || ''}</div>
+          <div id="ob-cats-help" className={`pt-help ${errors.cats ? 'is-error' : ''}`}>
+            {errors.cats || ''}
+          </div>
         </fieldset>
         {subOptions.length > 0 && (
-          <fieldset className="tr-fieldset">
-            <legend className="pt-label">Services you offer <span className="pt-label-opt">(optional)</span></legend>
-            <div className="tr-chips">
+          <fieldset style={FIELDSET}>
+            <legend className="pt-label" style={{ marginBottom: 8 }}>
+              Services you offer <span className="pt-label-opt">(optional)</span>
+            </legend>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
               {subOptions.map((s) => (
-                <label key={s} className="tr-toggle">
+                <label key={s} className="tu-option">
                   <input type="checkbox" checked={subs.includes(s)} onChange={(e) => setSubs(e.target.checked ? [...subs, s] : subs.filter((x) => x !== s))} />
                   <span>{s}</span>
                 </label>
@@ -274,16 +301,30 @@ function TradesStep({ onNext, onBack }) {
             </div>
           </fieldset>
         )}
-        <div className="pt-form-row">
+        <div className="tu-form-2">
           <Field label={t('trader.basePostcode')} error={errors.base} help="Where you travel from. Never shown in full." htmlFor="ob-base">
             {(a) => <input {...a} className="lw-input" autoComplete="postal-code" placeholder="NW1 7HU" value={base} onChange={(e) => setBase(e.target.value)} aria-required="true" />}
           </Field>
           <div className="pt-field">
-            <label htmlFor="ob-radius">
-              {t('trader.radius')}: <span className="pt-num">{radius}</span> miles
-            </label>
-            <input id="ob-radius" type="range" className="tr-range" min="1" max="50" value={radius} onChange={(e) => setRadius(Number(e.target.value))} />
-            <div className="pt-help">1 to 50 miles from your base.</div>
+            <label htmlFor="ob-radius">{t('trader.radius')}</label>
+            <div className="tu-row" style={{ gap: 12, minHeight: 36 }}>
+              <input
+                id="ob-radius"
+                type="range"
+                min="1"
+                max="50"
+                aria-describedby="ob-radius-help"
+                style={{ flex: 1, minWidth: 0, margin: 0, accentColor: 'var(--color-accent-fill)', cursor: 'pointer' }}
+                value={radius}
+                onChange={(e) => setRadius(Number(e.target.value))}
+              />
+              <output htmlFor="ob-radius" className="tu-num tu-strong" style={{ minWidth: 72, textAlign: 'end' }}>
+                {radius} miles
+              </output>
+            </div>
+            <div id="ob-radius-help" className="pt-help">
+              1 to 50 miles from your base.
+            </div>
           </div>
         </div>
         <PostcodeChips id="ob-postcodes" value={postcodes} onChange={setPostcodes} error={errors.postcodes} />
@@ -316,9 +357,13 @@ function CredentialsStep({ onNext, onBack }) {
   };
 
   return (
-    <Panel title={t('trader.step.credentials')} description="Our team checks these before your Verified badge appears. You can start taking leads meanwhile." footer={<StepNav form="ob-creds" onBack={onBack} />}>
-      <form id="ob-creds" className="pt-form" onSubmit={submit} noValidate>
-        <div className="pt-form-row">
+    <Panel
+      title={t('trader.step.credentials')}
+      description="Our team checks these before your Verified badge appears. You can start taking leads meanwhile."
+      footer={<StepNav form="ob-creds" onBack={onBack} />}
+    >
+      <form id="ob-creds" className="tu-form" onSubmit={submit} noValidate>
+        <div className="tu-form-2">
           <Field label={t('trader.cert')} error={errors.cert} htmlFor="ob-cert">
             {(a) => <input {...a} className="lw-input" placeholder="Gas Safe #594812" value={cert} onChange={(e) => setCert(e.target.value)} aria-required="true" />}
           </Field>
@@ -326,10 +371,8 @@ function CredentialsStep({ onNext, onBack }) {
             {(a) => <input {...a} className="lw-input" placeholder="£5M public liability (AXA UK)" value={insurance} onChange={(e) => setInsurance(e.target.value)} aria-required="true" />}
           </Field>
         </div>
-        <fieldset className="tr-fieldset" id="ob-docs" tabIndex={-1}>
-          <legend className="pt-label">
-            Documents for a {isCompany(myTrader) ? 'limited company' : 'sole trader'}
-          </legend>
+        <fieldset style={FIELDSET} id="ob-docs" tabIndex={-1} aria-describedby="ob-docs-help">
+          <legend className="pt-label">Documents for a {isCompany(myTrader) ? 'limited company' : 'sole trader'}</legend>
           <RequiredDocsChecklist
             trader={myTrader}
             onUpload={(doc) => {
@@ -337,7 +380,9 @@ function CredentialsStep({ onNext, onBack }) {
               setErrors((p) => ({ ...p, docs: '' }));
             }}
           />
-          <div className={`pt-help ${errors.docs ? 'is-error' : ''}`}>{errors.docs || 'PDF or photo. Files go to our verification team only.'}</div>
+          <div id="ob-docs-help" className={`pt-help ${errors.docs ? 'is-error' : ''}`}>
+            {errors.docs || 'PDF or photo. Files go to our verification team only.'}
+          </div>
         </fieldset>
       </form>
     </Panel>
@@ -356,12 +401,13 @@ function SubscriptionStep({ onBack }) {
 
   const submit = (e) => {
     e.preventDefault();
+    // Checked in the order the fields appear, so focus lands on the first one to fix
     const errs = {};
+    if (!c.name.trim()) errs.name = 'Enter the name on the card.';
     if (c.number.replace(/\s/g, '').length !== 16) errs.number = 'Enter the 16-digit card number.';
     const [mm, yy] = c.exp.split('/').map(Number);
     if (!(mm >= 1 && mm <= 12 && yy >= 0)) errs.exp = 'Use MM/YY, like 08/28.';
     if (!/^\d{3,4}$/.test(c.cvc)) errs.cvc = '3 digits on the back.';
-    if (!c.name.trim()) errs.name = 'Enter the name on the card.';
     if (!UK_POSTCODE.test(c.postcode.trim())) errs.postcode = 'Enter the billing postcode.';
     setErrors(errs);
     const first = Object.keys(errs)[0];
@@ -382,55 +428,71 @@ function SubscriptionStep({ onBack }) {
   };
 
   return (
-    <div className="tr-checkout">
-      <Panel title={t('trader.step.subscription')} description="Secure card payment by Stripe. Cancel any time from Billing." footer={<StepNav form="ob-pay" onBack={onBack} busy={busy} nextLabel={`${t('trader.startSubscription')}, ${formatGBP(price)}`} />}>
-        {errors.form && (
-          <Banner tone="danger" title={errors.form} />
-        )}
-        <form id="ob-pay" className="pt-form" onSubmit={submit} noValidate>
-          <Field label={t('trader.cardNumber')} error={errors.number} help="Test cards: 4242 4242 4242 4242 succeeds, 4000 0000 0000 0002 is declined." htmlFor="cc-number">
-            {(a) => <input {...a} className="lw-input pt-num" autoComplete="cc-number" inputMode="numeric" placeholder="1234 1234 1234 1234" value={c.number} onChange={set('number', formatCardNumber)} aria-required="true" />}
+    <div className="tu-main tu-main--keep">
+      <Panel
+        title="Payment details"
+        description="Card payments are handled by Stripe."
+        footer={<StepNav form="ob-pay" onBack={onBack} busy={busy} nextLabel={`${t('trader.startSubscription')}, ${formatGBP(price)}`} />}
+      >
+        <form id="ob-pay" className="tu-form" onSubmit={submit} noValidate>
+          {errors.form && <Banner tone="danger" title={errors.form} />}
+          <Field label={t('trader.nameOnCard')} error={errors.name} htmlFor="cc-name">
+            {(a) => <input {...a} className="lw-input" autoComplete="cc-name" value={c.name} onChange={set('name')} aria-required="true" />}
           </Field>
-          <div className="pt-form-row">
+          <Field label={t('trader.cardNumber')} error={errors.number} help="Test cards: 4242 4242 4242 4242 succeeds, 4000 0000 0000 0002 is declined." htmlFor="cc-number">
+            {(a) => <input {...a} className="lw-input tu-num" autoComplete="cc-number" inputMode="numeric" placeholder="1234 1234 1234 1234" value={c.number} onChange={set('number', formatCardNumber)} aria-required="true" />}
+          </Field>
+          <div className="tu-form-2">
             <Field label={t('trader.expiry')} error={errors.exp} htmlFor="cc-exp">
-              {(a) => <input {...a} className="lw-input pt-num" autoComplete="cc-exp" inputMode="numeric" placeholder="MM/YY" value={c.exp} onChange={set('exp', formatExpiry)} aria-required="true" />}
+              {(a) => <input {...a} className="lw-input tu-num" autoComplete="cc-exp" inputMode="numeric" placeholder="MM/YY" value={c.exp} onChange={set('exp', formatExpiry)} aria-required="true" />}
             </Field>
             <Field label={t('trader.cvc')} error={errors.cvc} htmlFor="cc-cvc">
-              {(a) => <input {...a} className="lw-input pt-num" autoComplete="cc-csc" inputMode="numeric" maxLength={4} placeholder="123" value={c.cvc} onChange={set('cvc', (v) => v.replace(/\D/g, ''))} aria-required="true" />}
-            </Field>
-          </div>
-          <div className="pt-form-row">
-            <Field label={t('trader.nameOnCard')} error={errors.name} htmlFor="cc-name">
-              {(a) => <input {...a} className="lw-input" autoComplete="cc-name" value={c.name} onChange={set('name')} aria-required="true" />}
+              {(a) => (
+                <input {...a} className="lw-input tu-num" autoComplete="cc-csc" inputMode="numeric" maxLength={4} placeholder="3 digits" value={c.cvc} onChange={set('cvc', (v) => v.replace(/\D/g, ''))} aria-required="true" />
+              )}
             </Field>
             <Field label="Billing postcode" error={errors.postcode} htmlFor="cc-postcode">
               {(a) => <input {...a} className="lw-input" autoComplete="postal-code" placeholder="NW1 7HU" value={c.postcode} onChange={set('postcode')} aria-required="true" />}
             </Field>
           </div>
-          <p className="pt-muted pt-small tr-secure">
+          <p className="tu-small tu-faint" style={{ display: 'flex', alignItems: 'center', gap: 6, margin: 0 }}>
             <LockIcon size={14} /> Card details go straight to Stripe. Local Workman never stores your full card number.
           </p>
         </form>
       </Panel>
-      <aside className="pt-panel tr-summary" aria-label="Order summary">
-        <div className="pt-panel-body">
-          <h2 className="tr-summary-title">Local Workman Trader</h2>
-          <p className="pt-muted" style={{ margin: '0 0 var(--space-md)' }}>Billed monthly from today.</p>
-          <dl className="pt-proposal-lines tr-summary-lines">
-            <dt>Monthly subscription</dt>
-            <dd>{formatGBP(price - vatOf(price))}</dd>
-            <dt>VAT at 20%</dt>
-            <dd>{formatGBP(vatOf(price))}</dd>
-            <dt className="pt-strong">Due today</dt>
-            <dd className="pt-strong">{formatGBP(price)}</dd>
-          </dl>
-          <ul className="tr-ticks">
-            {['Unlimited customer leads', 'No pay-per-lead fees or commission', 'Storefront, CRM pipeline and Klarna invoicing', 'VAT receipt every month'].map((x) => (
+
+      <aside className="pt-panel" aria-labelledby="ob-sum">
+        <div className="pt-panel-head">
+          <div style={{ minWidth: 0 }}>
+            <h2 id="ob-sum">Order summary</h2>
+            <p>Local Workman Trader, billed monthly from today.</p>
+          </div>
+        </div>
+        <div className="pt-panel-body" style={{ display: 'grid', gap: 16 }}>
+          <div className="tu-totals">
+            <div>
+              <span>Monthly subscription</span>
+              <span>{formatGBP(price - vatOf(price))}</span>
+            </div>
+            <div>
+              <span>VAT at 20%</span>
+              <span>{formatGBP(vatOf(price))}</span>
+            </div>
+            <div className="tu-grand">
+              <span>Due today</span>
+              <span>{formatGBP(price)}</span>
+            </div>
+          </div>
+          <ul className="tu-ticks">
+            {['Unlimited customer leads', 'No pay-per-lead fees or commission', 'Storefront, CRM pipeline and Klarna invoicing', 'A VAT receipt every month'].map((x) => (
               <li key={x}>
-                <CheckIcon size={16} /> {x}
+                <CheckIcon size={16} /> <span>{x}</span>
               </li>
             ))}
           </ul>
+          <p className="tu-small tu-faint" style={{ margin: 0 }}>
+            Renews monthly. Cancel any time from Billing.
+          </p>
         </div>
       </aside>
     </div>

@@ -1,5 +1,7 @@
 // Messages inbox (customer + trader): every job is a one-to-one conversation.
 // List | thread | details, like a professional marketplace inbox.
+// The trader portal renders its own look (TraderInbox, from the Trader Portal canvas,
+// scoped by the `.tp` page root); the customer inbox markup is unchanged.
 
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
@@ -23,8 +25,9 @@ import { downloadJobDossierPDF } from '../../utils/exporters';
 import { formatGBP } from '../../utils/formatters';
 import { fmtDate, fmtTime } from '../../utils/time';
 import { ChatThread, Composer } from '../job/ChatThread';
-import { Avatar, Badge, Dialog, EmptyState, Field, MoneyInput, SkeletonRows, StageBadge, useLoad, useUrlState } from '../ui';
+import { Avatar, Badge, Dialog, EmptyState, Field, MoneyInput, PageHead, SkeletonRows, StageBadge, useLoad, useUrlState } from '../ui';
 import { useStickyColumns } from '../useStickyColumns';
+import '../../styles/trader-room.css';
 
 const CLOSED = ['PAID & CLOSED', 'CANCELLED', 'DECLINED'];
 const BOOKED = ['SCHEDULED', 'WORK COMPLETED', 'PAID & CLOSED'];
@@ -41,6 +44,11 @@ const previewOf = (m, party) => {
 };
 
 const sameDay = (iso) => new Date(iso).toDateString() === new Date().toDateString();
+const isYesterday = (iso) => {
+  const d = new Date();
+  d.setDate(d.getDate() - 1);
+  return new Date(iso).toDateString() === d.toDateString();
+};
 
 export default function MessagesPage() {
   const { currentUser, myJobs, rawState, markJobRead } = useMarketplace();
@@ -113,6 +121,27 @@ export default function MessagesPage() {
     { value: 'active', label: 'Active', count: counts.active },
     { value: 'closed', label: 'Closed', count: counts.closed },
   ];
+
+  if (party === 'trader') {
+    return (
+      <TraderInbox
+        id={id}
+        base={base}
+        q={q}
+        setQ={setQ}
+        filter={filter}
+        setFilter={setFilter}
+        filters={filters}
+        loading={loading}
+        conversations={conversations}
+        visible={visible}
+        active={active}
+        detailsOpen={detailsOpen}
+        setDetailsOpen={setDetailsOpen}
+        rawState={rawState}
+      />
+    );
+  }
 
   return (
     <section className={`pt-panel pt-inbox ${active ? 'has-active' : ''} ${detailsOpen ? 'is-details-open' : ''}`} aria-label="Messages">
@@ -240,6 +269,132 @@ function ThreadPane({ job, party, base, onToggleDetails, detailsOpen }) {
       </div>
       <ChatThread job={job} viewer={party} proposalActions={party === 'customer' ? <CustomerQuoteActions job={job} /> : null} counterActions={party === 'trader' ? <TraderCounterActions job={job} /> : null} />
       <Composer job={job} viewer={party} disabled={closed} disabledReason={`This job was ${job.stage.toLowerCase()}, so the conversation is read-only.`} />
+    </>
+  );
+}
+
+// ---------- trader inbox (Trader Portal canvas: Messages) ----------
+
+function TraderInbox({ id, base, q, setQ, filter, setFilter, filters, loading, conversations, visible, active, detailsOpen, setDetailsOpen, rawState }) {
+  const party = 'trader';
+  const linkQuery = q || filter !== 'all' ? `?${new URLSearchParams({ ...(q ? { q } : {}), ...(filter !== 'all' ? { show: filter } : {}) })}` : '';
+  return (
+    <div className="tp tm-page">
+      <PageHead title="Messages" description="One thread per job. Contact details stay hidden until a job is booked." />
+      <section className={`pt-panel pt-inbox tm-inbox ${active ? 'has-active' : ''} ${detailsOpen ? 'is-details-open' : ''}`} aria-label="Inbox">
+        <div className="pt-inbox-list">
+          <div className="tm-list-head">
+            <div className="pt-search">
+              <SearchIcon size={16} />
+              <label htmlFor="inbox-q" className="visually-hidden">
+                Search conversations
+              </label>
+              <input id="inbox-q" className="lw-input" type="search" placeholder="Customer, job or reference" value={q} onChange={(e) => setQ(e.target.value)} />
+            </div>
+            <div className="pt-seg" role="group" aria-label="Show">
+              {filters.map((f) => (
+                <button key={f.value} type="button" aria-pressed={filter === f.value} onClick={() => setFilter(f.value)}>
+                  {f.label}
+                  {f.value === 'unread' && f.count > 0 && <span className="tm-count">{f.count}</span>}
+                </button>
+              ))}
+            </div>
+          </div>
+          {loading ? (
+            <SkeletonRows rows={6} />
+          ) : conversations.length === 0 ? (
+            <EmptyState
+              icon={InboxIcon}
+              title="No conversations yet"
+              text="When a customer requests a quote, the conversation appears here."
+              action={
+                <Link to="/trader/storefront" className="lw-btn lw-btn-outline">
+                  Improve your storefront
+                </Link>
+              }
+            />
+          ) : visible.length === 0 ? (
+            <EmptyState icon={SearchIcon} title="No matching conversations" text="Try another name or clear the filter." />
+          ) : (
+            <ul className="tu-threads">
+              {visible.map((c) => (
+                <li key={c.job.id}>
+                  <Link to={`${base}/${c.job.id}${linkQuery}`} className={`tu-thread${c.unread ? ' is-unread' : ''}`} aria-current={c.job.id === id ? 'page' : undefined}>
+                    <Avatar name={c.name} />
+                    <span className="tm-thread-main">
+                      <span className="tu-thread-who">{c.name}</span>
+                      <span className="tu-thread-job">{c.job.title}</span>
+                    </span>
+                    <span className="tm-thread-end">
+                      <time className="tu-thread-when" dateTime={c.lastAt}>
+                        {sameDay(c.lastAt) ? fmtTime(c.lastAt) : isYesterday(c.lastAt) ? 'Yesterday' : fmtDate(c.lastAt)}
+                      </time>
+                      {c.unread > 0 && (
+                        <span className="tu-unread">
+                          {c.unread}
+                          <span className="visually-hidden"> unread</span>
+                        </span>
+                      )}
+                    </span>
+                    <span className="tu-thread-last">{previewOf(c.last, party)}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        <div className="pt-inbox-thread tu-chat">
+          {active ? (
+            <TraderThreadPane job={active} base={base} onToggleDetails={() => setDetailsOpen((o) => !o)} detailsOpen={detailsOpen} />
+          ) : (
+            !loading && conversations.length > 0 && <EmptyState icon={ChatIcon} title="Choose a conversation" text="Pick a conversation on the left to read and reply." />
+          )}
+        </div>
+
+        {active && detailsOpen && <DetailsPane job={active} party={party} rawState={rawState} onClose={() => setDetailsOpen(false)} />}
+      </section>
+    </div>
+  );
+}
+
+function TraderThreadPane({ job, base, onToggleDetails, detailsOpen }) {
+  const closed = ['CANCELLED', 'DECLINED'].includes(job.stage);
+  return (
+    <>
+      <div className="tm-thread-head">
+        <Link to={base} className="pt-iconbtn pt-inbox-back" aria-label="Back to conversations">
+          <ChevronLeftIcon size={18} />
+        </Link>
+        <div className="tm-thread-t">
+          <div className="tu-row">
+            <h2>{job.customer}</h2>
+            <StageBadge stage={job.stage} />
+          </div>
+          <span className="tu-small tu-muted">
+            {job.title}, {job.id}
+            {job.postcode ? `, ${job.postcode}` : ''}
+          </span>
+        </div>
+        <div className="tm-thread-actions">
+          <button type="button" className="lw-btn lw-btn-sm tu-btn-quiet pt-details-toggle" aria-expanded={detailsOpen} aria-controls="inbox-details" onClick={onToggleDetails}>
+            <ListIcon size={16} />
+            <span className="pt-hide-sm">Details</span>
+            <span className="visually-hidden"> for {job.id}</span>
+          </button>
+          <Link to={`/trader/jobs/${job.id}`} className="lw-btn lw-btn-outline lw-btn-sm">
+            Open job room
+          </Link>
+        </div>
+      </div>
+      <ChatThread
+        job={job}
+        viewer="trader"
+        variant="trader"
+        intro="Moderated conversation. Keep payments and contact details on Local Workman so you stay covered."
+        counterActions={<TraderCounterActions job={job} />}
+      />
+      <Composer job={job} viewer="trader" variant="trader" sendTone="primary" disabled={closed} disabledReason={`This job was ${job.stage.toLowerCase()}, so the conversation is read-only.`} />
     </>
   );
 }
@@ -384,10 +539,10 @@ function TraderCounterActions({ job }) {
   if (!c) return null;
   return (
     <>
-      <button type="button" className="lw-btn lw-btn-primary lw-btn-sm" onClick={() => respondToCounter(job.id, true)}>
+      <button type="button" className="lw-btn lw-btn-outline lw-btn-sm" onClick={() => respondToCounter(job.id, true)}>
         Accept {formatGBP(c.amount)}
       </button>
-      <button type="button" className="lw-btn lw-btn-outline lw-btn-sm" onClick={() => respondToCounter(job.id, false)}>
+      <button type="button" className="lw-btn tu-btn-quiet lw-btn-sm" onClick={() => respondToCounter(job.id, false)}>
         Keep {formatGBP(job.proposal.total)}
       </button>
     </>

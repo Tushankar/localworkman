@@ -127,8 +127,8 @@ export default function TraderTeam() {
                             </label>
                             <select
                               id={`role-${m.id}`}
-                              className="lw-select"
-                              style={{ width: 'auto', height: 30, minHeight: 30, paddingInline: '8px 28px', fontSize: 13 }}
+                              className="lw-select tu-select-sm"
+                              style={{ width: 'auto', paddingInline: '8px 28px' }}
                               value={role}
                               onChange={(e) => {
                                 const res = setTeamRole(m.id, e.target.value);
@@ -158,7 +158,7 @@ export default function TraderTeam() {
                             <button type="button" className="lw-btn tu-btn-quiet lw-btn-sm" onClick={() => setAccessTarget(m)}>
                               Access<span className="visually-hidden"> for {m.name}</span>
                             </button>
-                            <button type="button" className="lw-btn tu-btn-quiet lw-btn-sm" style={{ color: 'var(--color-error)' }} onClick={() => setRemoving(m)}>
+                            <button type="button" className="lw-btn tu-btn-quiet tu-danger lw-btn-sm" onClick={() => setRemoving(m)}>
                               Remove<span className="visually-hidden"> {m.name}</span>
                             </button>
                           </div>

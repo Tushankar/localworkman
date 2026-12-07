@@ -72,7 +72,7 @@ export default function TraderSchedule() {
             <h2>{t(`trader.${k}`)}</h2>
             <span className="tu-small tu-faint tu-num">{groups[k].length === 1 ? '1 job' : `${groups[k].length} jobs`}</span>
           </div>
-          <ul className="tu-list" style={{ borderBottom: '1px solid var(--color-rule)' }}>
+          <ul className="tu-list is-ruled">
             {groups[k].map(({ j, when }) => (
               <li key={j.id} style={{ alignItems: 'center' }}>
                 <div className="tu-row" style={{ gap: 12, flex: 1 }}>

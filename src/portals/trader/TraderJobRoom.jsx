@@ -3,30 +3,23 @@ import { useTeam } from './common';
 import { hasTraderPermission, isCompany, TEAM_ROLES, teamRoleOf } from '../../services/marketplaceService';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router-dom';
-import { AlertIcon, ChatIcon, DownloadIcon, ReceiptIcon } from '../../components/Icons';
+import { AlertIcon, DownloadIcon, ReceiptIcon } from '../../components/Icons';
 import '../../styles/trader-room.css';
-import { ARRIVAL_WINDOWS, CLOSED_STAGES } from '../../constants/defaultState';
+import { ARRIVAL_WINDOWS, CLOSED_STAGES, JOB_STAGES } from '../../constants/defaultState';
 import { useMarketplace } from '../../hooks/useMarketplace';
 import { downloadInvoicePDF, downloadJobDossierPDF } from '../../utils/exporters';
 import { formatGBP, KLARNA_LABELS, vatOf } from '../../utils/formatters';
 import { fmtDate, fmtDateTime } from '../../utils/time';
 import { ChatThread, Composer } from '../../portal/job/ChatThread';
-import {
-  Badge,
-  Banner,
-  Dialog,
-  ErrorState,
-  Field,
-  MoneyInput,
-  Panel,
-  Skeleton,
-  StageProgress,
-  Timeline,
-  useLoad,
-} from '../../portal/ui';
+import { Badge, Banner, Dialog, ErrorState, Field, MoneyInput, Panel, Skeleton, StageBadge, useLoad } from '../../portal/ui';
 import { PayoutBadge } from '../../portal/badges';
 
 const PICK = '__pick__';
+const BOOKED = ['SCHEDULED', 'WORK COMPLETED', 'PAID & CLOSED'];
+
+const isEmergency = (urgency) => /^emergency/i.test(urgency || '');
+const isUrgentToday = (urgency) => /^urgent/i.test(urgency || '');
+const photoSrc = (p) => (typeof p === 'string' ? p : p?.url || p?.dataUrl);
 
 const composeArrival = (date, time) => {
   if (!date) return '';
@@ -38,25 +31,27 @@ const composeArrival = (date, time) => {
 export default function TraderJobRoom() {
   const { id } = useParams();
   const { t } = useTranslation();
-  const { myJobs, canManageBusiness, respondToCounter } = useMarketplace();
+  const { myJobs, canManageBusiness, respondToCounter, rawState } = useMarketplace();
   const job = myJobs.find((j) => j.id === id);
   const loading = useLoad(`job-${id}`);
-  // Desktop: the room takes whatever height is left under the header (pure CSS flex, see
-  // trader-room.css), so chat and aside each scroll inside and the page itself never scrolls.
+  // Desktop: the page fills the height under the top bar (pure CSS flex, see trader-room.css),
+  // so the chat and the side column each scroll inside and the page itself never scrolls.
   // Opening this page from a scrolled page starts it at the top.
-  const roomRef = useRef(null);
+  const pageRef = useRef(null);
   useLayoutEffect(() => {
-    roomRef.current?.closest('.pt-body')?.scrollTo(0, 0);
+    pageRef.current?.closest('.pt-body')?.scrollTo(0, 0);
   }, [loading, job?.id]);
 
   if (loading) {
     return (
-      <div aria-busy="true">
-        <Skeleton width="40%" height={28} />
-        <div style={{ height: 8 }} />
-        <Skeleton width="55%" />
-        <div className="pt-room tr-room" style={{ marginTop: 'var(--space-md)' }}>
-          <Skeleton height={520} style={{ borderRadius: 'var(--radius-card)' }} />
+      <div className="tp tj-page" ref={pageRef} aria-busy="true">
+        <div className="tj-head">
+          <Skeleton width="45%" height={28} />
+          <Skeleton width="35%" />
+          <Skeleton height={20} />
+        </div>
+        <div className="tj-room">
+          <Skeleton height={420} style={{ borderRadius: 'var(--radius-card)' }} />
           <Skeleton height={420} style={{ borderRadius: 'var(--radius-card)' }} />
         </div>
       </div>
@@ -65,45 +60,66 @@ export default function TraderJobRoom() {
 
   if (!job) {
     return (
-      <Panel>
-        <ErrorState
-          title="We could not find that job."
-          text={canManageBusiness ? 'It may belong to another trader, or the link is out of date.' : 'It may have been reassigned to someone else on your team.'}
-          action={
-            <Link to="/trader/leads" className="lw-btn lw-btn-outline">
-              {canManageBusiness ? t('nav.leads') : t('nav.myJobs')}
-            </Link>
-          }
-        />
-      </Panel>
+      <div className="tp" ref={pageRef}>
+        <Panel>
+          <ErrorState
+            title="We could not find that job."
+            text={canManageBusiness ? 'It may belong to another trader, or the link is out of date.' : 'It may have been reassigned to someone else on your team.'}
+            action={
+              <Link to="/trader/leads" className="lw-btn lw-btn-outline">
+                {canManageBusiness ? t('nav.leads') : t('nav.myJobs')}
+              </Link>
+            }
+          />
+        </Panel>
+      </div>
     );
   }
 
   const closed = CLOSED_STAGES.includes(job.stage);
+  const offPath = closed && job.stage !== 'PAID & CLOSED';
+  const stageIdx = JOB_STAGES.indexOf(job.stage);
   const listLabel = canManageBusiness ? t('nav.leads') : t('nav.myJobs');
+  const contactOpen = BOOKED.includes(job.stage) && rawState.settings?.moderation?.allowContactAfterBooking;
+  const urgencyTone = isEmergency(job.urgency) ? ' pt-badge--danger' : isUrgentToday(job.urgency) ? ' pt-badge--warn' : '';
 
   return (
-    <>
-      <header className="tr-room-head">
-        <div className="tr-room-title">
-          <nav className="pt-crumbs" aria-label="Breadcrumb">
-            <Link to="/trader/leads">{listLabel}</Link>
-            <span aria-hidden="true">/</span>
-            <span aria-current="page">{job.id}</span>
-          </nav>
-          <h1 title={job.title}>{job.title}</h1>
-          <p>
-            {job.customer}, {job.postcode}
-            {job.distance ? ` (${job.distance})` : ''}. Requested {fmtDateTime(job.createdAt)}.
-          </p>
+    <div className="tp tj-page" ref={pageRef}>
+      <div className="tj-head">
+        <div className="tj-ph">
+          <div className="tj-ph-t">
+            <nav className="pt-crumbs tj-crumbs" aria-label="Breadcrumb">
+              <Link to="/trader/leads">{listLabel}</Link>
+              <span aria-hidden="true">/</span>
+              <span aria-current="page">{job.id}</span>
+            </nav>
+            <div className="tu-row tj-title">
+              <h1 title={job.title}>{job.title}</h1>
+              {job.urgency && <span className={`pt-badge${urgencyTone}`}>{job.urgency}</span>}
+              {offPath && <StageBadge stage={job.stage} />}
+            </div>
+            <p className="tu-muted">
+              {job.customer}, {job.postcode}
+              {job.distance ? ` (${job.distance})` : ''}. Requested {fmtDateTime(job.createdAt)}.
+            </p>
+          </div>
+          <div className="pt-actions">
+            <button type="button" className="lw-btn lw-btn-outline" onClick={() => downloadJobDossierPDF(job)}>
+              <DownloadIcon size={16} /> {t('trader.dossier')}
+            </button>
+          </div>
         </div>
-        <div className="tr-room-side">
-          <StageProgress stage={job.stage} />
-          <button type="button" className="lw-btn lw-btn-outline lw-btn-sm" onClick={() => downloadJobDossierPDF(job)}>
-            <DownloadIcon size={16} /> {t('trader.dossier')}
-          </button>
-        </div>
-      </header>
+        {!offPath && (
+          <ol className="tu-steps" aria-label="Job stage">
+            {JOB_STAGES.map((s, i) => (
+              <li key={s} className={i < stageIdx ? 'is-done' : i === stageIdx ? 'is-now' : ''} aria-current={i === stageIdx ? 'step' : undefined}>
+                {t(`stage.${s}`, s)}
+              </li>
+            ))}
+          </ol>
+        )}
+      </div>
+
       {job.dispute?.status === 'open' && (
         <Banner tone="warn" title={`Dispute ${job.dispute.id} is open`}>
           Raised by the {job.dispute.raisedBy}: “{job.dispute.reason}” Our team replies in this thread within 48 hours.
@@ -114,56 +130,80 @@ export default function TraderJobRoom() {
           {job.dispute.resolution}
         </Banner>
       )}
-      <div className="pt-room tr-room" ref={roomRef}>
-        <section className="pt-panel pt-chat" aria-label={`Conversation with ${job.customer}`}>
-          <div className="pt-panel-head tr-chat-head">
-            <div className="tr-chat-who">
-              <h2>{job.customer}</h2>
-              <p>Moderated conversation</p>
+
+      <div className="tj-room">
+        <section className="pt-panel tu-chat tj-chat" aria-label={`Conversation with ${job.customer}`}>
+          <div className="pt-panel-head">
+            <div className="tj-chat-t">
+              <h2>Conversation</h2>
+              <span className="tu-small tu-faint">{contactOpen ? 'Moderated. Booked, so contact details can be shared.' : 'Moderated. Contact details unlock once booked.'}</span>
             </div>
-            <Link to={`/trader/messages/${job.id}`} className="pt-link tr-chat-link">
-              <ChatIcon size={16} /> {t('trader.openInMessages')}
+            <Link to={`/trader/messages/${job.id}`} className="tu-link tu-small tu-nowrap">
+              {t('trader.openInMessages')}
             </Link>
           </div>
-          {/* Counter-offers are answered in the deal panel, so the card in the thread carries no buttons */}
-          <ChatThread job={job} viewer="trader" />
-          <Composer job={job} disabled={closed && job.stage !== 'PAID & CLOSED'} disabledReason={`This job is ${job.stage.toLowerCase()}. The conversation is read-only.`} />
+          {/* Counter-offers are answered in the side column, so the card in the thread carries no buttons */}
+          <ChatThread job={job} viewer="trader" variant="trader" />
+          <Composer
+            job={job}
+            viewer="trader"
+            variant="trader"
+            sendTone="secondary"
+            disabled={closed && job.stage !== 'PAID & CLOSED'}
+            disabledReason={`This job is ${job.stage.toLowerCase()}. The conversation is read-only.`}
+          />
         </section>
-        <div className="pt-stack tr-room-aside">
+
+        <div className="tu-stack tj-aside">
           <ActionPanel job={job} onAnswer={respondToCounter} />
           <AssignPanel job={job} />
           <Panel title="Job details">
-            <dl className="pt-dl">
-              <dt>Customer</dt>
-              <dd>{job.customer}</dd>
-              <dt>Address</dt>
-              <dd>{['SCHEDULED', 'WORK COMPLETED', 'PAID & CLOSED'].includes(job.stage) ? `${job.address}, ${job.postcode}` : `${job.postcode} (full address after booking)`}</dd>
-              <dt>Category</dt>
-              <dd>{job.category}</dd>
-              <dt>Urgency</dt>
-              <dd>{job.urgency}</dd>
-              <dt>Preferred</dt>
-              <dd>{job.preferredWindow}</dd>
-              <dt>Distance</dt>
-              <dd>{job.distance}</dd>
-            </dl>
-            <p className="tr-desc">{job.description}</p>
-            {job.photos?.length > 0 && (
-              <div className="pt-thumbs" style={{ marginTop: 'var(--space-sm)' }}>
-                {job.photos.map((p, i) => (
-                  <a key={i} href={p.url || p} target="_blank" rel="noreferrer" className="pt-thumb">
-                    <img src={p.url || p} alt={`Customer photo ${i + 1}`} width="88" height="88" />
-                  </a>
-                ))}
-              </div>
-            )}
+            <div className="tj-body">
+              <dl className="tu-dl is-light">
+                <dt>Customer</dt>
+                <dd>{job.customer}</dd>
+                <dt>Address</dt>
+                <dd>{BOOKED.includes(job.stage) ? `${job.address}, ${job.postcode}` : `${job.postcode} (full address after booking)`}</dd>
+                <dt>Category</dt>
+                <dd>{job.category}</dd>
+                <dt>Urgency</dt>
+                <dd>{job.urgency}</dd>
+                <dt>Preferred</dt>
+                <dd>{job.preferredWindow}</dd>
+                <dt>Distance</dt>
+                <dd>{job.distance}</dd>
+              </dl>
+              {job.description && <p className="tu-muted tu-pre">{job.description}</p>}
+              {job.photos?.length > 0 && (
+                <div className="tj-photos">
+                  {job.photos.map((p, i) => (
+                    <a key={i} href={photoSrc(p)} target="_blank" rel="noreferrer" className="tj-photo" aria-label={`Open customer photo ${i + 1}`}>
+                      <img src={photoSrc(p)} alt="" width="120" height="90" loading="lazy" />
+                    </a>
+                  ))}
+                </div>
+              )}
+            </div>
           </Panel>
-          <Panel title="Timeline">
-            <Timeline items={(job.timeline || []).map((e) => ({ text: e.text, at: e.at, when: fmtDateTime(e.at) }))} />
+          <Panel title="Timeline" flush>
+            {(job.timeline || []).length === 0 ? (
+              <p className="tu-small tu-faint tj-pad">Nothing yet.</p>
+            ) : (
+              <ul className="tu-list">
+                {[...job.timeline].reverse().map((e, i) => (
+                  <li key={`${e.at}-${i}`}>
+                    <span>{e.text.replace(/ [—–] /g, ', ')}</span>
+                    <time dateTime={e.at} className="tu-faint tu-small tu-nowrap tu-num">
+                      {fmtDateTime(e.at)}
+                    </time>
+                  </li>
+                ))}
+              </ul>
+            )}
           </Panel>
         </div>
       </div>
-    </>
+    </div>
   );
 }
 
@@ -178,7 +218,7 @@ function ActionPanel({ job, onAnswer }) {
 
   if (job.stage === 'SCHEDULED') {
     return (
-      <Panel title="Booked" description={`${formatGBP(p.total)} locked for ${p.arrival}.`}>
+      <Panel title="Booked" actions={<StageBadge stage={job.stage} />}>
         <CompleteJob job={job} />
       </Panel>
     );
@@ -186,30 +226,24 @@ function ActionPanel({ job, onAnswer }) {
 
   if (job.stage === 'WORK COMPLETED') {
     return (
-      <Panel
-        title={`Invoice ${job.invoice?.number}`}
-        description="Sent to the customer to pay with Klarna."
-        footer={
-          <div className="pt-row">
-            <button type="button" className="lw-btn lw-btn-outline" onClick={() => downloadInvoicePDF(job, myTrader, rawState.settings.vatRate)}>
+      <Panel title={`Invoice ${job.invoice?.number || ''}`.trim()} actions={<Badge tone="warn">Awaiting payment</Badge>}>
+        <div className="tj-body">
+          <dl className="tu-dl is-light">
+            <dt>Amount</dt>
+            <dd className="tu-strong tu-num">{formatGBP(job.invoice?.amount)}</dd>
+            <dt>Issued</dt>
+            <dd>{fmtDate(job.invoice?.issuedAt)}</dd>
+            <dt>Due</dt>
+            <dd>{fmtDate(job.invoice?.dueAt)}</dd>
+          </dl>
+          <div className="tj-actions">
+            <button type="button" className="lw-btn lw-btn-outline tu-btn-block" onClick={() => downloadInvoicePDF(job, myTrader, rawState.settings.vatRate)}>
               <ReceiptIcon size={16} /> {t('trader.downloadInvoice')}
             </button>
             <DisputeButton job={job} />
           </div>
-        }
-      >
-        <dl className="pt-dl">
-          <dt>Amount</dt>
-          <dd className="pt-num">{formatGBP(job.invoice?.amount)}</dd>
-          <dt>Issued</dt>
-          <dd>{fmtDate(job.invoice?.issuedAt)}</dd>
-          <dt>Due</dt>
-          <dd>{fmtDate(job.invoice?.dueAt)}</dd>
-          <dt>Status</dt>
-          <dd>
-            <Badge tone="warn">Awaiting customer payment</Badge>
-          </dd>
-        </dl>
+          <p className="tu-small tu-faint">Sent to the customer to pay with Klarna. You are paid out once they pay.</p>
+        </div>
       </Panel>
     );
   }
@@ -217,51 +251,47 @@ function ActionPanel({ job, onAnswer }) {
   if (job.stage === 'PAID & CLOSED') {
     const ps = job.klarna?.payoutStatus;
     return (
-      <Panel
-        title="Paid"
-        description={`Settled via Klarna (${KLARNA_LABELS[job.klarna?.option] || 'Klarna'}).`}
-        footer={
-          <div className="pt-row">
-            <button type="button" className="lw-btn lw-btn-outline" onClick={() => downloadInvoicePDF(job, myTrader, rawState.settings.vatRate)}>
+      <Panel title="Paid" actions={<StageBadge stage={job.stage} />}>
+        <div className="tj-body">
+          <dl className="tu-dl is-light">
+            <dt>Invoice</dt>
+            <dd>{job.invoice?.number}</dd>
+            <dt>Amount</dt>
+            <dd className="tu-strong tu-num">{formatGBP(job.invoice?.amount)}</dd>
+            {job.klarna?.refundedAmount > 0 && (
+              <>
+                <dt>Refunded</dt>
+                <dd className="tu-num">
+                  {formatGBP(job.klarna.refundedAmount)} after dispute{job.klarna.payoutAmount != null ? `, payout ${formatGBP(job.klarna.payoutAmount)}` : ''}
+                </dd>
+              </>
+            )}
+            <dt>Klarna ref</dt>
+            <dd>{job.klarna?.ref}</dd>
+            <dt>Paid</dt>
+            <dd>{fmtDate(job.klarna?.paidAt)}</dd>
+            <dt>Payout</dt>
+            <dd>
+              <PayoutBadge status={ps} />
+            </dd>
+            <dt>Review</dt>
+            <dd>{job.review ? `${job.review.rating} of 5` : 'Not yet reviewed'}</dd>
+          </dl>
+          <div className="tj-actions">
+            <button type="button" className="lw-btn lw-btn-outline tu-btn-block" onClick={() => downloadInvoicePDF(job, myTrader, rawState.settings.vatRate)}>
               <ReceiptIcon size={16} /> {t('trader.downloadInvoice')}
             </button>
             <DisputeButton job={job} />
           </div>
-        }
-      >
-        <dl className="pt-dl">
-          <dt>Invoice</dt>
-          <dd>{job.invoice?.number}</dd>
-          <dt>Amount</dt>
-          <dd className="pt-num">{formatGBP(job.invoice?.amount)}</dd>
-          {job.klarna?.refundedAmount > 0 && (
-            <>
-              <dt>Refunded</dt>
-              <dd className="pt-num">
-                {formatGBP(job.klarna.refundedAmount)} after dispute{job.klarna.payoutAmount != null ? `, payout ${formatGBP(job.klarna.payoutAmount)}` : ''}
-              </dd>
-            </>
-          )}
-          <dt>Klarna ref</dt>
-          <dd>{job.klarna?.ref}</dd>
-          <dt>Paid</dt>
-          <dd>{fmtDate(job.klarna?.paidAt)}</dd>
-          <dt>Payout</dt>
-          <dd>
-            <PayoutBadge status={ps} />
-          </dd>
-          <dt>Review</dt>
-          <dd>{job.review ? `${job.review.rating} of 5` : 'Not yet reviewed'}</dd>
-        </dl>
+          <p className="tu-small tu-faint">Settled via Klarna ({KLARNA_LABELS[job.klarna?.option] || 'Klarna'}).</p>
+        </div>
       </Panel>
     );
   }
 
   return (
-    <Panel title={job.stage === 'DECLINED' ? 'You declined this lead' : 'The customer cancelled this job'}>
-      <p className="pt-muted" style={{ margin: 0 }}>
-        Nothing more to do here. The conversation stays on record for 6 years for HMRC.
-      </p>
+    <Panel title={job.stage === 'DECLINED' ? 'You declined this lead' : 'The customer cancelled this job'} actions={<StageBadge stage={job.stage} />}>
+      <p className="tu-muted">Nothing more to do here. The conversation stays on record for 6 years for HMRC.</p>
     </Panel>
   );
 }
@@ -269,100 +299,91 @@ function ActionPanel({ job, onAnswer }) {
 /**
  * The negotiation in one place: what you quoted, what the customer offered, the gap,
  * and the answer. A revised quote sits behind a disclosure once a quote exists, so the
- * decision stays above the fold.
+ * decision stays near the top of the column.
  */
 function DealPanel({ job, onAnswer }) {
   const { t } = useTranslation();
   const p = job.proposal;
   const countered = p?.status === 'COUNTERED' && p.counter;
+  const declined = p?.status === 'DECLINED';
   const [revising, setRevising] = useState(false);
-  const headingId = useId();
   const formId = useId();
 
   if (!p) {
     return (
-      <section className="pt-panel tr-deal" aria-labelledby={headingId}>
-        <div className="pt-panel-head">
-          <div>
-            <h2 id={headingId}>{t('trader.quoteBuilder')}</h2>
-            <p>A binding fixed price. The customer locks it with one click.</p>
-          </div>
-        </div>
-        <div className="pt-panel-body">
-          <QuoteBuilder job={job} primary />
-        </div>
-      </section>
+      <Panel title={t('trader.quoteBuilder')} actions={<span className="tu-small tu-faint">Fixed total, inc. VAT</span>}>
+        <QuoteBuilder job={job} primary />
+      </Panel>
     );
   }
 
   const gap = countered ? Math.round((p.total - p.counter.amount) * 100) / 100 : 0;
   const gapPct = countered && p.total ? Math.round((Math.abs(gap) / p.total) * 100) : 0;
 
-  return (
-    <section className={`pt-panel tr-deal ${countered ? 'is-countered' : ''}`} aria-labelledby={headingId}>
-      <div className="pt-panel-head">
-        <div>
-          <h2 id={headingId}>{countered ? 'Counter-offer' : `Quote v${p.version} sent`}</h2>
-          <p>{countered ? `${job.customer} wants a lower price.` : 'Waiting for the customer to accept, counter or decline.'}</p>
-        </div>
-        <Badge tone={countered ? 'warn' : 'info'}>{countered ? 'Your answer' : 'With customer'}</Badge>
+  const disclosure = (
+    <>
+      <button type="button" className="tj-disclosure" aria-expanded={revising} aria-controls={formId} onClick={() => setRevising((v) => !v)}>
+        {countered ? 'Or send a revised quote' : `Revise the quote, v${p.version + 1}`}
+      </button>
+      <div id={formId} className="tj-revise" hidden={!revising}>
+        <QuoteBuilder job={job} primary={!countered} />
       </div>
-      <div className="pt-panel-body">
-        <dl className="tr-deal-ledger">
-          <div>
+    </>
+  );
+
+  if (countered) {
+    return (
+      <Panel title="Counter-offer to answer" actions={<StageBadge stage={job.stage} />}>
+        <div className="tj-body">
+          <dl className="tu-dl">
             <dt>Your quote, v{p.version}</dt>
             <dd>{formatGBP(p.total)}</dd>
-          </div>
-          {countered ? (
-            <>
-              <div className="is-offer">
-                <dt>Customer offers</dt>
-                <dd>{formatGBP(p.counter.amount)}</dd>
-              </div>
-              <div className="is-gap">
-                <dt>Difference</dt>
-                <dd>
-                  {gap > 0 ? '−' : '+'}
-                  {formatGBP(Math.abs(gap))} <small>{gapPct}% {gap > 0 ? 'lower' : 'higher'}</small>
-                </dd>
-              </div>
-            </>
-          ) : (
-            <div>
-              <dt>Arrival</dt>
-              <dd className="is-text">{p.arrival}</dd>
-            </div>
+            <dt>Customer offers</dt>
+            <dd>{formatGBP(p.counter.amount)}</dd>
+            <dt>Difference</dt>
+            <dd className={gap > 0 ? 'tu-danger' : ''}>
+              {gap > 0 ? '−' : '+'}
+              {formatGBP(Math.abs(gap))} ({gapPct}%)
+            </dd>
+          </dl>
+          {p.counter.note && (
+            <figure className="tj-note">
+              <blockquote>{p.counter.note}</blockquote>
+              <figcaption className="tu-small tu-faint">{job.customer}</figcaption>
+            </figure>
           )}
-        </dl>
-        {countered && p.counter.note && (
-          <figure className="tr-deal-note">
-            <blockquote>{p.counter.note}</blockquote>
-            <figcaption>{job.customer}</figcaption>
-          </figure>
-        )}
-        {countered && (
-          <div className="tr-deal-actions">
-            <button type="button" className="lw-btn lw-btn-primary" onClick={() => onAnswer(job.id, true)}>
+          <div className="tj-actions">
+            <button type="button" className="lw-btn lw-btn-primary tu-btn-block" onClick={() => onAnswer(job.id, true)}>
               {t('trader.acceptCounter')}, {formatGBP(p.counter.amount)}
             </button>
-            <button type="button" className="lw-btn lw-btn-outline" onClick={() => onAnswer(job.id, false)}>
+            <button type="button" className="lw-btn lw-btn-outline tu-btn-block" onClick={() => onAnswer(job.id, false)}>
               {t('trader.declineCounter')}
             </button>
           </div>
-        )}
-        <div className="tr-deal-revise">
-          <button type="button" className="tr-disclosure" aria-expanded={revising} aria-controls={formId} onClick={() => setRevising((v) => !v)}>
-            <span>{countered ? 'Or send a revised quote' : `Revise the quote, v${p.version + 1}`}</span>
-            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-              <path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          </button>
-          <div id={formId} hidden={!revising}>
-            <QuoteBuilder job={job} primary={!countered} />
-          </div>
+          {disclosure}
         </div>
+      </Panel>
+    );
+  }
+
+  return (
+    <Panel
+      title={declined ? `Quote v${p.version} declined` : `Quote v${p.version} sent`}
+      actions={declined ? <Badge>Declined</Badge> : <Badge tone="info">With customer</Badge>}
+    >
+      <div className="tj-body">
+        <dl className="tu-dl is-light">
+          <dt>Your quote</dt>
+          <dd className="tu-strong tu-num">{formatGBP(p.total)}</dd>
+          <dt>Arrival</dt>
+          <dd>{p.arrival}</dd>
+        </dl>
+        <p className="tu-small tu-faint">
+          {declined ? 'The customer declined this quote. Send a revised one, or decline the lead.' : 'Waiting for the customer to accept, counter or decline.'}
+        </p>
+        {disclosure}
       </div>
-    </section>
+    </Panel>
   );
 }
 
@@ -382,6 +403,7 @@ function QuoteBuilder({ job, primary = false }) {
   const [reason, setReason] = useState('');
 
   const total = Math.round(((Number(base) || 0) + (Number(parts) || 0)) * 100) / 100;
+  const vat = vatOf(total);
   const pct = rawState.settings.moderation.priceAnomalyPct || 50;
   const anomaly = prev?.total && total > prev.total * (1 + pct / 100);
   const arrival = windowSel === PICK ? composeArrival(date, time) || (prev?.arrival && !ARRIVAL_WINDOWS.includes(prev.arrival) ? prev.arrival : '') : windowSel;
@@ -406,8 +428,8 @@ function QuoteBuilder({ job, primary = false }) {
 
   return (
     <>
-      <form className="pt-form tr-qb" onSubmit={submit} noValidate>
-        <div className="tr-qb-pair">
+      <form className="tu-form tj-qb" onSubmit={submit} noValidate>
+        <div className="tu-form-2">
           <Field label={t('trader.labour')} htmlFor={`qb-base-${job.id}`}>
             {(a) => <MoneyInput {...a} value={base} onChange={setBase} />}
           </Field>
@@ -432,7 +454,7 @@ function QuoteBuilder({ job, primary = false }) {
           )}
         </Field>
         {windowSel === PICK && (
-          <div className="tr-qb-pair">
+          <div className="tu-form-2">
             <Field label="Date" htmlFor={`qb-date-${job.id}`}>
               {(a) => <input {...a} type="date" className="lw-input" min={today} value={date} onChange={(e) => setDate(e.target.value)} />}
             </Field>
@@ -442,28 +464,37 @@ function QuoteBuilder({ job, primary = false }) {
           </div>
         )}
         <Field label={t('trader.notes')} optional htmlFor={`qb-notes-${job.id}`} help="What is included. Contact details are removed.">
-          {(a) => <textarea {...a} className="lw-textarea" rows={2} placeholder="Parts, certificates, what is not included" value={notes} onChange={(e) => setNotes(e.target.value)} />}
+          {(a) => <textarea {...a} className="lw-textarea" rows={3} placeholder="Parts, certificates, what is not included" value={notes} onChange={(e) => setNotes(e.target.value)} />}
         </Field>
-        <div className="tr-qb-total" aria-live="polite">
-          <span>Fixed total, inc. VAT</span>
-          <strong>{formatGBP(total)}</strong>
-          <small>VAT at 20%: {formatGBP(vatOf(total))}</small>
+        <div className="tu-totals" aria-live="polite">
+          <div>
+            <span>Labour and parts, before VAT</span>
+            <span>{formatGBP(total - vat)}</span>
+          </div>
+          <div>
+            <span>VAT at 20%</span>
+            <span>{formatGBP(vat)}</span>
+          </div>
+          <div className="tu-grand">
+            <span>Customer pays</span>
+            <span>{formatGBP(total)}</span>
+          </div>
         </div>
         {anomaly && (
-          <div className="pt-composer-note is-error" role="status">
+          <p className="tj-flag" role="status">
             <AlertIcon size={14} /> This is more than {pct}% above your last quote of {formatGBP(prev.total)}. It will be flagged for review.
-          </div>
+          </p>
         )}
         {error && (
-          <div className="pt-help is-error" role="alert">
+          <p className="pt-help is-error" role="alert">
             {error}
-          </div>
+          </p>
         )}
-        <div className="tr-qb-actions">
-          <button type="submit" className={`lw-btn ${primary ? 'lw-btn-primary' : 'lw-btn-outline'} pt-btn-block`}>
+        <div className="tj-actions">
+          <button type="submit" className={`lw-btn ${primary ? 'lw-btn-primary' : 'lw-btn-outline'} tu-btn-block`}>
             {prev ? `${t('trader.reviseProposal')}, v${prev.version + 1}` : t('trader.sendProposal')}
           </button>
-          <button type="button" className="tr-qb-decline" onClick={() => setDeclineOpen(true)}>
+          <button type="button" className="lw-btn tu-btn-quiet tu-btn-block" onClick={() => setDeclineOpen(true)}>
             {t('trader.declineLead')}
           </button>
         </div>
@@ -513,21 +544,24 @@ function CompleteJob({ job }) {
   const [note, setNote] = useState('');
   return (
     <>
-      <dl className="pt-dl">
-        <dt>Arrival</dt>
-        <dd>{job.proposal.arrival}</dd>
-        <dt>Address</dt>
-        <dd>
-          {job.address}, {job.postcode}
-        </dd>
-        <dt>Locked total</dt>
-        <dd className="pt-num">{formatGBP(job.proposal.total)}</dd>
-      </dl>
-      <div className="pt-stack" style={{ marginTop: 'var(--space-md)', gap: 'var(--space-xs)' }}>
-        <button type="button" className="lw-btn lw-btn-primary pt-btn-block" onClick={() => setOpen(true)}>
-          {t('trader.completeInvoice')}
-        </button>
-        <DisputeButton job={job} />
+      <div className="tj-body">
+        <dl className="tu-dl is-light">
+          <dt>Arrival</dt>
+          <dd>{job.proposal.arrival}</dd>
+          <dt>Address</dt>
+          <dd>
+            {job.address}, {job.postcode}
+          </dd>
+          <dt>Locked total</dt>
+          <dd className="tu-strong tu-num">{formatGBP(job.proposal.total)}</dd>
+        </dl>
+        <div className="tj-actions">
+          <button type="button" className="lw-btn lw-btn-primary tu-btn-block tj-wrap" onClick={() => setOpen(true)}>
+            {t('trader.completeInvoice')}
+          </button>
+          <DisputeButton job={job} />
+        </div>
+        <p className="tu-small tu-faint">The customer pays through Klarna on 14-day terms. You are paid out once they pay.</p>
       </div>
       <Dialog
         open={open}
@@ -577,7 +611,7 @@ function DisputeButton({ job }) {
   if (job.dispute?.status === 'open') return null;
   return (
     <>
-      <button type="button" className="lw-btn pt-btn-ghost" onClick={() => setOpen(true)}>
+      <button type="button" className="lw-btn tu-btn-quiet tu-btn-block" onClick={() => setOpen(true)}>
         {t('trader.raiseDispute')}
       </button>
       <Dialog
@@ -628,27 +662,49 @@ function DisputeButton({ job }) {
 function AssignPanel({ job }) {
   const { myTrader, currentUser, assignJob } = useMarketplace();
   const team = useTeam();
+  const labelId = useId();
   if (!isCompany(myTrader)) return null;
   const assignee = team.find((m) => m.id === job.assignedTo);
   if (!hasTraderPermission(currentUser, 'assign')) {
     return (
-      <Panel title="Assigned to">
-        <p style={{ margin: 0 }}>{job.assignedTo === currentUser.id ? 'You' : assignee?.name || 'Unassigned'}</p>
-      </Panel>
+      <section className="pt-panel" aria-labelledby={labelId}>
+        <div className="pt-panel-body tj-assign">
+          <span className="tj-lbl" id={labelId}>
+            Assigned to
+          </span>
+          <p>{job.assignedTo === currentUser.id ? 'You' : assignee?.name || 'Unassigned'}</p>
+        </div>
+      </section>
     );
   }
   const closed = CLOSED_STAGES.includes(job.stage);
   return (
-    <Panel title="Assigned to" description={closed ? undefined : 'The assigned seat sees this job, its chat and its quotes, and receives notifications.'}>
-      <label htmlFor={`assign-${job.id}`} className="visually-hidden">Assign this job</label>
-      <select id={`assign-${job.id}`} className="lw-select" value={job.assignedTo || ''} disabled={closed} onChange={(e) => assignJob(job.id, e.target.value || null)}>
-        <option value="">Unassigned</option>
-        {team.map((m) => (
-          <option key={m.id} value={m.id}>
-            {m.name} ({TEAM_ROLES[teamRoleOf(m)]}){m.id === currentUser.id ? ' — you' : ''}
-          </option>
-        ))}
-      </select>
-    </Panel>
+    <section className="pt-panel" aria-labelledby={labelId}>
+      <div className="pt-panel-body tj-assign">
+        <label className="tj-lbl" id={labelId} htmlFor={`assign-${job.id}`}>
+          Assigned to
+        </label>
+        <select
+          id={`assign-${job.id}`}
+          className="lw-select"
+          value={job.assignedTo || ''}
+          disabled={closed}
+          aria-describedby={closed ? undefined : `assign-help-${job.id}`}
+          onChange={(e) => assignJob(job.id, e.target.value || null)}
+        >
+          <option value="">Unassigned</option>
+          {team.map((m) => (
+            <option key={m.id} value={m.id}>
+              {m.name} ({TEAM_ROLES[teamRoleOf(m)]}{m.id === currentUser.id ? ', you' : ''})
+            </option>
+          ))}
+        </select>
+        {!closed && (
+          <p id={`assign-help-${job.id}`} className="tu-small tu-faint">
+            The assigned seat sees this job, its chat and its quotes, and gets the notifications.
+          </p>
+        )}
+      </div>
+    </section>
   );
 }
