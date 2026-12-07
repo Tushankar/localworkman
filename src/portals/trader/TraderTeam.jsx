@@ -6,7 +6,6 @@ import { useMarketplace } from '../../hooks/useMarketplace';
 import { accessSummary, isCompany, TEAM_ROLES, teamMembers, teamRoleOf } from '../../services/marketplaceService';
 import { fmtDate } from '../../utils/time';
 import { OPEN_STAGES } from '../../constants/defaultState';
-import { RoleBadge } from '../../portal/badges';
 import PermissionsDialog from '../../portal/PermissionsDialog';
 import { Avatar, Badge, Dialog, EmptyState, Field, PageHead, Panel, SkeletonRows, useLoad } from '../../portal/ui';
 import { useTraderJobs } from './common';
@@ -46,7 +45,7 @@ export default function TraderTeam() {
 
   if (!isCompany(myTrader)) {
     return (
-      <>
+      <div className="tp">
         <PageHead title={t('nav.team')} />
         <Panel>
           <EmptyState
@@ -60,17 +59,17 @@ export default function TraderTeam() {
             }
           />
         </Panel>
-      </>
+      </div>
     );
   }
 
   const invites = (myTrader.invites || []).filter((i) => i.status === 'pending');
 
   return (
-    <>
+    <div className="tp">
       <PageHead
         title={t('nav.team')}
-        description={`People who work for ${myTrader.company?.legalName || myTrader.name}. Admins run the business with you; engineers see only the jobs you assign them.`}
+        description={`People who can see and work on jobs for ${myTrader.company?.legalName || myTrader.name}.`}
         actions={
           <button type="button" className="lw-btn lw-btn-primary" onClick={() => setInviteOpen(true)}>
             <PlusIcon size={16} /> {t('trader.invite')}
@@ -78,7 +77,7 @@ export default function TraderTeam() {
         }
       />
 
-      <Panel flush title={`${team.length} member${team.length === 1 ? '' : 's'}`}>
+      <Panel flush title="Members" actions={<span className="tu-small tu-faint">{team.length} {team.length === 1 ? 'person' : 'people'}</span>}>
         {loading ? (
           <SkeletonRows rows={3} />
         ) : (
@@ -90,9 +89,11 @@ export default function TraderTeam() {
                   <th scope="col">Role</th>
                   <th scope="col">Access</th>
                   <th scope="col">Status</th>
-                  <th scope="col" className="num">Open jobs</th>
                   <th scope="col" className="num">
-                    <span className="visually-hidden">Actions</span>
+                    Open jobs
+                  </th>
+                  <th scope="col" className="num">
+                    <span className="tu-faint">Actions</span>
                   </th>
                 </tr>
               </thead>
@@ -105,7 +106,7 @@ export default function TraderTeam() {
                   return (
                     <tr key={m.id}>
                       <td data-label="">
-                        <div className="pt-row" style={{ flexWrap: 'nowrap', gap: 'var(--space-sm)' }}>
+                        <div className="tu-row" style={{ gap: 10, flexWrap: 'nowrap' }}>
                           <Avatar name={m.name} />
                           <div className="pt-cell-title">
                             <strong>
@@ -118,17 +119,16 @@ export default function TraderTeam() {
                           </div>
                         </div>
                       </td>
-                      <td data-label="Role">
-                        {isOwner || isMe || !canEditSeat ? (
-                          <RoleBadge role={role} />
-                        ) : (
+                      <td data-label="Role" className="tu-mid">
+                        {canEditSeat ? (
                           <>
                             <label htmlFor={`role-${m.id}`} className="visually-hidden">
                               Role for {m.name}
                             </label>
                             <select
                               id={`role-${m.id}`}
-                              className="lw-select tr-assign"
+                              className="lw-select"
+                              style={{ width: 'auto', height: 30, minHeight: 30, paddingInline: '8px 28px', fontSize: 13 }}
                               value={role}
                               onChange={(e) => {
                                 const res = setTeamRole(m.id, e.target.value);
@@ -139,27 +139,31 @@ export default function TraderTeam() {
                               <option value="engineer">{TEAM_ROLES.engineer}</option>
                             </select>
                           </>
+                        ) : (
+                          TEAM_ROLES[role] || role
                         )}
                       </td>
-                      <td data-label="Access">
-                        <span className="pt-small pt-muted">{accessSummary(m)}</span>
+                      <td data-label="Access" className="tu-mid tu-muted">
+                        {accessSummary(m)}
                       </td>
-                      <td data-label="Status">
+                      <td data-label="Status" className="tu-mid">
                         <Badge tone={m.status === 'active' ? 'ok' : 'danger'}>{m.status === 'active' ? 'Active' : 'Suspended'}</Badge>
                       </td>
-                      <td data-label="Open jobs" className="num">
+                      <td data-label="Open jobs" className="num tu-mid tu-num">
                         {openCount[m.id] || 0}
                       </td>
-                      <td data-label="" className="num">
-                        {canEditSeat && (
-                          <div className="pt-row pt-row--actions">
-                            <button type="button" className="lw-btn lw-btn-outline lw-btn-sm" onClick={() => setAccessTarget(m)}>
-                              Access
+                      <td data-label="" className="num tu-mid">
+                        {canEditSeat ? (
+                          <div className="tu-row" style={{ justifyContent: 'flex-end', gap: 4 }}>
+                            <button type="button" className="lw-btn tu-btn-quiet lw-btn-sm" onClick={() => setAccessTarget(m)}>
+                              Access<span className="visually-hidden"> for {m.name}</span>
                             </button>
-                            <button type="button" className="lw-btn pt-btn-ghost lw-btn-sm" onClick={() => setRemoving(m)}>
-                              Remove
+                            <button type="button" className="lw-btn tu-btn-quiet lw-btn-sm" style={{ color: 'var(--color-error)' }} onClick={() => setRemoving(m)}>
+                              Remove<span className="visually-hidden"> {m.name}</span>
                             </button>
                           </div>
+                        ) : (
+                          isOwner && <span className="tu-small tu-faint">Account owner</span>
                         )}
                       </td>
                     </tr>
@@ -171,80 +175,79 @@ export default function TraderTeam() {
         )}
       </Panel>
 
-      <Panel flush title="Pending invites" description="Invite links stay valid until the person joins or you revoke them.">
-        {loading ? (
-          <SkeletonRows rows={1} />
-        ) : invites.length === 0 ? (
-          <EmptyState title="No invites waiting" text="Invite an admin to share the running of the business, or an engineer to take assigned jobs." />
-        ) : (
+      <div className="tu-g2e">
+        <Panel flush title="Pending invites" actions={<span className="tu-small tu-faint">Valid until they join or you revoke</span>}>
+          {loading ? (
+            <SkeletonRows rows={1} />
+          ) : invites.length === 0 ? (
+            <EmptyState title="No invites waiting" text="Invite an admin to share the running of the business, or an engineer to take assigned jobs." />
+          ) : (
+            <ul className="tu-list">
+              {invites.map((i) => (
+                <li key={i.id} style={{ alignItems: 'center', flexWrap: 'wrap' }}>
+                  <div className="pt-cell-title tu-grow">
+                    <strong>{i.name}</strong>
+                    <span>{i.email}</span>
+                    <span>
+                      {TEAM_ROLES[i.teamRole] || i.teamRole}, sent {fmtDate(i.at)} by {i.invitedBy}
+                    </span>
+                  </div>
+                  <div className="tu-row" style={{ gap: 4 }}>
+                    <button type="button" className="lw-btn lw-btn-outline lw-btn-sm" onClick={() => copy(inviteLink(i.id), () => showToast('Invite link copied'))}>
+                      Copy invite link<span className="visually-hidden"> for {i.name}</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="lw-btn tu-btn-quiet lw-btn-sm"
+                      onClick={() => {
+                        revokeInvite(i.id);
+                        showToast(`Invite for ${i.name} revoked`);
+                      }}
+                    >
+                      Revoke<span className="visually-hidden"> invite for {i.name}</span>
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
+
+        <Panel
+          flush
+          title="Roles and access"
+          footer={
+            <span className="tu-small tu-faint" style={{ marginInlineEnd: 'auto' }}>
+              Only the account owner can promote, restrict or remove company admins.
+            </span>
+          }
+        >
           <div className="pt-table-wrap">
-            <table className="pt-table pt-table--stack">
+            <table className="pt-table">
               <thead>
                 <tr>
-                  <th scope="col">Invited</th>
                   <th scope="col">Role</th>
-                  <th scope="col">Sent</th>
-                  <th scope="col" className="num">
-                    <span className="visually-hidden">Actions</span>
-                  </th>
+                  <th scope="col">Can do</th>
                 </tr>
               </thead>
               <tbody>
-                {invites.map((i) => (
-                  <tr key={i.id}>
-                    <td data-label="">
-                      <div className="pt-cell-title">
-                        <strong>{i.name}</strong>
-                        <span>{i.email}</span>
-                      </div>
-                    </td>
-                    <td data-label="Role">
-                      <RoleBadge role={i.teamRole} />
-                    </td>
-                    <td data-label="Sent">
-                      {fmtDate(i.at)} by {i.invitedBy}
-                    </td>
-                    <td data-label="" className="num">
-                      <div className="pt-row" style={{ justifyContent: 'flex-end' }}>
-                        <button type="button" className="lw-btn lw-btn-outline lw-btn-sm" onClick={() => copy(inviteLink(i.id), () => showToast('Invite link copied'))}>
-                          Copy invite link
-                        </button>
-                        <button
-                          type="button"
-                          className="lw-btn pt-btn-ghost lw-btn-sm"
-                          onClick={() => {
-                            revokeInvite(i.id);
-                            showToast(`Invite for ${i.name} revoked`);
-                          }}
-                        >
-                          Revoke
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
+                <tr>
+                  <td className="tu-strong tu-nowrap">{TEAM_ROLES.owner}</td>
+                  <td className="tu-muted">Full control over billing, storefront, all leads, job assignments and admin seats.</td>
+                </tr>
+                <tr>
+                  <td className="tu-strong tu-nowrap">{TEAM_ROLES.admin}</td>
+                  <td className="tu-muted">Company leads, job assignments, storefront and engineer seats. Access can be tailored per seat.</td>
+                </tr>
+                <tr>
+                  <td className="tu-strong tu-nowrap">{TEAM_ROLES.engineer}</td>
+                  <td className="tu-muted">Only assigned jobs, their customer messages and quotes, unless granted extra permissions.</td>
+                </tr>
               </tbody>
             </table>
           </div>
-        )}
-      </Panel>
-
-      <Panel title="Role & access levels" description="Only the account owner can promote, restrict or remove company admins.">
-        <dl className="pt-dl">
-          <dt>
-            <Badge tone="info">Owner</Badge>
-          </dt>
-          <dd>Full control over billing, storefront, all leads, job assignments, and admin seats.</dd>
-          <dt>
-            <Badge tone="sch">Admin</Badge>
-          </dt>
-          <dd>Manages company leads, job assignments, storefront and engineer seats; per-seat access can be tailored.</dd>
-          <dt>
-            <Badge>Engineer</Badge>
-          </dt>
-          <dd>Sees only assigned jobs, customer messages and quotes unless granted extra workspace permissions.</dd>
-        </dl>
-      </Panel>
+        </Panel>
+      </div>
 
       <InviteDialog open={inviteOpen} onClose={() => setInviteOpen(false)} canInviteAdmin={myRole === 'owner'} />
 
@@ -289,7 +292,7 @@ export default function TraderTeam() {
             : 'They have no open jobs assigned.'}
         </p>
       </Dialog>
-    </>
+    </div>
   );
 }
 
@@ -341,7 +344,7 @@ function InviteDialog({ open, onClose, canInviteAdmin }) {
       >
         <div className="pt-field">
           <label htmlFor="inv-link">Invite link</label>
-          <div className="pt-row" style={{ flexWrap: 'nowrap' }}>
+          <div className="tu-row" style={{ flexWrap: 'nowrap' }}>
             <input id="inv-link" className="lw-input" readOnly value={link} onFocus={(e) => e.target.select()} />
             <button type="button" className="lw-btn lw-btn-outline" onClick={() => copy(link, () => setCopied(true))}>
               {copied ? <CheckIcon size={16} /> : null} {copied ? 'Copied' : 'Copy'}
@@ -372,8 +375,8 @@ function InviteDialog({ open, onClose, canInviteAdmin }) {
         </>
       }
     >
-      <div className="pt-form">
-        <div className="pt-form-row">
+      <div className="tu-form">
+        <div className="tu-form-2">
           <Field label={t('auth.fullName')} error={errors.name} htmlFor="inv-name">
             {(a) => <input {...a} className="lw-input" autoComplete="off" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />}
           </Field>
@@ -381,7 +384,7 @@ function InviteDialog({ open, onClose, canInviteAdmin }) {
             {(a) => <input {...a} className="lw-input" type="email" autoComplete="off" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} />}
           </Field>
         </div>
-        <fieldset className="tr-fieldset">
+        <fieldset style={{ border: 0, padding: 0, margin: 0, minWidth: 0, display: 'grid', gap: 6 }}>
           <legend className="pt-label">Role</legend>
           <div className="pt-choices">
             {[

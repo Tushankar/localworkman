@@ -2,6 +2,8 @@
 // Shared by the customer and trader job rooms, the Messages inbox and admin views.
 // Proposal, counter and visit-time messages render as structured cards; role
 // actions are injected by the caller.
+// variant="trader" renders the trader portal look (tu-* classes from trader-ui.css,
+// scoped by the page's `.tp` root); every other caller keeps the default markup.
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -253,8 +255,14 @@ function ReportDialog({ open, onClose, job, msg }) {
 /**
  * viewer: 'customer' | 'trader' | 'admin'
  * proposalActions / counterActions: nodes rendered on the live card only
+ * variant: 'trader' for the trader portal look; omitted everywhere else
+ * intro: optional line shown at the top of the trader thread
  */
-export function ChatThread({ job, viewer, proposalActions, counterActions }) {
+export function ChatThread({ variant, ...props }) {
+  return variant === 'trader' ? <TraderThread {...props} /> : <DefaultThread {...props} />;
+}
+
+function DefaultThread({ job, viewer, proposalActions, counterActions }) {
   const items = useThreadItems(job);
   const endRef = useRef(null);
   const other = viewer === 'customer' ? 'trader' : 'customer';
@@ -364,6 +372,190 @@ function FragmentWithDay({ showDay, at, children }) {
     </>
   );
 }
+
+// ---------- trader portal look (variant="trader") ----------
+
+const firstName = (name = '') => name.trim().split(/\s+/)[0] || name;
+
+function TraderProposalCard({ job, entry, viewer, actions }) {
+  const p = job.proposal;
+  const isCurrent = p && entry && entry.version === p.version;
+  const total = isCurrent ? p.total : entry?.total;
+  let status;
+  let tone = '';
+  if (!isCurrent) status = `Replaced by v${p?.version}`;
+  else if (p.status === 'LOCKED') {
+    status = 'Accepted';
+    tone = 'ok';
+  } else if (p.status === 'COUNTERED') {
+    status = 'Countered';
+    tone = 'warn';
+  } else if (p.status === 'DECLINED') status = 'Declined';
+  else status = viewer === 'customer' ? 'Awaiting your answer' : 'With customer';
+  return (
+    <article className={`tu-quote-card${isCurrent ? '' : ' is-stale'}`} aria-label={`Quote version ${entry?.version}`}>
+      <div className="tu-between">
+        <span className="tu-strong">Quote v{entry?.version}</span>
+        <span className={`pt-badge${tone ? ` pt-badge--${tone}` : ''}`}>{status}</span>
+      </div>
+      {isCurrent && p.notes && <span className="tu-small tu-muted tu-pre">{p.notes}</span>}
+      {isCurrent && (
+        <span className="tu-small tu-muted">
+          Labour {formatGBP(p.base)}, parts {formatGBP(p.parts)}. Arrival: {p.arrival}.
+        </span>
+      )}
+      <span className="tu-strong tu-num tu-quote-total">
+        {formatGBP(total)} <span className="tu-faint tu-small">inc. VAT</span>
+      </span>
+      {isCurrent && actions && <div className="tu-quote-actions">{actions}</div>}
+    </article>
+  );
+}
+
+function TraderCounterCard({ job, entry, viewer, actions }) {
+  const p = job.proposal;
+  const isOpen = p?.status === 'COUNTERED' && p.counter && entry && Math.abs(p.counter.amount - entry.total) < 0.001 && entry.version === p.version;
+  const quoted = (job.quoteHistory || []).find((q) => q.type === 'quote' && q.version === entry?.version)?.total;
+  const gap = quoted != null && entry?.total != null ? Math.round((quoted - entry.total) * 100) / 100 : null;
+  return (
+    <article className={`tu-quote-card${isOpen ? '' : ' is-stale'}`} aria-label="Counter-offer">
+      <div className="tu-between">
+        <span className="tu-strong">{viewer === 'customer' ? 'Your counter-offer' : 'Counter-offer'}</span>
+        <span className={`pt-badge${isOpen && viewer === 'trader' ? ' pt-badge--warn' : ''}`}>
+          {isOpen ? (viewer === 'customer' ? 'Awaiting trader' : 'Your answer') : 'Answered'}
+        </span>
+      </div>
+      {entry?.note && <blockquote className="tu-quote-note">{entry.note}</blockquote>}
+      {gap != null && gap !== 0 && (
+        <span className="tu-small tu-muted">
+          Against {viewer === 'trader' ? 'your' : 'the'} quote of {formatGBP(quoted)}: {formatGBP(Math.abs(gap))} {gap > 0 ? 'lower' : 'higher'}
+        </span>
+      )}
+      <span className="tu-strong tu-num tu-quote-total">
+        {formatGBP(entry?.total)} <span className="tu-faint tu-small">offered</span>
+      </span>
+      {isOpen && actions && <div className="tu-quote-actions">{actions}</div>}
+    </article>
+  );
+}
+
+function TraderTimesCard({ job, msg, viewer }) {
+  const { acceptVisitTime } = useMarketplace();
+  const canPick = msg.status === 'open' && viewer !== 'admin' && msg.sender !== viewer;
+  const statusLabel =
+    msg.status === 'accepted' ? 'Time agreed' : msg.status === 'superseded' ? 'Replaced by newer times' : msg.sender === viewer ? 'Waiting for a reply' : 'Pick a time';
+  return (
+    <article className={`tu-quote-card${msg.status === 'superseded' ? ' is-stale' : ''}`} aria-label="Suggested visit times">
+      <div className="tu-between">
+        <span className="tu-strong">Site visit times</span>
+        <span className={`pt-badge${msg.status === 'accepted' ? ' pt-badge--ok' : ''}`}>{statusLabel}</span>
+      </div>
+      {msg.text && <span className="tu-small tu-muted tu-pre">{msg.text}</span>}
+      <div className="pt-slots">
+        {msg.slots.map((slot) => {
+          const chosen = msg.chosen === slot;
+          return canPick ? (
+            <button key={slot} type="button" className="pt-slot" onClick={() => acceptVisitTime(job.id, msg.id, slot)}>
+              {fmtSlot(slot)}
+            </button>
+          ) : (
+            <span key={slot} className={`pt-slot is-static ${chosen ? 'is-chosen' : ''}`}>
+              {chosen && <CheckIcon size={14} />} {fmtSlot(slot)}
+            </span>
+          );
+        })}
+      </div>
+    </article>
+  );
+}
+
+function TraderThread({ job, viewer, proposalActions, counterActions, intro }) {
+  const items = useThreadItems(job);
+  const endRef = useRef(null);
+  const other = viewer === 'customer' ? 'trader' : 'customer';
+  const otherTyping = useTyping(job.id, other);
+  const [reporting, setReporting] = useState(null);
+
+  useLayoutEffect(() => {
+    const log = endRef.current?.parentElement;
+    if (log) log.scrollTop = log.scrollHeight;
+  }, [job.messages.length, otherTyping]);
+
+  const lastMine = viewer !== 'admin' ? [...job.messages].reverse().find((m) => m.sender === viewer && m.kind !== 'system') : null;
+  const otherReadAt = job.reads?.[other] ? new Date(job.reads[other]).getTime() : 0;
+  const seen = lastMine && otherReadAt >= new Date(lastMine.at).getTime();
+
+  let lastDay = null;
+  return (
+    <div className="tu-msgs" role="log" aria-live="polite" aria-label="Conversation" tabIndex={0}>
+      {intro && <p className="tu-sys">{intro}</p>}
+      {items.map(({ msg, quote, counter }) => {
+        const day = dayKey(msg.at);
+        const showDay = day !== lastDay;
+        lastDay = day;
+        const isSystem = msg.kind === 'system' || msg.sender === 'system';
+        const mine = msg.sender === viewer;
+        const card = ['proposal', 'counter', 'times'].includes(msg.kind);
+        let body;
+        if (msg.kind === 'proposal') body = <TraderProposalCard job={job} entry={quote} viewer={viewer} actions={proposalActions} />;
+        else if (msg.kind === 'counter') body = <TraderCounterCard job={job} entry={counter} viewer={viewer} actions={counterActions} />;
+        else if (msg.kind === 'times') body = <TraderTimesCard job={job} msg={msg} viewer={viewer} />;
+        else if (!isSystem)
+          body = (
+            <>
+              {msg.text && <div className={`tu-msg-b${msg.sender === 'admin' ? ' is-support' : ''}`}>{msg.text}</div>}
+              {msg.attachments?.length > 0 && <Attachments files={msg.attachments} />}
+            </>
+          );
+        const who = mine ? 'You' : msg.sender === 'admin' ? 'Local Workman Support' : firstName(msg.author);
+        return (
+          <FragmentWithTraderDay key={msg.id} showDay={showDay} at={msg.at}>
+            {isSystem ? (
+              <p className="tu-sys">
+                {msg.text} <time dateTime={msg.at}>{fmtTime(msg.at)}</time>
+              </p>
+            ) : (
+              <div className={`tu-msg${mine ? ' is-me' : ''}${card ? ' is-card' : ''}`}>
+                {body}
+                <span className="tu-msg-m">
+                  {who}, <time dateTime={msg.at}>{fmtTime(msg.at)}</time>
+                  {msg === lastMine && (seen ? ', seen' : ', delivered')}
+                  {!mine && viewer !== 'admin' && msg.sender !== 'admin' && msg.kind === 'text' && (
+                    <button type="button" className="tu-msg-report" aria-label={`Report message from ${msg.author}`} title="Report" onClick={() => setReporting(msg)}>
+                      <FlagIcon size={12} />
+                    </button>
+                  )}
+                </span>
+              </div>
+            )}
+          </FragmentWithTraderDay>
+        );
+      })}
+      {otherTyping && (
+        <p className="tu-msg-m" aria-live="polite">
+          {other === 'trader' ? job.traderName : job.customer} is typing
+        </p>
+      )}
+      <div ref={endRef} />
+      <ReportDialog open={!!reporting} onClose={() => setReporting(null)} job={job} msg={reporting} />
+    </div>
+  );
+}
+
+function FragmentWithTraderDay({ showDay, at, children }) {
+  return (
+    <>
+      {showDay && <p className="tu-sys">{fmtDate(at)}</p>}
+      {children}
+    </>
+  );
+}
+
+const PaperclipIcon = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" />
+  </svg>
+);
 
 const QUICK_REPLIES = {
   customer: ['Is there a call-out charge?', 'When is your earliest availability?', 'Can you send a fixed quote?', 'Do you need photos of the problem?'],

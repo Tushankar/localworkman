@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CardIcon, DownloadIcon, ReceiptIcon } from '../../components/Icons';
+import { DownloadIcon, ReceiptIcon } from '../../components/Icons';
 import { useMarketplace } from '../../hooks/useMarketplace';
 import { effectiveSubscription, graceDaysLeft } from '../../services/marketplaceService';
 import { downloadCSV, downloadTablePDF } from '../../utils/exporters';
@@ -10,11 +10,12 @@ import { Badge, Banner, Dialog, EmptyState, Field, PageHead, Panel, SkeletonRows
 import { SubBadge } from '../../portal/badges';
 import { formatCardNumber, formatExpiry } from './common';
 
-const INV_TONE = { paid: 'ok', failed: 'danger', void: 'off', open: 'warn' };
+const INV_TONE = { paid: 'ok', failed: 'danger', void: 'neutral', open: 'info' };
+const DAY = 86400000;
 
 export default function TraderBilling() {
   const { t } = useTranslation();
-  const { myTrader, rawState, retryPayment, setCancelAtPeriodEnd, simulateFailedRenewal, showToast } = useMarketplace();
+  const { myTrader, rawState, retryPayment, setCancelAtPeriodEnd, showToast } = useMarketplace();
   const loading = useLoad('trader-billing');
   const [cardOpen, setCardOpen] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
@@ -27,7 +28,8 @@ export default function TraderBilling() {
   const days = graceDaysLeft(myTrader, rawState.settings);
   const price = rawState.settings.subscriptionPrice;
   const invoices = sub.invoices || [];
-  const hasFailed = invoices.some((i) => i.status === 'failed');
+  const unpaid = status === 'past_due' || status === 'paused';
+  const ended = status === 'canceled' || status === 'incomplete';
 
   const receipt = (inv) =>
     downloadTablePDF({
@@ -55,8 +57,20 @@ export default function TraderBilling() {
     undoTimer.current = setTimeout(() => setUndo(false), 8000);
   };
 
+  // The last row of the subscription list changes with the state of the plan
+  let renewLabel = 'Renews on';
+  let renewValue = fmtDate(sub.renewsOn);
+  if (sub.cancelAtPeriodEnd) renewLabel = 'Ends on';
+  else if (status === 'past_due') {
+    renewLabel = 'Payment due';
+    renewValue = days != null ? `Now, retry by ${fmtDate(new Date(Date.now() + days * DAY).toISOString())}` : 'Now';
+  } else if (status === 'paused') renewLabel = 'Was due';
+  else if (status === 'canceled') renewLabel = 'Ended on';
+
+  const statusBadge = sub.cancelAtPeriodEnd && status === 'active' ? <Badge tone="warn">Cancelling</Badge> : <SubBadge status={status} />;
+
   return (
-    <>
+    <div className="tp tu-narrow">
       <PageHead title={t('nav.billing')} description={`Your £${price} monthly subscription, billed by Stripe. No lead fees, no commission.`} />
       {status === 'past_due' && (
         <Banner
@@ -104,68 +118,91 @@ export default function TraderBilling() {
         />
       )}
 
-      <div className="pt-grid pt-grid--2">
+      <div className="tu-g2e">
         <Panel
           title="Subscription"
-          actions={<SubBadge status={status} />}
+          actions={statusBadge}
           footer={
-            !loading && (
-              sub.cancelAtPeriodEnd ? (
-                <button type="button" className="lw-btn lw-btn-outline lw-btn-sm" onClick={() => setCancelAtPeriodEnd(false)}>
-                  {t('trader.resume')}
-                </button>
-              ) : (
-                <button type="button" className="lw-btn pt-btn-danger lw-btn-sm" onClick={() => setCancelOpen(true)}>
-                  {t('trader.cancelAtEnd')}
-                </button>
-              )
+            !loading &&
+            !ended && (
+              <div className="tu-row" style={{ flex: 1, flexWrap: 'wrap', gap: 10 }}>
+                {sub.cancelAtPeriodEnd ? (
+                  <>
+                    <button type="button" className="lw-btn lw-btn-outline lw-btn-sm" onClick={() => setCancelAtPeriodEnd(false)}>
+                      {t('trader.resume')}
+                    </button>
+                    {sub.renewsOn && <span className="tu-small tu-faint">Your listing stays live until {fmtDate(sub.renewsOn)}.</span>}
+                  </>
+                ) : (
+                  <>
+                    <button type="button" className="lw-btn lw-btn-outline lw-btn-sm" onClick={() => setCancelOpen(true)}>
+                      {t('trader.cancelAtEnd')}
+                    </button>
+                    {!unpaid && sub.renewsOn && <span className="tu-small tu-faint">You keep your listing until {fmtDate(sub.renewsOn)}.</span>}
+                  </>
+                )}
+              </div>
             )
           }
         >
           {loading ? (
             <SkeletonRows rows={2} />
           ) : (
-            <dl className="pt-dl">
+            <dl className="tu-dl is-light">
               <dt>Plan</dt>
               <dd>Local Workman Trader, monthly</dd>
               <dt>Price</dt>
-              <dd className="pt-num">{formatGBP(price)} inc. VAT</dd>
-              <dt>Member since</dt>
-              <dd>{fmtDate(sub.startedOn)}</dd>
-              <dt>{sub.cancelAtPeriodEnd ? 'Ends on' : status === 'past_due' || status === 'paused' ? 'Was due' : 'Renews on'}</dt>
-              <dd>{fmtDate(sub.renewsOn)}</dd>
+              <dd>{formatGBP(price)} a month, inc. VAT</dd>
+              {sub.startedOn && (
+                <>
+                  <dt>Member since</dt>
+                  <dd>{fmtDate(sub.startedOn)}</dd>
+                </>
+              )}
+              {(sub.renewsOn || status === 'past_due') && (
+                <>
+                  <dt>{renewLabel}</dt>
+                  <dd>{renewValue}</dd>
+                </>
+              )}
             </dl>
           )}
         </Panel>
+
         <Panel
           title="Payment method"
-          actions={
-            <button type="button" className="lw-btn lw-btn-outline lw-btn-sm" onClick={() => setCardOpen(true)}>
-              {t('trader.updateCard')}
-            </button>
+          footer={
+            <div className="tu-row" style={{ flex: 1 }}>
+              <button type="button" className="lw-btn lw-btn-outline lw-btn-sm" onClick={() => setCardOpen(true)}>
+                {t('trader.updateCard')}
+              </button>
+            </div>
           }
         >
           {loading ? (
-            <SkeletonRows rows={2} />
+            <SkeletonRows rows={1} />
+          ) : sub.card ? (
+            <div className="tu-row" style={{ gap: 14 }}>
+              <span className="tu-logo-box" style={{ width: 52, height: 36, borderRadius: 6, fontSize: 12 }} aria-hidden="true">
+                {sub.card.brand}
+              </span>
+              <div style={{ display: 'grid', flex: 1, minWidth: 0 }}>
+                <span className="tu-strong">
+                  {sub.card.brand} ending {sub.card.last4}
+                </span>
+                {unpaid && sub.pastDueSince ? (
+                  <span className="tu-small tu-danger">
+                    Declined on {fmtDate(sub.pastDueSince)}. Expires {sub.card.exp}.
+                  </span>
+                ) : (
+                  <span className="tu-small tu-faint">Expires {sub.card.exp}</span>
+                )}
+              </div>
+            </div>
           ) : (
-            <>
-              {sub.card ? (
-                <div className="tr-card-row">
-                  <CardIcon size={22} />
-                  <div className="pt-cell-title">
-                    <strong>
-                      {sub.card.brand} ending {sub.card.last4}
-                    </strong>
-                    <span>Expires {sub.card.exp}</span>
-                  </div>
-                </div>
-              ) : (
-                <p className="pt-muted" style={{ margin: 0 }}>No card on file.</p>
-              )}
-              <p className="pt-panel-foot-note pt-muted pt-small">
-                Charged on the renewal date each month. A VAT receipt is emailed and listed below.
-              </p>
-            </>
+            <p className="tu-muted" style={{ margin: 0 }}>
+              No card on file.
+            </p>
           )}
         </Panel>
       </div>
@@ -193,7 +230,7 @@ export default function TraderBilling() {
                 )
               }
             >
-              <DownloadIcon size={14} /> {t('action.exportCsv')}
+              <DownloadIcon size={16} /> {t('action.exportCsv')}
             </button>
           )
         }
@@ -209,33 +246,46 @@ export default function TraderBilling() {
                 <tr>
                   <th scope="col">Date</th>
                   <th scope="col">Invoice</th>
-                  <th scope="col" className="num">VAT</th>
-                  <th scope="col" className="num">Total</th>
+                  <th scope="col" className="num">
+                    VAT
+                  </th>
+                  <th scope="col" className="num">
+                    Total
+                  </th>
                   <th scope="col">Status</th>
                   <th scope="col" className="num">
-                    <span className="visually-hidden">Receipt</span>
+                    <span className="tu-faint">PDF</span>
                   </th>
                 </tr>
               </thead>
               <tbody>
                 {invoices.map((inv) => (
                   <tr key={inv.id}>
-                    <td data-label="">
-                      <span className="pt-strong">{fmtDate(inv.date)}</span>
+                    <td data-label="" className="tu-nowrap">
+                      {fmtDate(inv.date)}
                     </td>
-                    <td data-label="Invoice">{inv.id}</td>
-                    <td data-label="VAT" className="num">
+                    <td data-label="Invoice" className="tu-nowrap tu-num">
+                      {inv.id}
+                    </td>
+                    <td data-label="VAT" className="num tu-num tu-muted">
                       {formatGBP(inv.vat)}
                     </td>
-                    <td data-label="Total" className="num">
+                    <td data-label="Total" className="num tu-num tu-strong">
                       {formatGBP(inv.amount)}
                     </td>
                     <td data-label="Status">
                       <Badge tone={INV_TONE[inv.status] || 'neutral'}>{inv.status.charAt(0).toUpperCase() + inv.status.slice(1)}</Badge>
                     </td>
-                    <td data-label="" className="num">
-                      <button type="button" className="lw-btn pt-btn-ghost lw-btn-sm" onClick={() => receipt(inv)}>
-                        <DownloadIcon size={14} /> PDF
+                    <td data-label="" className="num tu-mid">
+                      <button
+                        type="button"
+                        className="lw-btn tu-btn-quiet lw-btn-sm"
+                        style={{ width: 30, padding: 0, justifyContent: 'center' }}
+                        aria-label={`Download ${inv.id} as PDF`}
+                        title="Download PDF"
+                        onClick={() => receipt(inv)}
+                      >
+                        <DownloadIcon size={16} />
                       </button>
                     </td>
                   </tr>
@@ -245,14 +295,6 @@ export default function TraderBilling() {
           </div>
         )}
       </Panel>
-
-      {status === 'active' && !hasFailed && (
-        <p className="tr-demo">
-          <button type="button" className="lw-btn pt-btn-ghost lw-btn-sm" onClick={() => simulateFailedRenewal()}>
-            Demo: fail next renewal
-          </button>
-        </p>
-      )}
 
       <CardDialog open={cardOpen} onClose={() => setCardOpen(false)} />
       <Dialog
@@ -271,9 +313,11 @@ export default function TraderBilling() {
           </>
         }
       >
-        <p className="pt-muted" style={{ margin: 0 }}>Jobs already booked stay open so you can finish, invoice and get paid.</p>
+        <p className="tu-muted" style={{ margin: 0 }}>
+          Jobs already booked stay open so you can finish, invoice and get paid.
+        </p>
       </Dialog>
-    </>
+    </div>
   );
 }
 
@@ -315,16 +359,16 @@ function CardDialog({ open, onClose }) {
         </>
       }
     >
-      <div className="pt-form">
+      <div className="tu-form">
         <Field label={t('trader.cardNumber')} error={errors.number} htmlFor="uc-number">
-          {(a) => <input {...a} className="lw-input pt-num" autoComplete="cc-number" inputMode="numeric" value={c.number} onChange={(e) => setC({ ...c, number: formatCardNumber(e.target.value) })} />}
+          {(a) => <input {...a} className="lw-input tu-num" autoComplete="cc-number" inputMode="numeric" value={c.number} onChange={(e) => setC({ ...c, number: formatCardNumber(e.target.value) })} />}
         </Field>
-        <div className="pt-form-row">
+        <div className="tu-form-2">
           <Field label={t('trader.expiry')} error={errors.exp} htmlFor="uc-exp">
-            {(a) => <input {...a} className="lw-input pt-num" autoComplete="cc-exp" inputMode="numeric" placeholder="MM/YY" value={c.exp} onChange={(e) => setC({ ...c, exp: formatExpiry(e.target.value) })} />}
+            {(a) => <input {...a} className="lw-input tu-num" autoComplete="cc-exp" inputMode="numeric" placeholder="MM/YY" value={c.exp} onChange={(e) => setC({ ...c, exp: formatExpiry(e.target.value) })} />}
           </Field>
           <Field label={t('trader.cvc')} error={errors.cvc} htmlFor="uc-cvc">
-            {(a) => <input {...a} className="lw-input pt-num" autoComplete="cc-csc" inputMode="numeric" maxLength={4} value={c.cvc} onChange={(e) => setC({ ...c, cvc: e.target.value.replace(/\D/g, '') })} />}
+            {(a) => <input {...a} className="lw-input tu-num" autoComplete="cc-csc" inputMode="numeric" maxLength={4} value={c.cvc} onChange={(e) => setC({ ...c, cvc: e.target.value.replace(/\D/g, '') })} />}
           </Field>
         </div>
       </div>
