@@ -3,13 +3,21 @@
  * tables before cards, the accent only on the primary action, the current place and focus. Filled controls use
  * --color-accent-fill (deep logo blue, white ink) in both themes; the pale dark-mode accent is for text and icons only.
  * waive body-16: UI and table text sit at 14px for the dense marketplace look the owner asked for; inputs return to 16px under 60rem.
+ * waive 24b: the approved canvas sets a dense rhythm with 6, 10 and 14px steps between the 4px scale's 4, 8, 12 and 16; kept as drawn.
  *
  * Everything here is scoped to `.tp`, the root of each trader page, so the customer and admin portals are untouched. */
+
+:root {
+  --tu-star: oklch(62% 0.14 70);
+}
+:root[data-theme="dark"] {
+  --tu-well-dark: oklch(9% 0.005 250);
+  --tu-star: oklch(82% 0.13 80);
+}
 
 .tp {
   --tu-well: var(--color-paper-2);
   --tu-hover: var(--color-paper-3);
-  --tu-star: oklch(62% 0.14 70);
   display: flex;
   flex-direction: column;
   gap: var(--space-md);
@@ -17,10 +25,7 @@
   line-height: 1.5;
   color: var(--color-ink);
 }
-:root[data-theme="dark"] .tp {
-  --tu-well: oklch(9% 0.005 250);
-  --tu-star: oklch(82% 0.13 80);
-}
+:root[data-theme="dark"] .tp { --tu-well: var(--tu-well-dark); }
 /* The page is one stack with one gap; the shared primitives' own outer margins step aside */
 .tp > *,
 .tp .tu-stack > * { margin-top: 0; margin-bottom: 0; }
@@ -41,7 +46,7 @@
 .tp .pt-btn-danger { box-shadow: none; }
 
 .tp .pt-pagehead { align-items: flex-end; gap: 12px 24px; padding-bottom: 0; margin: 0; border-bottom: 0; }
-.tp .pt-pagehead h1 { font-size: 23px; line-height: 1.2; letter-spacing: -0.02em; }
+.tp .pt-pagehead h1 { font-size: 23px; line-height: 1.2; letter-spacing: -0.02em; text-wrap: balance; }
 .tp .pt-pagehead p { margin-top: 2px; }
 .tp .pt-actions { gap: var(--space-xs); }
 

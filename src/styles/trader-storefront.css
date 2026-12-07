@@ -1,4 +1,5 @@
 /* Hallmark · screen: trader storefront · from the Trader Portal canvas (Storefront.dc.html) · tokens only (light + dark)
+   waive 24b: the approved canvas sets a dense rhythm with 6, 10 and 14px steps between the 4px scale; kept as drawn.
    Three columns on the shared trader layer (trader-ui.css, scoped to .tp): the section list with its meter,
    the active section's form panel with Discard and Save in the footer, and the live listing preview.
    Only what trader-ui.css does not already carry lives here. */
