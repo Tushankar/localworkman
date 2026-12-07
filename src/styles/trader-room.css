@@ -1,0 +1,230 @@
+/* Hallmark · screen: trader job room · redesign: full · dense app screen, tokens only (light + dark)
+   The chat is the room; the deal panel is the one place the price is decided (one filled primary).
+   Desktop: chat | 360px aside, the shorter column holds still (useStickyColumns).
+   Tablet/phone: one column, the deal panel first, then the chat, then the job record. */
+
+/* ---------- Head: title and meta left, progress and the dossier on one line right ---------- */
+/* Three short lines on the left (crumb, title, meta), each one line high; progress and the
+   dossier sit on the right, aligned to the title's baseline row. No wrapping, no tall band. */
+.tr-room-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--space-xs) var(--space-lg);
+  padding-bottom: var(--space-sm);
+  margin-bottom: var(--space-sm);
+  border-bottom: var(--rule-hair) solid var(--color-rule);
+}
+.tr-room-title { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.tr-room-title .pt-crumbs { margin: 0 0 2px; font-size: var(--text-xs); }
+.tr-room-title h1,
+.tr-room-title p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tr-room-title h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: var(--display-weight);
+  line-height: 1.25;
+  letter-spacing: var(--tracking-tight);
+  color: var(--color-ink);
+}
+.tr-room-title p { margin: 0; font-size: var(--text-xs); color: var(--color-muted); }
+.tr-room-side { display: flex; align-items: center; gap: var(--space-md); min-width: 0; padding-bottom: 2px; }
+.tr-room-side .pt-progress { width: clamp(280px, 28vw, 400px); }
+.tr-room-side .pt-progress-step span { font-size: 11px; }
+.tr-room-side .lw-btn { flex-shrink: 0; }
+
+/* ---------- Room grid ---------- */
+/* Desktop: the page is a column (header, any banners, the room) that fills the content area
+   exactly. The room takes the height that is left, chat and aside each scroll inside it, and
+   the page itself has nothing to scroll, so no blank band can appear under the room. */
+@media (min-width: 62.01rem) {
+  .pt-main:has(.tr-room) { display: flex; flex-direction: column; padding-bottom: var(--space-md); min-height: 0; }
+  .pt-main:has(.tr-room) > .pt-container { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; }
+  .pt-main:has(.tr-room) > .pt-container > * { flex-shrink: 0; }
+  .pt-main:has(.tr-room) > .pt-container > .tr-room { flex: 1 1 0; min-height: 380px; }
+}
+.pt-room.tr-room {
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: var(--space-md);
+  align-items: stretch;
+}
+.tr-room .pt-chat { height: auto; min-height: 0; }
+.tr-room-aside {
+  position: relative;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-rule-strong) transparent;
+}
+.tr-room .pt-thread { padding: var(--space-md) var(--space-lg); }
+
+.tr-chat-head { min-height: 52px; padding-block: var(--space-xs); flex-wrap: nowrap; }
+.tr-chat-who { min-width: 0; }
+.tr-chat-who h2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tr-chat-link { flex-shrink: 0; white-space: nowrap; }
+.tr-chat-who h2 { font-size: var(--text-md); }
+.tr-chat-link { gap: var(--space-2xs); }
+
+/* Aside panels: tighter than the page default so the decision sits above the fold */
+.tr-room-aside { gap: var(--space-sm); }
+.tr-room-aside .pt-panel-head { min-height: 0; padding: var(--space-sm) var(--space-md); flex-wrap: nowrap; align-items: flex-start; }
+.tr-room-aside .pt-panel-body { padding: var(--space-md); }
+.tr-room-aside .pt-panel-foot { padding: var(--space-xs) var(--space-md); }
+.tr-room-aside .pt-panel-head .pt-badge { flex-shrink: 0; margin-top: 2px; }
+
+/* ---------- Deal panel ---------- */
+.tr-deal-ledger { margin: 0; display: flex; flex-direction: column; }
+.tr-deal-ledger > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  padding: var(--space-xs) 0;
+  border-bottom: var(--rule-hair) solid var(--color-rule);
+}
+.tr-deal-ledger > div:first-child { padding-top: 0; }
+.tr-deal-ledger dt { font-size: var(--text-sm); color: var(--color-ink-2); }
+.tr-deal-ledger dd {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-ink);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+  white-space: nowrap;
+}
+.tr-deal-ledger dd.is-text { white-space: normal; font-weight: 500; }
+.tr-deal-ledger .is-offer dt { color: var(--color-ink); font-weight: 600; }
+.tr-deal-ledger .is-offer dd {
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  line-height: 1.1;
+  letter-spacing: var(--tracking-tight);
+}
+.tr-deal-ledger .is-gap { border-bottom: 0; padding-bottom: 0; }
+.tr-deal-ledger .is-gap dt, .tr-deal-ledger .is-gap dd { color: var(--color-warn); }
+.tr-deal-ledger .is-gap small { margin-inline-start: var(--space-2xs); font-size: var(--text-xs); font-weight: 500; color: var(--color-muted); }
+
+.tr-deal-note { margin: var(--space-sm) 0 0; padding: var(--space-xs) var(--space-sm); border-radius: var(--radius-sm); background: var(--color-paper-2); }
+.tr-deal-note blockquote { margin: 0; font-size: var(--text-sm); color: var(--color-ink); white-space: pre-wrap; overflow-wrap: anywhere; }
+.tr-deal-note blockquote::before { content: "\201C"; }
+.tr-deal-note blockquote::after { content: "\201D"; }
+.tr-deal-note figcaption { margin-top: 2px; font-size: var(--text-xs); color: var(--color-muted); }
+
+.tr-deal-actions { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-xs); margin-top: var(--space-md); }
+.tr-deal-actions .lw-btn { width: 100%; }
+
+.tr-deal-revise { margin-top: var(--space-md); border-top: var(--rule-hair) solid var(--color-rule); }
+.tr-disclosure {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-ink-2);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  cursor: pointer;
+  border-radius: 4px;
+}
+.tr-disclosure:hover { color: var(--color-ink); }
+.tr-disclosure:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.tr-disclosure svg { color: var(--color-muted); transition: transform var(--dur-short) var(--ease-out); }
+.tr-disclosure[aria-expanded="true"] svg { transform: rotate(180deg); }
+.tr-deal-revise > div { padding-top: var(--space-2xs); }
+
+/* ---------- Quote builder ---------- */
+.pt-form.tr-qb { gap: var(--space-sm); }
+.tr-qb .pt-field { gap: 6px; }
+.tr-qb .pt-field > label { font-size: var(--text-xs); color: var(--color-ink-2); }
+.tr-qb .pt-help { min-height: 0; }
+.tr-qb .pt-help:empty { display: none; }
+.tr-qb .lw-input, .tr-qb .lw-select { min-height: 40px; height: 40px; }
+.tr-qb .lw-textarea { min-height: 60px; }
+/* Labour and parts side by side, even in the narrow aside (overrides the stacked .pt-form-row there) */
+.tr-qb-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-sm); align-items: end; }
+
+.tr-qb-total {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 2px var(--space-sm);
+  padding: var(--space-sm) 0 0;
+  border-top: var(--rule-hair) solid var(--color-rule);
+}
+.tr-qb-total > span { font-size: var(--text-sm); color: var(--color-ink-2); }
+.tr-qb-total strong {
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: var(--tracking-tight);
+  color: var(--color-ink);
+  font-variant-numeric: tabular-nums;
+}
+.tr-qb-total small { grid-column: 1 / -1; text-align: end; font-size: var(--text-xs); color: var(--color-muted); font-variant-numeric: tabular-nums; }
+
+.tr-qb-actions { display: flex; flex-direction: column; align-items: stretch; gap: var(--space-2xs); }
+.tr-qb-decline {
+  align-self: center;
+  min-height: 32px;
+  padding: 0 var(--space-xs);
+  border: 0;
+  background: none;
+  color: var(--color-muted);
+  font: inherit;
+  font-size: var(--text-xs);
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+  border-radius: 4px;
+}
+.tr-qb-decline:hover { color: var(--color-error); }
+.tr-qb-decline:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+
+/* ---------- Laptop: keep the two panes, with a narrower aside ---------- */
+@media (max-width: 80rem) {
+  .pt-room.tr-room { grid-template-columns: minmax(0, 1fr) 320px; gap: var(--space-sm); }
+  .tr-room .pt-thread { padding: var(--space-sm) var(--space-md); }
+  .tr-room-side .pt-progress { width: clamp(240px, 26vw, 340px); }
+  /* Too narrow for five labels: keep the bars, name only the current step */
+  .tr-room-head .pt-progress-step span { visibility: hidden; }
+  .tr-room-head .pt-progress-step.is-current span { visibility: visible; overflow: visible; }
+  .tr-room-head .pt-progress-step.is-current:nth-child(n + 4) span { display: flex; justify-content: flex-end; }
+}
+
+/* ---------- Tablet and phone ---------- */
+@media (max-width: 62rem) {
+  .pt-room.tr-room { grid-template-columns: minmax(0, 1fr); gap: var(--space-sm); }
+  /* Lift the aside's panels into the room grid so the deal panel can sit above the chat */
+  .tr-room-aside { display: contents; overflow: visible; }
+  .tr-room-aside > .tr-deal { order: -1; }
+  .tr-room .pt-chat { height: 72dvh; min-height: 440px; }
+  .tr-room-side .pt-progress { width: min(440px, 52vw); }
+}
+@media (max-width: 60rem) {
+  .tr-room-head { grid-template-columns: minmax(0, 1fr); }
+  .tr-room-side { width: 100%; }
+  .tr-room-side .pt-progress { flex: 1; width: auto; }
+  .tr-room .pt-thread { padding: var(--space-sm); }
+  .tr-room .pt-chat { height: 76dvh; min-height: 420px; }
+  .tr-room-aside .pt-panel-body { padding: var(--space-sm) var(--space-md) var(--space-md); }
+}
+@media (max-width: 40rem) {
+  .tr-room-title h1 { font-size: var(--text-md); }
+  /* Progress: keep the five bars, name only the current step */
+  .tr-room-head .pt-progress-step span { visibility: hidden; }
+  .tr-room-head .pt-progress-step.is-current span { visibility: visible; overflow: visible; }
+  .tr-room-head .pt-progress-step.is-current:nth-child(n + 4) span { display: flex; justify-content: flex-end; }
+  .tr-room-side .lw-btn { padding-inline: var(--space-sm); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tr-disclosure svg { transition: none; }
+}

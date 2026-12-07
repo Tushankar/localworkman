@@ -10,7 +10,8 @@ import { downloadInvoicePDF, downloadJobDossierPDF } from '../../utils/exporters
 import { formatGBP, KLARNA_LABELS } from '../../utils/formatters';
 import { fmtDateTime } from '../../utils/time';
 import { KlarnaBadge, PayoutBadge } from '../../portal/badges';
-import { Badge, Banner, ConfirmDialog, Field, PageHead, Panel, StageProgress, Timeline } from '../../portal/ui';
+import { Badge, Banner, ConfirmDialog, Field, Panel, StageProgress, Timeline } from '../../portal/ui';
+import '../../styles/trader-room.css';
 import { NotFound } from './adminKit';
 import { assigneeName } from './JobsTable';
 
@@ -37,33 +38,40 @@ export default function AdminJobDetail() {
 
   return (
     <>
-      <PageHead
-        crumbs={[{ label: t('admin.jobs'), to: '/admin/jobs' }, { label: job.id }]}
-        title={job.title}
-        description={`${job.id}, ${job.category}, ${job.postcode}. Requested ${fmtDateTime(job.createdAt)}.`}
-        actions={
-          <>
-            <button type="button" className="lw-btn lw-btn-outline" onClick={() => downloadJobDossierPDF(job)}>
-              <DownloadIcon size={16} /> Job dossier PDF
+      <header className="tr-room-head">
+        <div className="tr-room-title">
+          <nav className="pt-crumbs" aria-label="Breadcrumb">
+            <Link to="/admin/jobs">{t('admin.jobs')}</Link>
+            <span aria-hidden="true">/</span>
+            <span aria-current="page">{job.id}</span>
+          </nav>
+          <h1 title={job.title}>{job.title}</h1>
+          <p>
+            {job.category}, {job.postcode}. Requested {fmtDateTime(job.createdAt)}.
+          </p>
+        </div>
+        <div className="tr-room-side">
+          <StageProgress stage={job.stage} />
+          <button type="button" className="lw-btn lw-btn-outline lw-btn-sm" onClick={() => downloadJobDossierPDF(job)} title="Job dossier PDF">
+            <DownloadIcon size={16} /> Dossier
+          </button>
+          {job.invoice && (
+            <button type="button" className="lw-btn lw-btn-outline lw-btn-sm" onClick={() => downloadInvoicePDF(job, trader, s.settings.vatRate)}>
+              <DownloadIcon size={16} /> VAT invoice
             </button>
-            {job.invoice && (
-              <button type="button" className="lw-btn lw-btn-outline" onClick={() => downloadInvoicePDF(job, trader, s.settings.vatRate)}>
-                <DownloadIcon size={16} /> VAT invoice
-              </button>
-            )}
-            <button
-              type="button"
-              className="lw-btn lw-btn-outline"
-              onClick={() => {
-                setStageDraft(job.stage);
-                setStageOpen(true);
-              }}
-            >
-              Override stage
-            </button>
-          </>
-        }
-      />
+          )}
+          <button
+            type="button"
+            className="lw-btn lw-btn-outline lw-btn-sm"
+            onClick={() => {
+              setStageDraft(job.stage);
+              setStageOpen(true);
+            }}
+          >
+            Override stage
+          </button>
+        </div>
+      </header>
 
       {job.dispute?.status === 'open' && (
         <Banner tone="danger" title={`Dispute ${job.dispute.id} is open`} actions={<Link to="/admin/disputes" className="lw-btn lw-btn-outline lw-btn-sm">Go to disputes</Link>}>
@@ -71,25 +79,21 @@ export default function AdminJobDetail() {
         </Banner>
       )}
 
-      <div className="pt-progress-card">
-        <StageProgress stage={job.stage} />
-      </div>
-
-      <div className="pt-room">
+      <div className="pt-room tr-room">
         <section className="pt-panel pt-chat" aria-label="Conversation">
-          <div className="pt-panel-head">
-            <div>
-              <h2>Conversation</h2>
-              <p>
-                {job.customer} and {job.traderName}. Read-only for admins; replies post as Local Workman Support.
-              </p>
+          <div className="pt-panel-head tr-chat-head">
+            <div className="tr-chat-who">
+              <h2>
+                {job.customer} and {job.traderName}
+              </h2>
+              <p>Replies post as Local Workman Support.</p>
             </div>
           </div>
           <ChatThread job={job} viewer="admin" />
           <Composer job={job} />
         </section>
 
-        <div className="pt-stack">
+        <div className="pt-stack tr-room-aside">
           <Panel
             title="Parties and terms"
             footer={

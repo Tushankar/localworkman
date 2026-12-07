@@ -337,20 +337,11 @@
 /* The chat fills the window under the sticky top bar, so it can hold still while the side column scrolls */
 .cu-room .pt-chat { height: calc(100dvh - var(--cu-sticky-top, 136px) - var(--space-md)); min-height: 360px; }
 
-/* ---------- Settings: one page of sections, title on the left, controls on the right ---------- */
+/* ---------- Settings: tabs across the top, one panel at a time ---------- */
 .cu-head-aside { margin: 0; font-size: var(--text-sm); color: var(--color-ink-2); }
-.cu-settings { display: flex; flex-direction: column; }
-.cu-set {
-  display: grid;
-  grid-template-columns: minmax(200px, 300px) minmax(0, 1fr);
-  gap: var(--space-md) var(--space-xl);
-  padding-block: var(--space-lg);
-  border-bottom: var(--rule-hair) solid var(--color-rule);
-}
-.cu-set:first-child { padding-top: 0; }
-.cu-set:last-child { border-bottom: 0; }
-/* The short title column holds still while the section's controls scroll past */
-.cu-set-head { position: sticky; top: var(--cu-sticky-top, 136px); align-self: start; }
+.cu-settings { padding-top: var(--space-lg); }
+.cu-set { display: flex; flex-direction: column; gap: var(--space-md); }
+.cu-set-head { max-width: 640px; padding-bottom: var(--space-sm); border-bottom: var(--rule-hair) solid var(--color-rule); }
 .cu-set-head h2 {
   margin: 0;
   font-family: var(--font-display);
@@ -452,9 +443,7 @@
   .cu-figures > div:first-child { padding-inline-start: 0; border-inline-start: 0; }
   .cu-room-side { align-items: flex-start; }
   .cu-room .pt-chat { height: 78dvh; min-height: 480px; }
-  .cu-set { grid-template-columns: minmax(0, 1fr); gap: var(--space-sm); }
   .cu-rq-when, .cu-rq-urgency { grid-template-columns: minmax(0, 1fr); }
-  .cu-set-head { position: static; }
   .cu-activity li { grid-template-columns: minmax(0, 1fr) auto; }
   .cu-activity time { grid-column: 1 / -1; }
   .cu-due-pay { border-inline-start: 0; border-top: var(--rule-hair) solid var(--color-rule); }

@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { CalendarIcon, CardIcon, InboxIcon, UsersIcon } from '../../components/Icons';
@@ -8,10 +8,12 @@ import { formatGBP } from '../../utils/formatters';
 import { fmtDate, timeAgo } from '../../utils/time';
 import { OPEN_STAGES } from '../../constants/defaultState';
 import { PayoutBadge } from '../../portal/badges';
-import { EmptyState, PageHead, Panel, SkeletonRows, StageBadge, StatRow, useLoad } from '../../portal/ui';
+import { EmptyState, PageHead, Panel, SkeletonRows, StageBadge, useLoad } from '../../portal/ui';
+import { useStickyColumns } from '../../portal/useStickyColumns';
 import { isCompany } from '../../services/marketplaceService';
 import { parseArrival, TraderStatusBanners, useTeam, useTraderJobs } from './common';
 
+const isEmergency = (urgency) => /^emergency/i.test(urgency || '');
 
 export default function TraderDashboard() {
   const { t } = useTranslation();
@@ -24,6 +26,9 @@ export default function TraderDashboard() {
   const team = useTeam();
   const company = isCompany(myTrader);
   const loading = useLoad('trader-dashboard');
+  // Two columns, no gaps: the shorter one holds still under the top bar while the taller one scrolls
+  const gridRef = useRef(null);
+  useStickyColumns(gridRef, `${loading}-${jobs.length}-${team.length}`, '.pt-app--side .pt-topbar');
 
   const data = useMemo(() => {
     const now = new Date();
@@ -58,8 +63,22 @@ export default function TraderDashboard() {
 
   const first = currentUser.name.split(' ')[0];
 
+  const ledger = canManageBusiness
+    ? [
+        { label: t('trader.newLeads'), value: data.newCount },
+        { label: t('trader.inNegotiation'), value: data.negCount },
+        { label: t('trader.scheduled'), value: data.schCount },
+        { label: t('trader.earnedMonth'), value: formatGBP(data.earned) },
+        { label: t('trader.rating'), value: myTrader.reviews ? Number(myTrader.rating).toFixed(2) : 'None yet', sub: myTrader.reviews ? `${myTrader.reviews} reviews` : '' },
+      ]
+    : [
+        { label: 'Open jobs assigned to you', value: data.openCount },
+        { label: t('trader.inNegotiation'), value: data.negCount },
+        { label: t('trader.scheduled'), value: data.schCount },
+      ];
+
   return (
-    <>
+    <div className="tr-dash">
       <PageHead
         title={canManageBusiness ? myTrader.name : `Hello, ${first}`}
         description={canManageBusiness ? `Signed in as ${first}. Leads, bookings and payouts for your business.` : `Jobs assigned to you at ${myTrader.name}.`}
@@ -77,28 +96,26 @@ export default function TraderDashboard() {
         }
       />
       <TraderStatusBanners />
-      <StatRow
-        items={
-          canManageBusiness
-            ? [
-                { label: t('trader.newLeads'), value: data.newCount },
-                { label: t('trader.inNegotiation'), value: data.negCount },
-                { label: t('trader.scheduled'), value: data.schCount },
-                { label: t('trader.earnedMonth'), value: formatGBP(data.earned) },
-                { label: t('trader.rating'), value: myTrader.reviews ? Number(myTrader.rating).toFixed(2) : 'None yet', sub: myTrader.reviews ? `${myTrader.reviews} reviews` : '' },
-              ]
-            : [
-                { label: 'Open jobs assigned to you', value: data.openCount },
-                { label: t('trader.inNegotiation'), value: data.negCount },
-                { label: t('trader.scheduled'), value: data.schCount },
-              ]
-        }
-      />
 
-      <div className={`pt-grid ${canManageBusiness ? 'pt-grid--main' : ''}`}>
+      {/* The figures as one quiet ledger line; the reply queue below is what the screen leads with */}
+      <dl className="tr-ledger">
+        {ledger.map((it) => (
+          <div key={it.label}>
+            <dt>{it.label}</dt>
+            <dd>
+              {it.value}
+              {it.sub && <small>{it.sub}</small>}
+            </dd>
+          </div>
+        ))}
+      </dl>
+
+      <div ref={gridRef} className={`pt-grid ${canManageBusiness ? 'pt-grid--main' : ''}`}>
         <div className="pt-stack">
+          {/* Signature: the reply queue. Oldest first; how long each customer has waited starts the row. */}
           <Panel
             flush
+            className="tr-queue"
             title={t('trader.needsReply')}
             description={canManageBusiness ? 'Customers who are waiting on a quote or an answer. Fast replies raise your match score.' : 'Your assigned customers who are waiting on a quote or an answer.'}
             actions={<Link to="/trader/leads?view=table&stage=NEW%20INQUIRY" className="pt-link">{t('action.viewAll')}</Link>}
@@ -112,34 +129,34 @@ export default function TraderDashboard() {
                 <table className="pt-table pt-table--stack">
                   <thead>
                     <tr>
+                      <th scope="col">Waiting</th>
                       <th scope="col">Request</th>
                       <th scope="col">Customer</th>
                       <th scope="col">Stage</th>
-                      <th scope="col" className="num">Waiting</th>
                     </tr>
                   </thead>
                   <tbody>
                     {data.needsReply.map((j) => (
                       <tr key={j.id}>
+                        <td data-label="Waiting" className="tr-wait">
+                          {timeAgo(j.updatedAt)}
+                        </td>
                         <td data-label="">
                           <div className="pt-cell-title">
                             <Link to={`/trader/jobs/${j.id}`}>{j.title}</Link>
                             <span>
-                              {j.id}, {j.urgency}
+                              {j.id}, <span className={isEmergency(j.urgency) ? 'tr-urgent' : undefined}>{j.urgency}</span>
                             </span>
                           </div>
                         </td>
-                        <td data-label="Customer">
+                        <td data-label="Customer" className="tr-customer">
                           <div className="pt-cell-title">
                             <span>{j.customer}</span>
                             <span>{j.postcode}</span>
                           </div>
                         </td>
-                        <td data-label="Stage">
+                        <td data-label="Stage" className="tr-stage">
                           <StageBadge stage={j.stage} />
-                        </td>
-                        <td data-label="Waiting" className="num">
-                          {timeAgo(j.updatedAt)}
                         </td>
                       </tr>
                     ))}
@@ -149,25 +166,19 @@ export default function TraderDashboard() {
             )}
           </Panel>
 
+          {/* The day sheet: when, where and what it is worth. The date is text, not a tile. */}
           <Panel flush title={t('trader.upcoming')} actions={<Link to="/trader/schedule" className="pt-link">{t('nav.schedule')}</Link>}>
             {loading ? (
               <SkeletonRows rows={2} />
             ) : data.upcoming.length === 0 ? (
               <EmptyState icon={CalendarIcon} title="No jobs booked yet" text="When a customer locks your proposal, the job and its arrival window appear here." />
             ) : (
-              <ul className="tr-list">
+              <ul className="tr-sheet">
                 {data.upcoming.map(({ j, when }) => (
                   <li key={j.id}>
-                    <div className="tr-date" aria-hidden="true">
-                      {when ? (
-                        <>
-                          <b>{when.getDate()}</b>
-                          <span>{when.toLocaleDateString('en-GB', { month: 'short' })}</span>
-                        </>
-                      ) : (
-                        <span>TBC</span>
-                      )}
-                    </div>
+                    <span className="tr-sheet-when">
+                      {when ? when.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : 'TBC'}
+                    </span>
                     <div className="pt-cell-title">
                       <Link to={`/trader/jobs/${j.id}`}>{j.title}</Link>
                       <span>
@@ -183,74 +194,82 @@ export default function TraderDashboard() {
         </div>
 
         {(canManageBusiness || canLeads || canTeam || canAssign) && (
-        <div className="pt-stack">
-          {company && (canTeam || canAssign) && (
-            <Panel
-              title={t('nav.team')}
-              actions={canTeam && <Link to="/trader/team" className="pt-link">{t('trader.manageTeam')}</Link>}
-              footer={
-                canAssign &&
-                data.unassigned > 0 && (
-                  <Link to="/trader/leads?view=table&who=unassigned" className="lw-btn lw-btn-outline lw-btn-sm">
-                    <UsersIcon size={14} /> Assign jobs
-                  </Link>
-                )
-              }
-            >
-              <dl className="pt-dl">
-                <dt>Members</dt>
-                <dd className="pt-num">{team.length}</dd>
-                <dt>Engineers</dt>
-                <dd className="pt-num">{team.filter((m) => m.teamRole === 'engineer').length}</dd>
-                <dt>Unassigned open jobs</dt>
-                <dd className="pt-num">{data.unassigned}</dd>
-              </dl>
+          <div className="pt-stack">
+            <Panel flush title={t('trader.recentPayouts')} description="Klarna settles invoices, then pays out to your bank.">
+              {loading ? (
+                <SkeletonRows rows={3} />
+              ) : data.payouts.length === 0 ? (
+                <EmptyState icon={CardIcon} title="No payouts yet" text="Paid invoices show here with their payout status." />
+              ) : (
+                <ul className="tr-list">
+                  {data.payouts.map((j) => (
+                    <li key={j.id}>
+                      <div className="pt-cell-title">
+                        <Link to={`/trader/jobs/${j.id}`}>{j.invoice?.number}</Link>
+                        <span>
+                          {j.customer}, paid {fmtDate(j.klarna.paidAt)}
+                        </span>
+                      </div>
+                      <div className="tr-list-end">
+                        <span className="pt-strong pt-num">{formatGBP(j.klarna.payoutAmount ?? j.invoice?.amount)}</span>
+                        <PayoutBadge status={j.klarna.payoutStatus} empty={null} />
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </Panel>
-          )}
-          <Panel flush title={t('trader.recentPayouts')} description="Klarna settles invoices, then pays out to your bank.">
-            {loading ? (
-              <SkeletonRows rows={3} />
-            ) : data.payouts.length === 0 ? (
-              <EmptyState icon={CardIcon} title="No payouts yet" text="Paid invoices show here with their payout status." />
-            ) : (
-              <ul className="tr-list">
-                {data.payouts.map((j) => (
-                  <li key={j.id}>
-                    <div className="pt-cell-title">
-                      <Link to={`/trader/jobs/${j.id}`}>{j.invoice?.number}</Link>
-                      <span>
-                        {j.customer}, paid {fmtDate(j.klarna.paidAt)}
-                      </span>
-                    </div>
-                    <div className="tr-list-end">
-                      <span className="pt-strong pt-num">{formatGBP(j.klarna.payoutAmount ?? j.invoice?.amount)}</span>
-                      <PayoutBadge status={j.klarna.payoutStatus} empty={null} />
-                    </div>
-                  </li>
-                ))}
-              </ul>
+            {!loading && data.awaitingPay.length > 0 && (
+              <Panel flush title="Invoices awaiting payment">
+                <ul className="tr-list">
+                  {data.awaitingPay.map((j) => (
+                    <li key={j.id}>
+                      <div className="pt-cell-title">
+                        <Link to={`/trader/jobs/${j.id}`}>{j.invoice?.number}</Link>
+                        <span>
+                          {j.customer}, due {fmtDate(j.invoice?.dueAt)}
+                        </span>
+                      </div>
+                      <span className="pt-strong pt-num">{formatGBP(j.invoice?.amount)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </Panel>
             )}
-          </Panel>
-          {!loading && data.awaitingPay.length > 0 && (
-            <Panel flush title="Invoices awaiting payment">
-              <ul className="tr-list">
-                {data.awaitingPay.map((j) => (
-                  <li key={j.id}>
-                    <div className="pt-cell-title">
-                      <Link to={`/trader/jobs/${j.id}`}>{j.invoice?.number}</Link>
-                      <span>
-                        {j.customer}, due {fmtDate(j.invoice?.dueAt)}
-                      </span>
-                    </div>
-                    <span className="pt-strong pt-num">{formatGBP(j.invoice?.amount)}</span>
-                  </li>
-                ))}
-              </ul>
-            </Panel>
-          )}
-        </div>
+            {company && (canTeam || canAssign) && (
+              <Panel
+                flush
+                className="tr-team"
+                title={t('nav.team')}
+                actions={canTeam && <Link to="/trader/team" className="pt-link">{t('trader.manageTeam')}</Link>}
+              >
+                {/* Label left, figure right; the assign link sits on the row it acts on, not in a footer band */}
+                <dl className="tr-facts">
+                  <div>
+                    <dt>Members</dt>
+                    <dd>{team.length}</dd>
+                  </div>
+                  <div>
+                    <dt>Engineers</dt>
+                    <dd>{team.filter((m) => m.teamRole === 'engineer').length}</dd>
+                  </div>
+                  <div>
+                    <dt>
+                      Unassigned open jobs
+                      {canAssign && data.unassigned > 0 && (
+                        <Link to="/trader/leads?view=table&who=unassigned" className="pt-link tr-facts-link">
+                          <UsersIcon size={14} /> Assign jobs
+                        </Link>
+                      )}
+                    </dt>
+                    <dd>{data.unassigned}</dd>
+                  </div>
+                </dl>
+              </Panel>
+            )}
+          </div>
         )}
       </div>
-    </>
+    </div>
   );
 }

@@ -13,19 +13,19 @@ export const assigneeName = (users, job) => (job.assignedTo ? users.find((u) => 
 export default function JobsTable({ jobs, show = { customer: true, trader: true, payout: true, assigned: true } }) {
   const navigate = useNavigate();
   const { rawState } = useMarketplace();
+  // Customer, trader and assignee read as one two- or three-line cell, so the ledger fits a laptop
+  const people = show.customer || show.trader;
   return (
     <div className="pt-table-wrap">
       <table className="pt-table pt-table--stack">
         <thead>
           <tr>
             <th>Job</th>
-            {show.customer && <th>Customer</th>}
-            {show.trader && <th>Trader</th>}
-            {show.assigned && <th>Assigned to</th>}
+            {(show.customer || show.trader) && <th>{show.customer && show.trader ? 'Customer and trader' : show.customer ? 'Customer' : 'Trader'}</th>}
+            {show.assigned && !people && <th>Assigned to</th>}
             <th>Stage</th>
             <th className="num">Value</th>
-            <th>Klarna</th>
-            {show.payout && <th>Payout</th>}
+            <th>{show.payout ? 'Klarna and payout' : 'Klarna'}</th>
             <th className="num">Updated</th>
           </tr>
         </thead>
@@ -42,11 +42,18 @@ export default function JobsTable({ jobs, show = { customer: true, trader: true,
                   </span>
                 </div>
               </td>
-              {show.customer && <td data-label="Customer">{j.customer}</td>}
-              {show.trader && <td data-label="Trader">{j.traderName}</td>}
-              {show.assigned && <td data-label="Assigned to">{assigneeName(rawState.users, j) || <span className="pt-muted">Unassigned</span>}</td>}
+              {(show.customer || show.trader) && (
+                <td data-label={show.customer && show.trader ? 'Customer and trader' : show.customer ? 'Customer' : 'Trader'}>
+                  <div className="pt-cell-title ad-people">
+                    {show.customer && <strong>{j.customer}</strong>}
+                    {show.trader && (show.customer ? <span>{j.traderName}</span> : <strong>{j.traderName}</strong>)}
+                    {show.assigned && assigneeName(rawState.users, j) && <span>Assigned to {assigneeName(rawState.users, j)}</span>}
+                  </div>
+                </td>
+              )}
+              {show.assigned && !people && <td data-label="Assigned to" className="ad-nowrap">{assigneeName(rawState.users, j) || <span className="pt-muted">Unassigned</span>}</td>}
               <td data-label="Stage">
-                <span className="pt-row" style={{ gap: 'var(--space-2xs)' }}>
+                <span className="ad-badges">
                   <StageBadge stage={j.stage} />
                   {j.dispute?.status === 'open' && <Badge tone="danger">Disputed</Badge>}
                 </span>
@@ -54,14 +61,12 @@ export default function JobsTable({ jobs, show = { customer: true, trader: true,
               <td data-label="Value" className="num">
                 {jobValue(j) != null ? formatGBP(jobValue(j)) : <span className="pt-muted">None</span>}
               </td>
-              <td data-label="Klarna">
-                <KlarnaBadge job={j} />
+              <td data-label={show.payout ? 'Klarna and payout' : 'Klarna'}>
+                <span className="ad-badges">
+                  <KlarnaBadge job={j} />
+                  {show.payout && j.klarna?.payoutStatus && <PayoutBadge status={j.klarna.payoutStatus} />}
+                </span>
               </td>
-              {show.payout && (
-                <td data-label="Payout">
-                  <PayoutBadge status={j.klarna?.payoutStatus} />
-                </td>
-              )}
               <td data-label="Updated" className="num pt-muted">
                 {timeAgo(j.updatedAt)}
               </td>

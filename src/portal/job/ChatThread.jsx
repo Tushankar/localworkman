@@ -43,17 +43,26 @@ export function ProposalCard({ job, entry, viewer, actions }) {
   const total = isCurrent ? p.total : entry?.total;
   let status;
   let cls = '';
+  let tone = 'wait';
   if (!isCurrent) {
     status = `Replaced by v${p?.version}`;
     cls = 'is-stale';
+    tone = 'off';
   } else if (p.status === 'LOCKED') {
     status = 'Accepted and locked';
     cls = 'is-locked';
-  } else if (p.status === 'COUNTERED') status = 'Counter-offer made';
-  else if (p.status === 'DECLINED') {
+    tone = 'ok';
+  } else if (p.status === 'COUNTERED') {
+    status = 'Countered';
+    tone = 'off';
+  } else if (p.status === 'DECLINED') {
     status = 'Declined';
     cls = 'is-stale';
-  } else status = viewer === 'customer' ? 'Awaiting your answer' : 'Awaiting customer';
+    tone = 'off';
+  } else {
+    status = viewer === 'customer' ? 'Awaiting your answer' : 'Awaiting customer';
+    tone = viewer === 'customer' ? 'act' : 'wait';
+  }
 
   return (
     <article className={`pt-proposal ${cls}`} aria-label={`Proposal version ${entry?.version}`}>
@@ -62,7 +71,7 @@ export function ProposalCard({ job, entry, viewer, actions }) {
           {cls === 'is-locked' ? <LockIcon size={14} /> : <ShieldIcon size={14} />}
           {t('chat.proposal')}, v{entry?.version}
         </span>
-        <span>{status}</span>
+        <span className={`pt-proposal-status is-${tone}`}>{status}</span>
       </div>
       <div className="pt-proposal-body">
         <div className="pt-proposal-total">
@@ -91,18 +100,27 @@ export function ProposalCard({ job, entry, viewer, actions }) {
 function CounterCard({ job, entry, viewer, actions }) {
   const p = job.proposal;
   const isOpen = p?.status === 'COUNTERED' && p.counter && entry && Math.abs(p.counter.amount - entry.total) < 0.001 && entry.version === p.version;
+  // The quote this counter answers, so both sides see the gap at a glance
+  const quoted = (job.quoteHistory || []).find((q) => q.type === 'quote' && q.version === entry?.version)?.total;
+  const gap = quoted != null && entry?.total != null ? Math.round((quoted - entry.total) * 100) / 100 : null;
+  const tone = !isOpen ? 'off' : viewer === 'trader' ? 'act' : 'wait';
   return (
-    <article className={`pt-proposal ${isOpen ? '' : 'is-stale'}`} aria-label="Counter-offer">
+    <article className={`pt-proposal pt-counter ${isOpen ? '' : 'is-stale'}`} aria-label="Counter-offer">
       <div className="pt-proposal-head">
-        <span>{viewer === 'customer' ? 'Your counter-offer' : 'Customer counter-offer'}</span>
-        <span>{isOpen ? (viewer === 'customer' ? 'Awaiting trader' : 'Awaiting your answer') : 'Answered'}</span>
+        <span>{viewer === 'customer' ? 'Your counter-offer' : 'Counter-offer'}</span>
+        <span className={`pt-proposal-status is-${tone}`}>{isOpen ? (viewer === 'customer' ? 'Awaiting trader' : 'Awaiting your answer') : 'Answered'}</span>
       </div>
       <div className="pt-proposal-body">
         <div className="pt-proposal-total">
-          <span className="pt-muted">Proposed total</span>
+          <span className="pt-muted">Offered total</span>
           <strong>{formatGBP(entry?.total)}</strong>
         </div>
-        {entry?.note && <p className="pt-proposal-note">{entry.note}</p>}
+        {gap != null && gap !== 0 && (
+          <p className="pt-counter-gap">
+            Against {viewer === 'trader' ? 'your' : 'the'} quote of {formatGBP(quoted)}: <b>{formatGBP(Math.abs(gap))} {gap > 0 ? 'lower' : 'higher'}</b>
+          </p>
+        )}
+        {entry?.note && <blockquote className="pt-proposal-note pt-counter-note">{entry.note}</blockquote>}
       </div>
       {isOpen && actions && <div className="pt-proposal-actions">{actions}</div>}
     </article>
@@ -243,8 +261,10 @@ export function ChatThread({ job, viewer, proposalActions, counterActions }) {
   const otherTyping = useTyping(job.id, other);
   const [reporting, setReporting] = useState(null);
 
+  // Pin the thread to its newest message without scrolling the page around it
   useLayoutEffect(() => {
-    endRef.current?.scrollIntoView({ block: 'end' });
+    const log = endRef.current?.parentElement;
+    if (log) log.scrollTop = log.scrollHeight;
   }, [job.messages.length, otherTyping]);
 
   // Read receipt on my latest message
@@ -427,7 +447,7 @@ export function Composer({ job, disabled, disabledReason, viewer }) {
     const ta = taRef.current;
     if (!ta) return;
     ta.style.height = 'auto';
-    ta.style.height = `${Math.min(180, Math.max(ta.scrollHeight + 2, 72))}px`;
+    ta.style.height = `${Math.min(160, Math.max(ta.scrollHeight, 44))}px`;
   }, [text]);
 
   // Live check, before sending: the same rules the server applies
@@ -515,7 +535,7 @@ export function Composer({ job, disabled, disabledReason, viewer }) {
           className="lw-textarea"
           placeholder={t('chat.placeholder')}
           value={text}
-          rows={3}
+          rows={1}
           maxLength={2000}
           aria-invalid={error ? 'true' : undefined}
           aria-describedby={`composer-note-${job.id}`}
@@ -534,17 +554,23 @@ export function Composer({ job, disabled, disabledReason, viewer }) {
             if (e.key === 'Enter' && !e.shiftKey) submit(e);
           }}
         />
-      </div>
-      <div className="pt-composer-bar">
-        <input ref={fileRef} type="file" accept="image/*,application/pdf" multiple hidden onChange={(e) => { addFiles(e.target.files); e.target.value = ''; }} />
-        <button type="button" className="pt-iconbtn" aria-label="Attach photos or a PDF" title="Attach photos or a PDF" disabled={files.length >= 4} onClick={() => fileRef.current?.click()}>
-          <ImageIcon size={18} />
-        </button>
-        {canPropose && (
-          <button type="button" className="pt-iconbtn" aria-label="Suggest visit times" title="Suggest visit times" onClick={() => setTimesOpen(true)}>
-            <CalendarIcon size={18} />
+        <div className="pt-composer-bar">
+          <input ref={fileRef} type="file" accept="image/*,application/pdf" multiple hidden onChange={(e) => { addFiles(e.target.files); e.target.value = ''; }} />
+          <button type="button" className="pt-iconbtn" aria-label="Attach photos or a PDF" title="Attach photos or a PDF" disabled={files.length >= 4} onClick={() => fileRef.current?.click()}>
+            <ImageIcon size={18} />
           </button>
-        )}
+          {canPropose && (
+            <button type="button" className="pt-iconbtn" aria-label="Suggest visit times" title="Suggest visit times" onClick={() => setTimesOpen(true)}>
+              <CalendarIcon size={18} />
+            </button>
+          )}
+          <span className="pt-composer-hint pt-hide-sm" aria-hidden="true">Enter to send, Shift+Enter for a new line</span>
+          <button type="submit" className="lw-btn lw-btn-primary lw-btn-sm pt-send" aria-busy={sending || undefined} disabled={!text.trim() && !files.length}>
+            {sending ? <Spinner /> : <SendIcon size={16} />}
+            {t('action.send')}
+          </button>
+        </div>
+      </div>
       <div id={`composer-note-${job.id}`} className={`pt-composer-note ${error ? 'is-error' : preview ? 'is-warn' : ''}`} role={error ? 'alert' : undefined}>
         {error ? (
           <>
@@ -573,11 +599,6 @@ export function Composer({ job, disabled, disabledReason, viewer }) {
             {text.length > 1700 && <span className="pt-num">, {2000 - text.length} characters left</span>}
           </>
         )}
-      </div>
-        <button type="submit" className="lw-btn lw-btn-primary lw-btn-sm pt-send" aria-busy={sending || undefined} disabled={!text.trim() && !files.length}>
-          {sending ? <Spinner /> : <SendIcon size={16} />}
-          {t('action.send')}
-        </button>
       </div>
       <VisitTimesDialog open={timesOpen} onClose={() => setTimesOpen(false)} job={job} />
     </form>

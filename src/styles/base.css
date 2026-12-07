@@ -33,7 +33,13 @@ svg { display: block; }
 [hidden] { display: none !important; }
 button, input, select, textarea { font: inherit; }
 .num, .figure, td.num { font-variant-numeric: tabular-nums; }
-.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* Hidden text is pinned to the top corner of its containing block. Left at its static place, an
+   absolute box far down a panel stretches the nearest scroll area, and the page then scrolls on
+   into a blank band (seen on every portal screen with hidden labels in a scrolling pane). */
+.visually-hidden { position: absolute; top: 0; inset-inline-start: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* Hidden focusable controls (file inputs, radios, checkboxes) stay with the visible control that
+   wraps them, so focusing one by keyboard never jumps the page */
+:is(label, span, div, li):has(> :is(input, select, textarea, button).visually-hidden) { position: relative; }
 
 [data-slot] { position: relative; overflow: hidden; background: linear-gradient(160deg, var(--color-paper-2, var(--color-paper)), var(--color-paper-3, var(--color-paper))); }
 [data-slot] > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; }
@@ -63,9 +69,14 @@ button, input, select, textarea { font: inherit; }
 :root[data-theme="dark"] .lw-modal-backdrop { background: var(--color-scrim); }
 /* Klarna's mark keeps its dark wordmark on pink */
 :root[data-theme="dark"] .pt-klarna-mark { color: var(--color-klarna-ink); }
-/* The illustrated category icons are drawn with dark outlines: keep them on light tiles */
-:root[data-theme="dark"] .lw-cat-box { background: var(--color-plate); border-color: transparent; }
+/* Category icon tiles: dark tiles; the icons' dark ink outlines and navy parts are lifted so they read on them */
+:root[data-theme="dark"] .lw-cat-box { background: var(--color-paper); border-color: var(--color-rule); }
+:root[data-theme="dark"] .lw-cat-item:hover .lw-cat-box { border-color: var(--color-rule-strong); box-shadow: none; }
 :root[data-theme="dark"] .lw-cat-box.is-more { background: var(--color-paper); border-color: var(--color-rule-strong); color: var(--color-ink); }
+:root[data-theme="dark"] .lw-cat-box svg [stroke="#1E293B"] { stroke: oklch(84% 0.01 250); }
+:root[data-theme="dark"] .lw-cat-box svg [fill="#1E293B"] { fill: oklch(68% 0.01 250); }
+:root[data-theme="dark"] .lw-cat-box svg [stroke="#0F3C78"] { stroke: oklch(72% 0.04 250); }
+:root[data-theme="dark"] .lw-cat-box svg :not(text)[fill="#0F3C78"] { fill: oklch(46% 0.05 250); }
 /* OpenStreetMap tiles: invert to a dark basemap; markers and popups stay as drawn */
 :root[data-theme="dark"] .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(0.92) contrast(0.88) saturate(0.6); }
 :root[data-theme="dark"] .leaflet-container { background: var(--color-map-ground); color: var(--color-ink); }

@@ -1,9 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTeam } from './common';
 import { hasTraderPermission, isCompany, TEAM_ROLES, teamRoleOf } from '../../services/marketplaceService';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router-dom';
 import { AlertIcon, ChatIcon, DownloadIcon, ReceiptIcon } from '../../components/Icons';
+import '../../styles/trader-room.css';
 import { ARRIVAL_WINDOWS, CLOSED_STAGES } from '../../constants/defaultState';
 import { useMarketplace } from '../../hooks/useMarketplace';
 import { downloadInvoicePDF, downloadJobDossierPDF } from '../../utils/exporters';
@@ -17,10 +18,8 @@ import {
   ErrorState,
   Field,
   MoneyInput,
-  PageHead,
   Panel,
   Skeleton,
-  StageBadge,
   StageProgress,
   Timeline,
   useLoad,
@@ -42,16 +41,25 @@ export default function TraderJobRoom() {
   const { myJobs, canManageBusiness, respondToCounter } = useMarketplace();
   const job = myJobs.find((j) => j.id === id);
   const loading = useLoad(`job-${id}`);
+  // Desktop: the room takes whatever height is left under the header (pure CSS flex, see
+  // trader-room.css), so chat and aside each scroll inside and the page itself never scrolls.
+  // Opening this page from a scrolled page starts it at the top.
+  const roomRef = useRef(null);
+  useLayoutEffect(() => {
+    roomRef.current?.closest('.pt-body')?.scrollTo(0, 0);
+  }, [loading, job?.id]);
 
   if (loading) {
     return (
-      <>
-        <Skeleton width="40%" height={28} style={{ marginBottom: 'var(--space-lg)' }} />
-        <div className="pt-room">
-          <Skeleton height={520} />
-          <Skeleton height={420} />
+      <div aria-busy="true">
+        <Skeleton width="40%" height={28} />
+        <div style={{ height: 8 }} />
+        <Skeleton width="55%" />
+        <div className="pt-room tr-room" style={{ marginTop: 'var(--space-md)' }}>
+          <Skeleton height={520} style={{ borderRadius: 'var(--radius-card)' }} />
+          <Skeleton height={420} style={{ borderRadius: 'var(--radius-card)' }} />
         </div>
-      </>
+      </div>
     );
   }
 
@@ -72,34 +80,30 @@ export default function TraderJobRoom() {
   }
 
   const closed = CLOSED_STAGES.includes(job.stage);
-  const counterActions = (
-    <>
-      <button type="button" className="lw-btn lw-btn-primary lw-btn-sm" onClick={() => respondToCounter(job.id, true)}>
-        {t('trader.acceptCounter')}, {formatGBP(job.proposal?.counter?.amount)}
-      </button>
-      <button type="button" className="lw-btn lw-btn-outline lw-btn-sm" onClick={() => respondToCounter(job.id, false)}>
-        {t('trader.declineCounter')}
-      </button>
-    </>
-  );
+  const listLabel = canManageBusiness ? t('nav.leads') : t('nav.myJobs');
 
   return (
     <>
-      <PageHead
-        crumbs={[{ label: canManageBusiness ? t('nav.leads') : t('nav.myJobs'), to: '/trader/leads' }, { label: job.id }]}
-        title={job.title}
-        description={`${job.customer}, ${job.postcode}. Requested ${fmtDateTime(job.createdAt)}.`}
-        actions={
-          <>
-            <Link to={`/trader/messages/${job.id}`} className="lw-btn lw-btn-outline">
-              <ChatIcon size={16} /> {t('trader.openInMessages')}
-            </Link>
-            <button type="button" className="lw-btn lw-btn-outline" onClick={() => downloadJobDossierPDF(job)}>
-              <DownloadIcon size={16} /> {t('trader.dossier')}
-            </button>
-          </>
-        }
-      />
+      <header className="tr-room-head">
+        <div className="tr-room-title">
+          <nav className="pt-crumbs" aria-label="Breadcrumb">
+            <Link to="/trader/leads">{listLabel}</Link>
+            <span aria-hidden="true">/</span>
+            <span aria-current="page">{job.id}</span>
+          </nav>
+          <h1 title={job.title}>{job.title}</h1>
+          <p>
+            {job.customer}, {job.postcode}
+            {job.distance ? ` (${job.distance})` : ''}. Requested {fmtDateTime(job.createdAt)}.
+          </p>
+        </div>
+        <div className="tr-room-side">
+          <StageProgress stage={job.stage} />
+          <button type="button" className="lw-btn lw-btn-outline lw-btn-sm" onClick={() => downloadJobDossierPDF(job)}>
+            <DownloadIcon size={16} /> {t('trader.dossier')}
+          </button>
+        </div>
+      </header>
       {job.dispute?.status === 'open' && (
         <Banner tone="warn" title={`Dispute ${job.dispute.id} is open`}>
           Raised by the {job.dispute.raisedBy}: “{job.dispute.reason}” Our team replies in this thread within 48 hours.
@@ -110,20 +114,23 @@ export default function TraderJobRoom() {
           {job.dispute.resolution}
         </Banner>
       )}
-      <div className="pt-progress-card">
-        <StageProgress stage={job.stage} />
-      </div>
-      <div className="pt-room">
-        <section className="pt-panel pt-chat" aria-label="Conversation with customer">
-          <div className="pt-panel-head">
-            <h2>Conversation</h2>
-            <StageBadge stage={job.stage} />
+      <div className="pt-room tr-room" ref={roomRef}>
+        <section className="pt-panel pt-chat" aria-label={`Conversation with ${job.customer}`}>
+          <div className="pt-panel-head tr-chat-head">
+            <div className="tr-chat-who">
+              <h2>{job.customer}</h2>
+              <p>Moderated conversation</p>
+            </div>
+            <Link to={`/trader/messages/${job.id}`} className="pt-link tr-chat-link">
+              <ChatIcon size={16} /> {t('trader.openInMessages')}
+            </Link>
           </div>
-          <ChatThread job={job} viewer="trader" counterActions={counterActions} />
+          {/* Counter-offers are answered in the deal panel, so the card in the thread carries no buttons */}
+          <ChatThread job={job} viewer="trader" />
           <Composer job={job} disabled={closed && job.stage !== 'PAID & CLOSED'} disabledReason={`This job is ${job.stage.toLowerCase()}. The conversation is read-only.`} />
         </section>
-        <div className="pt-stack">
-          <ActionPanel job={job} />
+        <div className="pt-stack tr-room-aside">
+          <ActionPanel job={job} onAnswer={respondToCounter} />
           <AssignPanel job={job} />
           <Panel title="Job details">
             <dl className="pt-dl">
@@ -160,27 +167,13 @@ export default function TraderJobRoom() {
   );
 }
 
-function ActionPanel({ job }) {
+function ActionPanel({ job, onAnswer }) {
   const { t } = useTranslation();
   const { myTrader, rawState } = useMarketplace();
   const p = job.proposal;
 
   if (job.stage === 'NEW INQUIRY' || job.stage === 'IN NEGOTIATION') {
-    if (p?.status === 'COUNTERED') {
-      return (
-        <Panel title="Counter-offer to answer" description={`${job.customer} proposed ${formatGBP(p.counter.amount)} against your ${formatGBP(p.total)}. Answer on the card in the conversation, or send a revised quote below.`}>
-          <QuoteBuilder job={job} compact />
-        </Panel>
-      );
-    }
-    return (
-      <Panel
-        title={p?.status === 'SENT' ? `Proposal v${p.version} sent` : t('trader.quoteBuilder')}
-        description={p?.status === 'SENT' ? 'Waiting for the customer to accept, counter or decline. You can still send a revised version.' : 'A binding fixed price. The customer locks it with one click.'}
-      >
-        <QuoteBuilder job={job} />
-      </Panel>
-    );
+    return <DealPanel job={job} onAnswer={onAnswer} />;
   }
 
   if (job.stage === 'SCHEDULED') {
@@ -273,7 +266,107 @@ function ActionPanel({ job }) {
   );
 }
 
-function QuoteBuilder({ job, compact = false }) {
+/**
+ * The negotiation in one place: what you quoted, what the customer offered, the gap,
+ * and the answer. A revised quote sits behind a disclosure once a quote exists, so the
+ * decision stays above the fold.
+ */
+function DealPanel({ job, onAnswer }) {
+  const { t } = useTranslation();
+  const p = job.proposal;
+  const countered = p?.status === 'COUNTERED' && p.counter;
+  const [revising, setRevising] = useState(false);
+  const headingId = useId();
+  const formId = useId();
+
+  if (!p) {
+    return (
+      <section className="pt-panel tr-deal" aria-labelledby={headingId}>
+        <div className="pt-panel-head">
+          <div>
+            <h2 id={headingId}>{t('trader.quoteBuilder')}</h2>
+            <p>A binding fixed price. The customer locks it with one click.</p>
+          </div>
+        </div>
+        <div className="pt-panel-body">
+          <QuoteBuilder job={job} primary />
+        </div>
+      </section>
+    );
+  }
+
+  const gap = countered ? Math.round((p.total - p.counter.amount) * 100) / 100 : 0;
+  const gapPct = countered && p.total ? Math.round((Math.abs(gap) / p.total) * 100) : 0;
+
+  return (
+    <section className={`pt-panel tr-deal ${countered ? 'is-countered' : ''}`} aria-labelledby={headingId}>
+      <div className="pt-panel-head">
+        <div>
+          <h2 id={headingId}>{countered ? 'Counter-offer' : `Quote v${p.version} sent`}</h2>
+          <p>{countered ? `${job.customer} wants a lower price.` : 'Waiting for the customer to accept, counter or decline.'}</p>
+        </div>
+        <Badge tone={countered ? 'warn' : 'info'}>{countered ? 'Your answer' : 'With customer'}</Badge>
+      </div>
+      <div className="pt-panel-body">
+        <dl className="tr-deal-ledger">
+          <div>
+            <dt>Your quote, v{p.version}</dt>
+            <dd>{formatGBP(p.total)}</dd>
+          </div>
+          {countered ? (
+            <>
+              <div className="is-offer">
+                <dt>Customer offers</dt>
+                <dd>{formatGBP(p.counter.amount)}</dd>
+              </div>
+              <div className="is-gap">
+                <dt>Difference</dt>
+                <dd>
+                  {gap > 0 ? '−' : '+'}
+                  {formatGBP(Math.abs(gap))} <small>{gapPct}% {gap > 0 ? 'lower' : 'higher'}</small>
+                </dd>
+              </div>
+            </>
+          ) : (
+            <div>
+              <dt>Arrival</dt>
+              <dd className="is-text">{p.arrival}</dd>
+            </div>
+          )}
+        </dl>
+        {countered && p.counter.note && (
+          <figure className="tr-deal-note">
+            <blockquote>{p.counter.note}</blockquote>
+            <figcaption>{job.customer}</figcaption>
+          </figure>
+        )}
+        {countered && (
+          <div className="tr-deal-actions">
+            <button type="button" className="lw-btn lw-btn-primary" onClick={() => onAnswer(job.id, true)}>
+              {t('trader.acceptCounter')}, {formatGBP(p.counter.amount)}
+            </button>
+            <button type="button" className="lw-btn lw-btn-outline" onClick={() => onAnswer(job.id, false)}>
+              {t('trader.declineCounter')}
+            </button>
+          </div>
+        )}
+        <div className="tr-deal-revise">
+          <button type="button" className="tr-disclosure" aria-expanded={revising} aria-controls={formId} onClick={() => setRevising((v) => !v)}>
+            <span>{countered ? 'Or send a revised quote' : `Revise the quote, v${p.version + 1}`}</span>
+            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
+          <div id={formId} hidden={!revising}>
+            <QuoteBuilder job={job} primary={!countered} />
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function QuoteBuilder({ job, primary = false }) {
   const { t } = useTranslation();
   const { rawState, sendQuote, declineLead } = useMarketplace();
   const prev = job.proposal;
@@ -313,8 +406,8 @@ function QuoteBuilder({ job, compact = false }) {
 
   return (
     <>
-      <form className="pt-form" onSubmit={submit} noValidate style={{ gap: 'var(--space-sm)' }}>
-        <div className="pt-form-row">
+      <form className="pt-form tr-qb" onSubmit={submit} noValidate>
+        <div className="tr-qb-pair">
           <Field label={t('trader.labour')} htmlFor={`qb-base-${job.id}`}>
             {(a) => <MoneyInput {...a} value={base} onChange={setBase} />}
           </Field>
@@ -322,7 +415,11 @@ function QuoteBuilder({ job, compact = false }) {
             {(a) => <MoneyInput {...a} value={parts} onChange={setParts} />}
           </Field>
         </div>
-        <Field label={t('trader.arrival')} htmlFor={`qb-win-${job.id}`} help={`Customer prefers: ${job.preferredWindow}`}>
+        <Field
+          label={t('trader.arrival')}
+          htmlFor={`qb-win-${job.id}`}
+          help={job.preferredWindow ? (windowSel === job.preferredWindow ? 'Matches the time the customer asked for.' : `Customer asked for ${job.preferredWindow}.`) : ''}
+        >
           {(a) => (
             <select {...a} className="lw-select" value={windowSel} onChange={(e) => setWindowSel(e.target.value)}>
               {ARRIVAL_WINDOWS.map((w) => (
@@ -335,7 +432,7 @@ function QuoteBuilder({ job, compact = false }) {
           )}
         </Field>
         {windowSel === PICK && (
-          <div className="pt-form-row">
+          <div className="tr-qb-pair">
             <Field label="Date" htmlFor={`qb-date-${job.id}`}>
               {(a) => <input {...a} type="date" className="lw-input" min={today} value={date} onChange={(e) => setDate(e.target.value)} />}
             </Field>
@@ -344,18 +441,13 @@ function QuoteBuilder({ job, compact = false }) {
             </Field>
           </div>
         )}
-        <Field label={t('trader.notes')} optional htmlFor={`qb-notes-${job.id}`} help="What is included. Contact details are removed by moderation.">
-          {(a) => <textarea {...a} className="lw-textarea" rows={compact ? 2 : 3} value={notes} onChange={(e) => setNotes(e.target.value)} />}
+        <Field label={t('trader.notes')} optional htmlFor={`qb-notes-${job.id}`} help="What is included. Contact details are removed.">
+          {(a) => <textarea {...a} className="lw-textarea" rows={2} placeholder="Parts, certificates, what is not included" value={notes} onChange={(e) => setNotes(e.target.value)} />}
         </Field>
-        <div className="tr-quote-total" aria-live="polite">
-          <dl className="pt-proposal-lines">
-            <dt>Of which VAT at 20%</dt>
-            <dd>{formatGBP(vatOf(total))}</dd>
-          </dl>
-          <div className="pt-proposal-total">
-            <span className="pt-muted">Fixed total, inc. VAT</span>
-            <strong>{formatGBP(total)}</strong>
-          </div>
+        <div className="tr-qb-total" aria-live="polite">
+          <span>Fixed total, inc. VAT</span>
+          <strong>{formatGBP(total)}</strong>
+          <small>VAT at 20%: {formatGBP(vatOf(total))}</small>
         </div>
         {anomaly && (
           <div className="pt-composer-note is-error" role="status">
@@ -367,12 +459,14 @@ function QuoteBuilder({ job, compact = false }) {
             {error}
           </div>
         )}
-        <button type="submit" className={`lw-btn ${compact ? 'lw-btn-outline' : 'lw-btn-primary'} pt-btn-block`}>
-          {prev ?`${t('trader.reviseProposal')}, v${prev.version + 1}` : t('trader.sendProposal')}
-        </button>
-        <button type="button" className="lw-btn pt-btn-ghost" onClick={() => setDeclineOpen(true)}>
-          {t('trader.declineLead')}
-        </button>
+        <div className="tr-qb-actions">
+          <button type="submit" className={`lw-btn ${primary ? 'lw-btn-primary' : 'lw-btn-outline'} pt-btn-block`}>
+            {prev ? `${t('trader.reviseProposal')}, v${prev.version + 1}` : t('trader.sendProposal')}
+          </button>
+          <button type="button" className="tr-qb-decline" onClick={() => setDeclineOpen(true)}>
+            {t('trader.declineLead')}
+          </button>
+        </div>
       </form>
       <Dialog
         open={declineOpen}

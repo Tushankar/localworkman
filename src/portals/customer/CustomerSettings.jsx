@@ -1,21 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useSearchParams } from 'react-router-dom';
 import { PlusIcon } from '../../components/Icons';
 import { LANGUAGE_OPTIONS } from '../../constants/i18n';
 import { useMarketplace } from '../../hooks/useMarketplace';
-import { Dialog, Field, Switch } from '../../portal/ui';
+import { Dialog, Field, Switch, Tabs, useUrlState } from '../../portal/ui';
 import { UK_POSTCODE } from '../../utils/validators';
 import { normalisePostcode } from './customerData';
-import { useStickyColumns } from '../../portal/useStickyColumns';
 
-const SECTIONS = ['profile', 'addresses', 'notifications', 'language', 'security'];
 const RADII = [1, 3, 5, 10, 25, 50];
 
-/** One settings section: what it is on the left, its controls on the right. */
+/** One tab's content: a short heading line, then its controls. */
 function Section({ id, title, description, children }) {
   return (
-    <section className="cu-set" id={`set-${id}`} aria-labelledby={`set-${id}-h`}>
+    <section className="cu-set" id={`set-${id}`} role="tabpanel" aria-labelledby={`set-${id}-h`}>
       <div className="cu-set-head">
         <h2 id={`set-${id}-h`}>{title}</h2>
         {description && <p>{description}</p>}
@@ -50,14 +47,14 @@ function ProfileSection() {
       <form className="pt-form cu-set-form" onSubmit={submit} noValidate>
         <div className="pt-form-row">
           <Field label={t('auth.fullName')} error={errors.name} htmlFor="cs-name">
-            {(a) => <input {...a} className="lw-input" autoComplete="name" value={name} onChange={(e) => { setName(e.target.value); setSaved(false); }} />}
+            {(a) => <input {...a} className="lw-input" autoComplete="name" placeholder="First and last name" value={name} onChange={(e) => { setName(e.target.value); setSaved(false); }} />}
           </Field>
           <Field label={t('auth.phone')} optional error={errors.phone} htmlFor="cs-phone">
-            {(a) => <input {...a} className="lw-input" type="tel" autoComplete="tel" inputMode="tel" value={phone} onChange={(e) => { setPhone(e.target.value); setSaved(false); }} />}
+            {(a) => <input {...a} className="lw-input" type="tel" autoComplete="tel" inputMode="tel" placeholder="07700 900123" value={phone} onChange={(e) => { setPhone(e.target.value); setSaved(false); }} />}
           </Field>
         </div>
         <Field label={t('auth.email')} help="Contact support to change the email you sign in with." htmlFor="cs-email">
-          {(a) => <input {...a} className="lw-input" type="email" value={currentUser.email} readOnly />}
+          {(a) => <input {...a} className="lw-input" type="email" placeholder="you@example.co.uk" value={currentUser.email} readOnly />}
         </Field>
         {errors.form && <p className="pt-help is-error" role="alert">{errors.form}</p>}
         <div className="cu-set-actions">
@@ -191,10 +188,10 @@ function AddressesSection() {
         {editing && (
           <form id="ca-form" className="pt-form" onSubmit={save} noValidate>
             <Field label="Name" error={errors.label} htmlFor="ca-label">
-              {(a) => <input {...a} className="lw-input" placeholder="Home" value={editing.label} onChange={(e) => setEditing({ ...editing, label: e.target.value })} />}
+              {(a) => <input {...a} className="lw-input" placeholder="Home, Office, Mum's flat" value={editing.label} onChange={(e) => setEditing({ ...editing, label: e.target.value })} />}
             </Field>
             <Field label="Street address" error={errors.line} htmlFor="ca-line">
-              {(a) => <input {...a} className="lw-input" autoComplete="street-address" value={editing.line} onChange={(e) => setEditing({ ...editing, line: e.target.value })} />}
+              {(a) => <input {...a} className="lw-input" autoComplete="street-address" placeholder="Flat 4, 22 Arlington Road, Camden" value={editing.line} onChange={(e) => setEditing({ ...editing, line: e.target.value })} />}
             </Field>
             <Field label="Postcode" error={errors.postcode} htmlFor="ca-postcode">
               {(a) => <input {...a} className="lw-input" autoComplete="postal-code" placeholder="NW1 7HU" value={editing.postcode} onChange={(e) => setEditing({ ...editing, postcode: e.target.value })} style={{ maxWidth: 200 }} />}
@@ -257,7 +254,8 @@ function LanguageSection() {
         <div className="pt-form-row">
           <Field label="Default area" htmlFor="cs-city">
             {(a) => (
-              <select {...a} className="lw-select" value={rawState.city} onChange={(e) => setCity(e.target.value)}>
+              <select {...a} className="lw-select" value={rawState.city || ''} onChange={(e) => setCity(e.target.value)}>
+                <option value="" disabled>Choose a town or city</option>
                 {cities.map((c) => (
                   <option key={c.city} value={c.city}>{c.city}</option>
                 ))}
@@ -303,21 +301,21 @@ function SecuritySection() {
       setF({ current: '', next: '', confirm: '' });
     }
   };
-  const input = (k, label, ac, help) => (
+  const input = (k, label, ac, placeholder, help) => (
     <Field label={label} error={errors[k]} help={help} htmlFor={`sec-${k}`}>
-      {(a) => <input {...a} className="lw-input" type="password" autoComplete={ac} value={f[k]} onChange={(e) => { setF({ ...f, [k]: e.target.value }); setSaved(false); }} />}
+      {(a) => <input {...a} className="lw-input" type="password" autoComplete={ac} placeholder={placeholder} value={f[k]} onChange={(e) => { setF({ ...f, [k]: e.target.value }); setSaved(false); }} />}
     </Field>
   );
   return (
     <Section id="security" title="Password" description="You will stay signed in on this device.">
       <form className="pt-form cu-set-form" onSubmit={submit} noValidate>
-        {input('current', 'Current password', 'current-password')}
+        {input('current', 'Current password', 'current-password', 'Your current password')}
         <div className="pt-form-row">
-          {input('next', 'New password', 'new-password', 'At least 8 characters.')}
-          {input('confirm', 'Repeat new password', 'new-password')}
+          {input('next', 'New password', 'new-password', 'At least 8 characters')}
+          {input('confirm', 'Repeat new password', 'new-password', 'Type it again')}
         </div>
         <div className="cu-set-actions">
-          <button type="submit" className="lw-btn lw-btn-outline">Update password</button>
+          <button type="submit" className="lw-btn lw-btn-primary">Update password</button>
           {saved && <span className="pt-help" role="status">Password updated.</span>}
         </div>
       </form>
@@ -325,17 +323,20 @@ function SecuritySection() {
   );
 }
 
+const TABS = [
+  { value: 'profile', label: 'Profile', Panel: ProfileSection },
+  { value: 'addresses', label: 'Addresses', Panel: AddressesSection },
+  { value: 'notifications', label: 'Notifications', Panel: NotificationsSection },
+  { value: 'language', label: 'Language and area', Panel: LanguageSection },
+  { value: 'security', label: 'Password', Panel: SecuritySection },
+];
+
 export default function CustomerSettings() {
   const { t } = useTranslation();
   const { currentUser } = useMarketplace();
-  const [params] = useSearchParams();
-  useStickyColumns(); // sets --cu-sticky-top so each section's title holds under the top bar
-
-  // Old ?tab= links land on their section
-  useEffect(() => {
-    const tab = params.get('tab');
-    if (SECTIONS.includes(tab)) document.getElementById(`set-${tab}`)?.scrollIntoView({ block: 'start' });
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const [tab, setTab] = useUrlState('tab', 'profile');
+  const active = TABS.find((x) => x.value === tab) || TABS[0];
+  const addressCount = currentUser.addresses?.length || 0;
 
   return (
     <>
@@ -348,12 +349,14 @@ export default function CustomerSettings() {
           Signed in as <strong>{currentUser.email}</strong>
         </p>
       </header>
+      <Tabs
+        label="Settings"
+        value={active.value}
+        onChange={setTab}
+        tabs={TABS.map(({ value, label }) => ({ value, label, count: value === 'addresses' && addressCount ? addressCount : undefined }))}
+      />
       <div className="cu-settings">
-        <ProfileSection />
-        <AddressesSection />
-        <NotificationsSection />
-        <LanguageSection />
-        <SecuritySection />
+        <active.Panel key={active.value} />
       </div>
     </>
   );

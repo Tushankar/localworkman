@@ -1,15 +1,18 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import { FileIcon, ImageIcon, PlusIcon, TrashIcon, UploadIcon } from '../../components/Icons';
+import { CheckIcon, FileIcon, ImageIcon, PlusIcon, TrashIcon, UploadIcon } from '../../components/Icons';
 import OpenStreetMapView from '../../components/OpenStreetMapView';
 import { useMarketplace } from '../../hooks/useMarketplace';
 import { liveCategories } from '../../services/categoryService';
+import { formatGBP } from '../../utils/formatters';
 import { fmtDate } from '../../utils/time';
-import { Badge, Banner, EmptyState, Field, MoneyInput, PageHead, Panel, SkeletonRows, Tabs, useLoad, useUrlState } from '../../portal/ui';
+import { Badge, Banner, EmptyState, MoneyInput, PageHead, Panel, SkeletonRows, useLoad, useUrlState } from '../../portal/ui';
+import { useStickyColumns } from '../../portal/useStickyColumns';
 import { DOC_TONE, KYC_TONE } from '../../constants/statusTones';
 import { CategoryChecklist, CompanyFields, downscaleImage, emptyCompany, normaliseCompany, PostcodeChips, RequiredDocsChecklist, useRequiredDocs, validateCompany } from './common';
 import { ACCOUNT_TYPES, isCompany, REQUIRED_DOCS } from '../../services/marketplaceService';
+import '../../styles/trader-storefront.css';
 
 const TABS = ['profile', 'business', 'services', 'trades', 'area', 'portfolio', 'credentials'];
 const MAX_PHOTOS = 8;
@@ -30,19 +33,76 @@ function useDraft(trader) {
     portfolio: trader.portfolio || [],
   });
   const [draft, setDraft] = useState(init);
+  const base = useMemo(init, [trader]); // eslint-disable-line react-hooks/exhaustive-deps
   // Re-sync when the stored record changes elsewhere (another tab, admin)
   useEffect(() => setDraft(init), [trader]); // eslint-disable-line react-hooks/exhaustive-deps
-  return [draft, setDraft];
+  const dirty = (...keys) => keys.some((k) => JSON.stringify(draft[k]) !== JSON.stringify(base[k]));
+  // Put the given fields back to what is saved
+  const reset = (...keys) => setDraft((d) => ({ ...d, ...Object.fromEntries(keys.map((k) => [k, base[k]])) }));
+  return [draft, setDraft, dirty, reset];
 }
+
+/**
+ * One settings row: what it is and why on the left, the control on the right.
+ * Every control in the page starts on the same edge. innerLabel: the control renders its
+ * own <label> (shared components), so the left side shows a plain caption instead.
+ */
+function SetRow({ label, help, htmlFor, optional, innerLabel = false, children }) {
+  const caption = (
+    <>
+      {label}
+      {optional && <span className="pt-label-opt"> (optional)</span>}
+    </>
+  );
+  return (
+    <div className={`sf-row ${innerLabel ? 'sf-row--inner' : ''}`}>
+      <div className="sf-row-label">
+        {htmlFor && !innerLabel ? <label htmlFor={htmlFor}>{caption}</label> : <span className="sf-row-caption">{caption}</span>}
+        {help && <p id={htmlFor ? `${htmlFor}-help` : undefined}>{help}</p>}
+      </div>
+      <div className="sf-row-control">{children}</div>
+    </div>
+  );
+}
+
+/** Footer of every section: whether there is anything to save, then Save */
+function SaveBar({ dirty, onSave, onDiscard, disabled, children }) {
+  const { t } = useTranslation();
+  return (
+    <>
+      {children}
+      {dirty && onDiscard && (
+        <button type="button" className="sf-linkbtn sf-discard" onClick={onDiscard}>
+          Discard
+        </button>
+      )}
+      <span className={`sf-state ${dirty ? 'is-dirty' : ''}`} aria-live="polite">
+        {dirty ? 'Unsaved changes' : (
+          <>
+            <CheckIcon size={14} /> Up to date
+          </>
+        )}
+      </span>
+      <button type="button" className="lw-btn lw-btn-primary" disabled={disabled || !dirty} onClick={onSave}>
+        {t('action.save')}
+      </button>
+    </>
+  );
+}
+
+const describe = (id, help) => ({ id, 'aria-describedby': help ? `${id}-help` : undefined });
 
 export default function TraderStorefront() {
   const { t } = useTranslation();
   const { myTrader, rawState, updateStorefront, showToast } = useMarketplace();
   const [tab, setTab] = useUrlState('tab', 'profile');
-  const [draft, setDraft] = useDraft(myTrader);
+  const [draft, setDraft, dirty, reset] = useDraft(myTrader);
   const [error, setError] = useState('');
   const loading = useLoad('storefront');
   const set = (k) => (v) => setDraft((d) => ({ ...d, [k]: v }));
+  const { missing } = useRequiredDocs(myTrader);
+  const layoutRef = useRef(null);
+  useStickyColumns(layoutRef, `${loading}-${tab}`);
 
   const save = (fields, label) => {
     const res = updateStorefront.silent(fields);
@@ -53,6 +113,30 @@ export default function TraderStorefront() {
   };
 
   const current = TABS.includes(tab) ? tab : 'profile';
+
+  // A short fact beside each section name, so the state of the storefront reads at a glance
+  const namedServices = draft.services.filter((s) => s.name.trim()).length;
+  // What a complete storefront has; drives the meter above the section list
+  const checks = [
+    !!draft.name.trim(),
+    draft.bio.trim().length >= 60,
+    namedServices > 0,
+    draft.categoryIds.length > 0,
+    draft.postcodes.length > 0,
+    draft.portfolio.length >= 4,
+    missing.length === 0,
+  ];
+  const done = checks.filter(Boolean).length;
+
+  const meta = {
+    profile: dirty('name', 'bio', 'phone', 'callout', 'logo') ? { text: 'Edited', tone: 'warn' } : null,
+    business: { text: isCompany(myTrader) ? 'Ltd' : 'Sole trader' },
+    services: { text: String(namedServices) },
+    trades: draft.categoryIds.length ? { text: String(draft.categoryIds.length) } : { text: 'None', tone: 'warn' },
+    area: { text: `${draft.radius} mi` },
+    portfolio: { text: `${draft.portfolio.length}/${MAX_PHOTOS}` },
+    credentials: missing.length ? { text: `${missing.length} missing`, tone: 'warn' } : { text: t(`trader.kyc.${myTrader.kyc}`, myTrader.kyc), tone: myTrader.kyc === 'verified' ? 'ok' : undefined },
+  };
 
   return (
     <>
@@ -65,7 +149,59 @@ export default function TraderStorefront() {
           </Link>
         }
       />
-      <Tabs label="Storefront sections" value={current} onChange={(v) => { setTab(v); setError(''); }} tabs={TABS.map((v) => ({ value: v, label: t(`trader.tab.${v}`) }))} />
+      {missing.length > 0 && current !== 'credentials' && (
+        <Banner
+          tone="warn"
+          title={missing.length === 1 ? `${missing[0]} is missing` : `${missing.length} required documents are missing`}
+          actions={
+            <button
+              type="button"
+              className="lw-btn lw-btn-outline lw-btn-sm"
+              onClick={() => {
+                setTab('credentials');
+                setError('');
+              }}
+            >
+              Upload document
+            </button>
+          }
+        >
+          Your listing is live, but it won't show the Verified badge until we approve {missing.length === 1 ? 'this document' : 'them'}.
+        </Banner>
+      )}
+      <div className="sf-layout" ref={layoutRef}>
+        <aside className="sf-side">
+          <nav className="sf-navcard" aria-labelledby="sf-nav-h">
+            <div className="sf-navcard-head">
+              <h2 id="sf-nav-h">Sections</h2>
+              <span className="sf-meter">
+                <span className="sf-meter-bar" aria-hidden="true">
+                  <span style={{ width: `${Math.round((done / checks.length) * 100)}%` }} />
+                </span>
+                {done} of {checks.length} done
+              </span>
+            </div>
+            <ul className="sf-nav">
+              {TABS.map((v) => (
+                <li key={v}>
+                  <button
+                    type="button"
+                    aria-current={current === v ? 'true' : undefined}
+                    onClick={() => {
+                      setTab(v);
+                      setError('');
+                    }}
+                  >
+                    <span>{t(`trader.tab.${v}`)}</span>
+                    {meta[v] && <small className={meta[v].tone ? `is-${meta[v].tone}` : ''}>{meta[v].text}</small>}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </nav>
+          <ListingPreview trader={myTrader} draft={draft} docsMissing={missing.length > 0} />
+        </aside>
+        <div className="sf-main">
       {error && (
         <Banner tone="danger" title="Not saved">
           {error}
@@ -81,6 +217,8 @@ export default function TraderStorefront() {
             <ProfileTab
               draft={draft}
               set={set}
+              dirty={dirty('name', 'bio', 'phone', 'callout', 'logo')}
+              onDiscard={() => reset('name', 'bio', 'phone', 'callout', 'logo')}
               onSave={() =>
                 save(
                   { name: draft.name.trim(), bio: draft.bio.trim(), phone: draft.phone.trim(), callout: Number(draft.callout) > 0 ? `£${Number(draft.callout)}` : 'Free Quote', logo: draft.logo },
@@ -94,6 +232,8 @@ export default function TraderStorefront() {
             <ServicesTab
               draft={draft}
               set={set}
+              dirty={dirty('services')}
+              onDiscard={() => reset('services')}
               onSave={() =>
                 save(
                   {
@@ -106,113 +246,186 @@ export default function TraderStorefront() {
           )}
           {current === 'trades' && (
             <Panel
+              className="sf-section"
               title={t('trader.tab.trades')}
-              description="Choose every trade you are qualified for. The first one is shown as your main trade."
+              description="Every trade you are qualified for. The first one shows as your main trade."
               footer={
-                <button type="button" className="lw-btn lw-btn-primary" disabled={!draft.categoryIds.length} onClick={() => save({ categoryIds: draft.categoryIds }, 'Trades')}>
-                  {t('action.save')}
-                </button>
+                <SaveBar
+                  dirty={dirty('categoryIds')}
+                  disabled={!draft.categoryIds.length}
+                  onDiscard={() => reset('categoryIds')}
+                  onSave={() => save({ categoryIds: draft.categoryIds }, 'Trades')}
+                />
               }
             >
               <CategoryChecklist categories={liveCategories(rawState)} value={draft.categoryIds} onChange={set('categoryIds')} />
               {!draft.categoryIds.length && <p className="pt-help is-error">Choose at least one trade to stay in search results.</p>}
             </Panel>
           )}
-          {current === 'area' && <AreaTab draft={draft} set={set} trader={myTrader} locations={rawState.ukLocations} onSave={() => save({ area: draft.area.trim(), postcodes: draft.postcodes, radius: draft.radius }, 'Service area')} />}
-          {current === 'portfolio' && <PortfolioTab draft={draft} set={set} onSave={() => save({ portfolio: draft.portfolio }, 'Portfolio')} />}
+          {current === 'area' && (
+            <AreaTab
+              draft={draft}
+              set={set}
+              trader={myTrader}
+              locations={rawState.ukLocations}
+              dirty={dirty('area', 'postcodes', 'radius')}
+              onDiscard={() => reset('area', 'postcodes', 'radius')}
+              onSave={() => save({ area: draft.area.trim(), postcodes: draft.postcodes, radius: draft.radius }, 'Service area')}
+            />
+          )}
+          {current === 'portfolio' && (
+            <PortfolioTab draft={draft} set={set} dirty={dirty('portfolio')} onDiscard={() => reset('portfolio')} onSave={() => save({ portfolio: draft.portfolio }, 'Portfolio')} />
+          )}
           {current === 'credentials' && <CredentialsTab trader={myTrader} />}
         </>
       )}
+        </div>
+      </div>
     </>
   );
 }
 
-function ProfileTab({ draft, set, onSave }) {
+/** The listing card as a customer sees it in search, drawn from the unsaved draft */
+function ListingPreview({ trader, draft, docsMissing }) {
+  const callout = Number(draft.callout) > 0 ? `${formatGBP(Number(draft.callout))} call-out` : 'Free quote';
+  const services = draft.services.filter((s) => s.name.trim()).slice(0, 3);
+  return (
+    <section className="sf-preview" aria-labelledby="sf-preview-h">
+      <div className="sf-preview-head">
+        <h2 id="sf-preview-h">Listing preview</h2>
+        <span>Updates as you type</span>
+      </div>
+      <div className="sf-card">
+        <div className="sf-card-head">
+          <div className="tr-logo sf-card-logo">{draft.logo ? <img src={draft.logo} alt="" width="44" height="44" /> : <span>{(draft.name || '?').slice(0, 2).toUpperCase()}</span>}</div>
+          <div className="sf-card-title">
+            <strong>{draft.name || 'Your trading name'}</strong>
+            <span>{trader.category}</span>
+          </div>
+        </div>
+        <dl className="sf-card-facts">
+          <div>
+            <dt>Rating</dt>
+            <dd>
+              {trader.rating ? trader.rating.toFixed(2) : 'New'}
+              {trader.reviews ? <small> ({trader.reviews})</small> : null}
+            </dd>
+          </div>
+          <div>
+            <dt>Area</dt>
+            <dd>{draft.area || 'Not set'}</dd>
+          </div>
+          <div>
+            <dt>Price</dt>
+            <dd>{callout}</dd>
+          </div>
+        </dl>
+        {trader.verified && (
+          <p className="sf-card-verified">
+            <CheckIcon size={14} /> Verified: ID, insurance and certification
+          </p>
+        )}
+        {!trader.verified && docsMissing && <p className="sf-card-pending">Verified badge hidden until your documents are approved</p>}
+        {services.length > 0 && (
+          <ul className="sf-card-services">
+            {services.map((s, i) => (
+              <li key={i}>
+                <span>{s.name}</span>
+                <b>{Number(s.price) > 0 ? formatGBP(Number(s.price)) : 'Quote'}</b>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function ProfileTab({ draft, set, dirty, onSave, onDiscard }) {
   const { t } = useTranslation();
   const [logoErr, setLogoErr] = useState('');
   return (
-    <Panel title={t('trader.tab.profile')} footer={<button type="button" className="lw-btn lw-btn-primary" onClick={onSave}>{t('action.save')}</button>}>
-      <div className="pt-form">
-        <div className="tr-logo-row">
-          <div className="tr-logo">{draft.logo ? <img src={draft.logo} alt="Company logo" width="72" height="72" /> : <span>{draft.name.slice(0, 2).toUpperCase()}</span>}</div>
-          <div className="pt-field">
-            <span className="pt-label">{t('trader.logo')}</span>
-            <div className="pt-row">
-              <label className="lw-btn lw-btn-outline tr-file">
-                <UploadIcon size={16} /> {draft.logo ? 'Replace logo' : 'Upload logo'}
-                <input
-                  type="file"
-                  accept="image/*"
-                  className="visually-hidden"
-                  onChange={async (e) => {
-                    const file = e.target.files?.[0];
-                    e.target.value = '';
-                    try {
-                      set('logo')(await downscaleImage(file, 320));
-                      setLogoErr('');
-                    } catch (err) {
-                      setLogoErr(err.message);
-                    }
-                  }}
-                />
-              </label>
-              {draft.logo && (
-                <button type="button" className="lw-btn pt-btn-ghost" onClick={() => set('logo')('')}>
-                  Remove
-                </button>
-              )}
-            </div>
-            <div className={`pt-help ${logoErr ? 'is-error' : ''}`}>{logoErr}</div>
-          </div>
+    <Panel
+      className="sf-section"
+      title={t('trader.tab.profile')}
+      description="The name, words and price customers read first."
+      footer={<SaveBar dirty={dirty} onSave={onSave} onDiscard={onDiscard} />}
+    >
+      <SetRow label={t('trader.logo')} help="Square image. Shown on your listing and invoices.">
+        <div className="sf-logo">
+          <div className="tr-logo">{draft.logo ? <img src={draft.logo} alt="Company logo" width="56" height="56" /> : <span>{draft.name.slice(0, 2).toUpperCase()}</span>}</div>
+          <label className="lw-btn lw-btn-outline lw-btn-sm tr-file">
+            <UploadIcon size={14} /> {draft.logo ? 'Replace' : 'Upload logo'}
+            <input
+              type="file"
+              accept="image/*"
+              className="visually-hidden"
+              onChange={async (e) => {
+                const file = e.target.files?.[0];
+                e.target.value = '';
+                try {
+                  set('logo')(await downscaleImage(file, 320));
+                  setLogoErr('');
+                } catch (err) {
+                  setLogoErr(err.message);
+                }
+              }}
+            />
+          </label>
+          {draft.logo && (
+            <button type="button" className="sf-linkbtn" onClick={() => set('logo')('')}>
+              Remove
+            </button>
+          )}
         </div>
-        <Field label={t('trader.tradingName')} htmlFor="sf-name">
-          {(a) => <input {...a} className="lw-input" autoComplete="organization" value={draft.name} onChange={(e) => set('name')(e.target.value)} />}
-        </Field>
-        <Field label={t('trader.bio')} help="Checked by AI moderation. Phone numbers, emails and links are not allowed here." htmlFor="sf-bio">
-          {(a) => <textarea {...a} className="lw-textarea" rows={5} value={draft.bio} onChange={(e) => set('bio')(e.target.value)} />}
-        </Field>
-        <div className="pt-form-row">
-          <Field label={t('trader.phone')} help="Shared with customers only after they lock a booking." htmlFor="sf-phone">
-            {(a) => <input {...a} className="lw-input" type="tel" autoComplete="tel" value={draft.phone} onChange={(e) => set('phone')(e.target.value)} />}
-          </Field>
-          <Field label={t('trader.callout')} help="0 shows as Free quote." htmlFor="sf-callout">
-            {(a) => <MoneyInput {...a} value={draft.callout} onChange={set('callout')} />}
-          </Field>
+        {logoErr && <p className="pt-help is-error" role="alert">{logoErr}</p>}
+      </SetRow>
+      <SetRow label={t('trader.tradingName')} htmlFor="sf-name">
+        <input {...describe('sf-name')} className="lw-input" autoComplete="organization" value={draft.name} onChange={(e) => set('name')(e.target.value)} />
+      </SetRow>
+      <SetRow label={t('trader.bio')} htmlFor="sf-bio" help="Checked by moderation. Phone numbers, emails and links are removed.">
+        <textarea {...describe('sf-bio', true)} className="lw-textarea" rows={4} maxLength={600} value={draft.bio} onChange={(e) => set('bio')(e.target.value)} />
+        <span className="sf-count">{draft.bio.length} / 600</span>
+      </SetRow>
+      <SetRow label={t('trader.phone')} htmlFor="sf-phone" help="Shared only after a customer locks a booking.">
+        <input {...describe('sf-phone', true)} className="lw-input sf-w-md" type="tel" autoComplete="tel" value={draft.phone} onChange={(e) => set('phone')(e.target.value)} />
+      </SetRow>
+      <SetRow label={t('trader.callout')} htmlFor="sf-callout" help="Leave at 0 to show Free quote.">
+        <div className="sf-w-sm">
+          <MoneyInput {...describe('sf-callout', true)} value={draft.callout} onChange={set('callout')} />
         </div>
-      </div>
+      </SetRow>
     </Panel>
   );
 }
 
-function ServicesTab({ draft, set, onSave }) {
+function ServicesTab({ draft, set, dirty, onSave, onDiscard }) {
   const { t } = useTranslation();
   const update = (i, k, v) => set('services')(draft.services.map((s, j) => (j === i ? { ...s, [k]: v } : s)));
   return (
     <Panel
       flush
+      className="sf-section"
       title={t('trader.tab.services')}
-      description="Starting prices shown on your storefront. Your binding price is always the one you send in the chat."
+      description="From-prices on your storefront. The binding price is always the quote you send in the chat."
       footer={
-        <>
-          <button type="button" className="lw-btn lw-btn-outline" onClick={() => set('services')([...draft.services, { name: '', price: '' }])}>
+        <SaveBar dirty={dirty} onSave={onSave} onDiscard={onDiscard}>
+          <button type="button" className="lw-btn lw-btn-outline sf-foot-start" onClick={() => set('services')([...draft.services, { name: '', price: '' }])}>
             <PlusIcon size={16} /> Add a service
           </button>
-          <button type="button" className="lw-btn lw-btn-primary" onClick={onSave}>
-            {t('action.save')}
-          </button>
-        </>
+        </SaveBar>
       }
     >
       {draft.services.length === 0 ? (
         <EmptyState title="No services listed" text="Add your most requested jobs with a from-price, like Boiler service from £89." />
       ) : (
         <div className="pt-table-wrap">
-          <table className="pt-table pt-table--stack">
+          <table className="pt-table pt-table--stack sf-services">
             <thead>
               <tr>
                 <th scope="col">Service</th>
-                <th scope="col" style={{ width: 180 }}>Price from</th>
-                <th scope="col" className="num" style={{ width: 60 }}>
+                <th scope="col" className="sf-col-price">Price from</th>
+                <th scope="col" className="sf-col-x">
                   <span className="visually-hidden">Remove</span>
                 </th>
               </tr>
@@ -243,7 +456,7 @@ function ServicesTab({ draft, set, onSave }) {
   );
 }
 
-function AreaTab({ draft, set, trader, locations, onSave }) {
+function AreaTab({ draft, set, trader, locations, dirty, onSave, onDiscard }) {
   const { t } = useTranslation();
   const city = useMemo(() => {
     const code = (draft.postcodes[0] || '').toUpperCase();
@@ -251,30 +464,27 @@ function AreaTab({ draft, set, trader, locations, onSave }) {
     return hit?.city || locations[0]?.city || 'London, NW1';
   }, [draft.postcodes, locations]);
   return (
-    <Panel title={t('trader.tab.area')} footer={<button type="button" className="lw-btn lw-btn-primary" onClick={onSave}>{t('action.save')}</button>}>
-      <div className="pt-grid pt-grid--2" style={{ alignItems: 'start' }}>
-        <div className="pt-form">
-          <Field label="Area shown on your listing" help="Like Camden Town, NW1." htmlFor="sf-area">
-            {(a) => <input {...a} className="lw-input" value={draft.area} onChange={(e) => set('area')(e.target.value)} />}
-          </Field>
-          <PostcodeChips id="sf-postcodes" value={draft.postcodes} onChange={set('postcodes')} />
-          <div className="pt-field">
-            <label htmlFor="sf-radius">
-              {t('trader.radius')}: <span className="pt-num">{draft.radius}</span> miles
-            </label>
-            <input id="sf-radius" type="range" className="tr-range" min="1" max="50" value={draft.radius} onChange={(e) => set('radius')(Number(e.target.value))} />
-            <div className="pt-help">Customers further than this will not see you in radius search.</div>
-          </div>
+    <Panel className="sf-section" title={t('trader.tab.area')} description="Where you work. Customers outside it do not see you in search." footer={<SaveBar dirty={dirty} onSave={onSave} onDiscard={onDiscard} />}>
+      <SetRow label="Area on your listing" htmlFor="sf-area" help="Like Camden Town, NW1.">
+        <input {...describe('sf-area', true)} className="lw-input sf-w-md" value={draft.area} onChange={(e) => set('area')(e.target.value)} />
+      </SetRow>
+      <SetRow label={t('trader.servicePostcodes')} innerLabel help="Postcode districts, the first half only.">
+        <PostcodeChips id="sf-postcodes" value={draft.postcodes} onChange={set('postcodes')} />
+      </SetRow>
+      <SetRow label={t('trader.radius')} htmlFor="sf-radius" help="Distance from your base for radius search.">
+        <div className="sf-range">
+          <input {...describe('sf-radius', true)} type="range" className="tr-range" min="1" max="50" value={draft.radius} onChange={(e) => set('radius')(Number(e.target.value))} />
+          <output htmlFor="sf-radius" className="pt-num">{draft.radius} miles</output>
         </div>
-        <div className="tr-map" aria-label={`Map preview around ${city}`}>
-          <OpenStreetMapView city={city} locations={locations} radiusMiles={draft.radius} traders={[{ ...trader, radius: draft.radius }]} selectedId={trader.id} onSelectTrader={() => {}} />
-        </div>
+      </SetRow>
+      <div className="tr-map sf-map" aria-label={`Map preview around ${city}`}>
+        <OpenStreetMapView city={city} locations={locations} radiusMiles={draft.radius} traders={[{ ...trader, radius: draft.radius }]} selectedId={trader.id} onSelectTrader={() => {}} />
       </div>
     </Panel>
   );
 }
 
-function PortfolioTab({ draft, set, onSave }) {
+function PortfolioTab({ draft, set, dirty, onSave, onDiscard }) {
   const { t } = useTranslation();
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
@@ -297,34 +507,41 @@ function PortfolioTab({ draft, set, onSave }) {
 
   return (
     <Panel
+      className="sf-section"
       title={t('trader.tab.portfolio')}
-      description={`Photos of finished work, up to ${MAX_PHOTOS}. Resized for fast loading.`}
-      footer={<button type="button" className="lw-btn lw-btn-primary" onClick={onSave}>{t('action.save')}</button>}
+      description={`Photos of finished work, up to ${MAX_PHOTOS}. The first photo leads your listing.`}
+      footer={<SaveBar dirty={dirty} onSave={onSave} onDiscard={onDiscard} />}
     >
       {left > 0 && (
         <label
-          className="pt-drop"
+          className="pt-drop sf-drop"
           onDragOver={(e) => e.preventDefault()}
           onDrop={(e) => {
             e.preventDefault();
             addFiles(e.dataTransfer.files);
           }}
         >
-          <ImageIcon size={24} />
-          <strong>{busy ? 'Resizing…' : 'Drop photos here or choose files'}</strong>
-          <span>
-            {left} of {MAX_PHOTOS} slots left. JPG, PNG or WebP.
+          <ImageIcon size={20} />
+          <span className="sf-drop-text">
+            <strong>{busy ? 'Resizing…' : 'Drop photos here or choose files'}</strong>
+            <span>
+              {left} of {MAX_PHOTOS} slots left. JPG, PNG or WebP, resized for fast loading.
+            </span>
+          </span>
+          <span className="lw-btn lw-btn-outline lw-btn-sm" aria-hidden="true">
+            <UploadIcon size={14} /> Choose
           </span>
           <input type="file" accept="image/*" multiple className="visually-hidden" onChange={(e) => { addFiles(e.target.files); e.target.value = ''; }} />
         </label>
       )}
-      <div className={`pt-help ${err ? 'is-error' : ''}`}>{err}</div>
+      {err && <p className="pt-help is-error" role="alert">{err}</p>}
       {draft.portfolio.length > 0 && (
-        <ul className="tr-gallery">
+        <ul className="tr-gallery sf-gallery">
           {draft.portfolio.map((p, i) => (
             <li key={p.id}>
               <div className="tr-gallery-img">
                 <img src={p.src} alt={p.caption || `Portfolio photo ${i + 1}`} width="240" height="180" />
+                <span className="sf-order" aria-hidden="true">{i + 1}</span>
                 <button type="button" className="pt-iconbtn" aria-label={`Remove photo ${i + 1}`} onClick={() => set('portfolio')(draft.portfolio.filter((x) => x.id !== p.id))}>
                   <TrashIcon size={14} />
                 </button>
@@ -340,10 +557,11 @@ function PortfolioTab({ draft, set, onSave }) {
 }
 
 function BusinessTab({ trader, onSave }) {
-  const { t } = useTranslation();
   const company = isCompany(trader);
-  const [co, setCo] = useState({ ...emptyCompany(), ...(trader.company || {}) });
+  const initial = useMemo(() => ({ ...emptyCompany(), ...(trader.company || {}) }), [trader.company]);
+  const [co, setCo] = useState(initial);
   const [errors, setErrors] = useState({});
+  const changed = JSON.stringify(co) !== JSON.stringify(initial);
   const submit = () => {
     const e = validateCompany(co);
     setErrors(e);
@@ -356,24 +574,36 @@ function BusinessTab({ trader, onSave }) {
   };
   return (
     <Panel
+      className="sf-section"
       title="Business details"
       description="Legal details printed on your VAT invoices. Customers see your trading name."
       actions={<Badge tone="info">{ACCOUNT_TYPES[trader.accountType] || ACCOUNT_TYPES.sole_trader}</Badge>}
-      footer={company && <button type="button" className="lw-btn lw-btn-primary" onClick={submit}>{t('action.save')}</button>}
+      footer={
+        company && (
+          <SaveBar
+            dirty={changed}
+            onSave={submit}
+            onDiscard={() => {
+              setCo(initial);
+              setErrors({});
+            }}
+          />
+        )
+      }
     >
       {company ? (
-        <div className="pt-form">
+        <div className="pt-form sf-company">
           <CompanyFields value={co} onChange={setCo} errors={errors} prefix="bd" />
         </div>
       ) : (
         <>
-          <dl className="pt-dl">
-            <dt>Account type</dt>
-            <dd>{ACCOUNT_TYPES.sole_trader}</dd>
-            <dt>Trading name</dt>
-            <dd>{trader.name}</dd>
-          </dl>
-          <p className="pt-panel-note-top pt-muted">
+          <SetRow label="Account type">
+            <p className="sf-value">{ACCOUNT_TYPES.sole_trader}</p>
+          </SetRow>
+          <SetRow label="Trading name">
+            <p className="sf-value">{trader.name}</p>
+          </SetRow>
+          <p className="sf-note">
             Sole traders invoice in their own name, so there is nothing more to add here. If you incorporate as a limited company, contact support to switch account type and add admins and engineers to your team.
           </p>
         </>
@@ -388,63 +618,58 @@ function CredentialsTab({ trader }) {
   const { missing } = useRequiredDocs(trader);
   const [cert, setCert] = useState(trader.cert || '');
   const [insurance, setInsurance] = useState(trader.insurance || '');
+  const changed = cert.trim() !== (trader.cert || '') || insurance.trim() !== (trader.insurance || '');
   const extra = trader.documents.filter((d) => !requiredTypes(trader).includes(d.type));
   return (
     <Panel
+      className="sf-section"
       title={t('trader.tab.credentials')}
       description="Checked by our verification team. Approved documents earn the Verified badge."
       actions={<Badge tone={KYC_TONE[trader.kyc] || 'neutral'}>{t(`trader.kyc.${trader.kyc}`, trader.kyc)}</Badge>}
       footer={
-        <button
-          type="button"
-          className="lw-btn lw-btn-primary"
-          onClick={() => {
+        <SaveBar
+          dirty={changed}
+          onDiscard={() => {
+            setCert(trader.cert || '');
+            setInsurance(trader.insurance || '');
+          }}
+          onSave={() => {
             const res = updateStorefront({ cert: cert.trim(), insurance: insurance.trim() });
             if (res.ok) showToast('Credentials saved');
           }}
-        >
-          {t('action.save')}
-        </button>
+        />
       }
     >
-      <div className="pt-form">
-        <div className="pt-form-row">
-          <Field label={t('trader.cert')} htmlFor="cr-cert">
-            {(a) => <input {...a} className="lw-input" value={cert} onChange={(e) => setCert(e.target.value)} />}
-          </Field>
-          <Field label={t('trader.insurance')} htmlFor="cr-ins">
-            {(a) => <input {...a} className="lw-input" value={insurance} onChange={(e) => setInsurance(e.target.value)} />}
-          </Field>
-        </div>
-        <div className="pt-field">
-          <span className="pt-label">Required for a {isCompany(trader) ? 'limited company' : 'sole trader'}</span>
-          {missing.length > 0 && (
-            <p className="pt-help is-error" style={{ margin: 0 }}>
-              Still needed: {missing.join(', ')}.
-            </p>
-          )}
-          <RequiredDocsChecklist trader={trader} onUpload={(doc) => uploadDocument(doc)} />
-        </div>
-        {extra.length > 0 && (
-          <div className="pt-field">
-            <span className="pt-label">Other documents</span>
-            <ul className="tr-doclist">
-              {extra.map((d) => (
-                <li key={d.id}>
-                  <FileIcon size={16} />
-                  <span className="pt-cell-title">
-                    <strong>{d.name}</strong>
-                    <span>
-                      {d.type}, uploaded {fmtDate(d.uploaded)}
-                    </span>
+      <SetRow label={t('trader.cert')} htmlFor="cr-cert" help="Shown on your listing, like Gas Safe #123456.">
+        <input {...describe('cr-cert', true)} className="lw-input" value={cert} onChange={(e) => setCert(e.target.value)} />
+      </SetRow>
+      <SetRow label={t('trader.insurance')} htmlFor="cr-ins" help="Cover amount and insurer.">
+        <input {...describe('cr-ins', true)} className="lw-input" value={insurance} onChange={(e) => setInsurance(e.target.value)} />
+      </SetRow>
+      <SetRow
+        label="Required documents"
+        help={missing.length ? `Still needed: ${missing.join(', ')}.` : `Everything a ${isCompany(trader) ? 'limited company' : 'sole trader'} needs is on file.`}
+      >
+        <RequiredDocsChecklist trader={trader} onUpload={(doc) => uploadDocument(doc)} />
+      </SetRow>
+      {extra.length > 0 && (
+        <SetRow label="Other documents">
+          <ul className="tr-doclist">
+            {extra.map((d) => (
+              <li key={d.id}>
+                <FileIcon size={16} />
+                <span className="pt-cell-title">
+                  <strong>{d.name}</strong>
+                  <span>
+                    {d.type}, uploaded {fmtDate(d.uploaded)}
                   </span>
-                  <Badge tone={DOC_TONE[d.status]}>{t(`trader.doc.${d.status}`, d.status)}</Badge>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-      </div>
+                </span>
+                <Badge tone={DOC_TONE[d.status]}>{t(`trader.doc.${d.status}`, d.status)}</Badge>
+              </li>
+            ))}
+          </ul>
+        </SetRow>
+      )}
     </Panel>
   );
 }

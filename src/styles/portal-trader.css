@@ -1,4 +1,5 @@
-/* Hallmark · shape: app screen · genre: modern-minimal · theme: brand (design.md, locked) · scope: app · screens: trader onboarding, dashboard, pipeline, job room, schedule, storefront, reviews, billing, team, settings · signature: the leads pipeline board · states: loading, empty, error, full · v2.0.0 */
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: brand (design.md, locked) · scope: app · screens: trader onboarding, dashboard, pipeline, job room, schedule, storefront, reviews, billing, team, settings · signature: the leads pipeline board · states: loading, empty, error, full · modes: light+dark · v2.0.0 */
+/* Hallmark · redesign: full (dashboard) · screen: the reply queue leads, waiting time first; figures in one ledger line; day sheet with text dates · signature: the reply queue */
 /* Hallmark · pre-emit critique: P5 H4 E5 S4 R5 V4 · weakest: H, page heads fixed at the shared 25px; data carries each screen */
 /* Trader portal screens. Loaded after portal.css; tokens only, no literal colours or fonts. */
 
@@ -137,21 +138,137 @@
 .tr-list .pt-cell-title { flex: 1; min-width: 0; }
 .tr-list-end { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex-shrink: 0; }
 .pt-room .pt-form-row { grid-template-columns: minmax(0, 1fr); }
-.tr-date {
+
+/* Dashboard (redesign: full). The reply queue leads; figures sit in one ledger line; panels hold the rest. */
+.tr-ledger {
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  width: 48px;
-  height: 48px;
-  flex-shrink: 0;
-  border-radius: var(--radius-sm);
-  background: var(--color-accent-tint);
-  color: var(--color-accent);
-  font-size: var(--text-xs);
-  line-height: 1.1;
+  flex-wrap: wrap;
+  margin: 0 0 var(--space-lg);
+  padding: 0 0 var(--space-md);
+  border-bottom: var(--rule-hair) solid var(--color-rule);
 }
-.tr-date b { font-family: var(--font-display); font-size: var(--text-lg); font-variant-numeric: tabular-nums; }
+.tr-ledger > div {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 2px;
+  min-width: 0;
+  padding-inline: var(--space-lg);
+}
+.tr-ledger > div:first-child { padding-inline-start: 0; }
+.tr-ledger > div + div { border-inline-start: var(--rule-hair) solid var(--color-rule); }
+.tr-ledger dt { color: var(--color-muted); font-size: var(--text-xs); white-space: nowrap; }
+.tr-ledger dd {
+  margin: 0;
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2xs);
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: var(--display-weight);
+  line-height: 1.2;
+  color: var(--color-ink);
+  font-variant-numeric: tabular-nums;
+}
+.tr-ledger dd small { font-family: var(--font-body); font-size: var(--text-xs); font-weight: 500; color: var(--color-muted); }
+
+/* One leading column shared by the queue (a table) and the day sheet (a list), so both start on one edge */
+.tr-dash { --tr-lead: 7rem; }
+.tr-queue .pt-table td { padding-block: var(--space-md); }
+.tr-customer .pt-cell-title span:first-child { color: var(--color-ink); font-size: var(--text-sm); }
+@media (min-width: 60.01rem) {
+  .tr-queue .pt-table--stack td:nth-child(2) .pt-cell-title { min-width: 140px; }
+}
+.tr-wait {
+  width: calc(var(--tr-lead) + var(--space-lg));
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: var(--display-weight);
+  line-height: 1.2;
+  color: var(--color-ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.tr-urgent { color: var(--color-error); font-weight: 600; }
+
+.tr-sheet { list-style: none; margin: 0; padding: 0; }
+.tr-sheet li {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-md);
+  padding: var(--space-md) var(--space-lg);
+  border-bottom: var(--rule-hair) solid var(--color-rule);
+}
+.tr-sheet li:last-child { border-bottom: 0; }
+.tr-sheet .pt-cell-title { flex: 1; min-width: 0; }
+.tr-sheet-when {
+  width: calc(var(--tr-lead) + var(--space-2xs) - var(--space-md));
+  flex-shrink: 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Empty panels on the dashboard are one quiet block, start-aligned, not a centred poster */
+.tr-dash .pt-empty {
+  align-items: flex-start;
+  gap: var(--space-2xs);
+  padding: var(--space-md) var(--space-lg);
+  text-align: start;
+}
+.tr-dash .pt-empty > svg { display: none; }
+/* A state, not a second heading: body face, regular weight, one step quieter */
+.tr-dash .pt-empty h3 { font-family: var(--font-body); font-size: var(--text-sm); font-weight: 500; letter-spacing: 0; color: var(--color-ink-2); }
+.tr-dash .pt-empty p { margin: 0; font-size: var(--text-xs); }
+
+/* Team: flush like its neighbours; one row per fact, label left, figure right, rows padded like .tr-list */
+.tr-facts { margin: 0; }
+.tr-facts > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-md);
+  padding: var(--space-sm) var(--space-lg);
+  border-bottom: var(--rule-hair) solid var(--color-rule);
+}
+.tr-facts > div:last-child { border-bottom: 0; }
+.tr-facts dt { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2xs); min-width: 0; color: var(--color-ink-2); white-space: nowrap; }
+.tr-facts dd {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-md);
+  font-weight: var(--display-weight);
+  color: var(--color-ink);
+  font-variant-numeric: tabular-nums;
+}
+.tr-facts-link { display: inline-flex; align-items: center; gap: var(--space-2xs); min-height: 28px; font-size: var(--text-xs); font-weight: 600; }
+
+@media (max-width: 60rem) {
+  /* Figures stay one quiet line and scroll sideways, so the queue reaches the first screen */
+  .tr-ledger { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: var(--space-sm); margin-bottom: var(--space-md); }
+  .tr-ledger::-webkit-scrollbar { display: none; }
+  .tr-ledger > div { flex: none; padding-inline: var(--space-md); }
+  .tr-ledger dd { font-size: var(--text-md); }
+
+  /* Queue rows on a phone: the wait first and start-aligned, then the request, then customer and stage on one line */
+  .tr-queue .pt-table--stack tr { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2xs) var(--space-sm); }
+  .tr-queue .pt-table--stack td { width: auto; }
+  .tr-queue .pt-table--stack td.tr-wait,
+  .tr-queue .pt-table--stack td:nth-child(2) { flex-basis: 100%; }
+  .tr-queue .pt-table--stack td.tr-wait,
+  .tr-queue .pt-table--stack td.tr-customer,
+  .tr-queue .pt-table--stack td.tr-stage { justify-content: flex-start; text-align: start; }
+  .tr-queue .pt-table--stack td.tr-wait::before,
+  .tr-queue .pt-table--stack td.tr-customer::before,
+  .tr-queue .pt-table--stack td.tr-stage::before { content: none; }
+  .tr-queue .pt-table--stack td.tr-customer .pt-cell-title { flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: var(--space-xs); }
+  .tr-wait { width: auto; font-size: var(--text-md); }
+
+  .tr-sheet li { flex-wrap: wrap; padding-inline: var(--space-md); }
+  .tr-sheet-when { width: 100%; }
+  .tr-facts > div { padding-inline: var(--space-md); }
+}
 
 /* Leads toolbar */
 .tr-leadbar { display: flex; align-items: center; gap: var(--space-sm); flex-wrap: wrap; margin-bottom: var(--space-md); }

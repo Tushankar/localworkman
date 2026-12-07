@@ -2,6 +2,26 @@
  {
   "mode": "redesign",
   "depth": "full",
+  "scope": "app",
+  "shape": "app screen",
+  "theme": "brand",
+  "screen": "trader dashboard",
+  "signature": "the reply queue, waiting time first",
+  "sections": [
+   "ledger line",
+   "reply queue",
+   "day sheet",
+   "payouts",
+   "invoices awaiting payment",
+   "team"
+  ],
+  "waived": [],
+  "prompt": "trader dashboard for UK trade businesses; reply to waiting customers",
+  "date": "2026-12-02"
+ },
+ {
+  "mode": "redesign",
+  "depth": "full",
   "scope": "page",
   "shape": "Offer + Form",
   "theme": "brand",

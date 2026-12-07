@@ -12,6 +12,8 @@ import {
   CardIcon,
   ChartIcon,
   ChatIcon,
+  ChevronRightIcon,
+  ExternalLinkIcon,
   FileIcon,
   FlagIcon,
   GlobeIcon,
@@ -21,11 +23,13 @@ import {
   ListIcon,
   LogoutIcon,
   MenuIcon,
+  PanelLeftIcon,
   PinIcon,
   PlusIcon,
   ScaleIcon,
   SearchIcon,
   SettingsIcon,
+  SlidersIcon,
   StarIcon,
   StoreIcon,
   TagIcon,
@@ -74,7 +78,7 @@ function useNav(role) {
         { to: '/trader/schedule', key: 'nav.schedule', icon: CalendarIcon },
         ...(businessLinks.length > 0 ? [{ group: 'Business' }, ...businessLinks] : []),
         { group: 'Account' },
-        { to: '/trader/settings', key: 'nav.settings', icon: SettingsIcon },
+        { to: '/trader/settings', key: 'nav.settings', icon: SlidersIcon },
       ];
     }
     const openFlags = rawState.moderationQueue.filter((m) => m.status === 'Open').length;
@@ -95,23 +99,27 @@ function useNav(role) {
       { to: '/admin/categories', key: 'nav.categories', icon: TagIcon },
       { to: '/admin/locations', key: 'nav.locations', icon: PinIcon },
       { to: '/admin/languages', key: 'nav.languages', icon: GlobeIcon },
-      { to: '/admin/settings', key: 'nav.platformSettings', icon: SettingsIcon },
+      { to: '/admin/settings', key: 'nav.platformSettings', icon: SlidersIcon },
       { to: '/admin/audit', key: 'nav.audit', icon: ListIcon },
     ];
   }, [role, rawState, currentUser, myTrader, myJobs]);
 }
 
-function NavItems({ items }) {
+// In the collapsed rail the label stays in the DOM (visually hidden) so each
+// link keeps its accessible name; `title` gives sighted users a tooltip.
+function NavItems({ items, rail }) {
   const { t } = useTranslation();
   return items.map((it) =>
     it.group ? (
-      <div key={it.group} className="pt-nav-group">
+      <div key={it.group} className="pt-nav-group" aria-hidden={rail || undefined}>
         {it.group}
       </div>
     ) : (
-      <NavLink key={it.to} to={it.to} end={it.end} className="pt-nav-link">
-        <it.icon size={18} />
-        <span>{t(it.key)}</span>
+      <NavLink key={it.to} to={it.to} end={it.end} className="pt-nav-link" title={rail ? t(it.key) : undefined}>
+        <span className="pt-nav-ico">
+          <it.icon size={18} />
+        </span>
+        <span className="pt-nav-label">{t(it.key)}</span>
         {it.count > 0 && (
           <span className="pt-nav-count">
             {it.count}
@@ -120,6 +128,59 @@ function NavItems({ items }) {
         )}
       </NavLink>
     )
+  );
+}
+
+// Keep a group heading only when at least one of its links matches
+function filterNav(items, query, t) {
+  const q = query.trim().toLowerCase();
+  if (!q) return items;
+  const out = [];
+  let group = null;
+  items.forEach((it) => {
+    if (it.group) {
+      group = it;
+      return;
+    }
+    if (!t(it.key).toLowerCase().includes(q)) return;
+    if (group) {
+      out.push(group);
+      group = null;
+    }
+    out.push(it);
+  });
+  return out;
+}
+
+const RAIL_KEY = 'lw.sidebar.rail';
+function readRail() {
+  try {
+    return window.localStorage.getItem(RAIL_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+// Trader: business name and subscription state, linking to Billing when allowed
+const SUB_LABEL = { active: 'shell.subActive', past_due: 'shell.subPastDue', paused: 'shell.subPaused' };
+function TraderAccount() {
+  const { t } = useTranslation();
+  const { rawState, currentUser, myTrader } = useMarketplace();
+  if (!myTrader) return null;
+  const status = effectiveSubscription(myTrader, rawState.settings);
+  const subKey = SUB_LABEL[status];
+  const body = (
+    <span className="pt-side-acct-text">
+      <span className="pt-side-acct-name">{myTrader.name}</span>
+      {subKey && <span className={`pt-side-acct-sub${status === 'active' ? '' : ' is-warn'}`}>{t(subKey)}</span>}
+    </span>
+  );
+  if (!hasTraderPermission(currentUser, 'billing')) return <div className="pt-side-acct">{body}</div>;
+  return (
+    <Link to="/trader/billing" className="pt-side-acct">
+      {body}
+      <ChevronRightIcon size={16} strokeWidth={2} />
+    </Link>
   );
 }
 
@@ -140,8 +201,21 @@ export default function PortalShell({ role }) {
   const { logout } = useMarketplace();
   const items = useNav(role);
   const [drawer, setDrawer] = useState(false);
+  const [rail, setRail] = useState(readRail);
+  const [query, setQuery] = useState('');
+  const navigate = useNavigate();
   const { pathname } = useLocation();
   const active = useActiveLabel(items);
+  const shown = useMemo(() => (rail ? items : filterNav(items, query, t)), [rail, items, query, t]);
+  const toggleRail = () =>
+    setRail((r) => {
+      try {
+        window.localStorage.setItem(RAIL_KEY, r ? '0' : '1');
+      } catch {
+        /* storage blocked: the choice lasts for this visit only */
+      }
+      return !r;
+    });
 
   useEffect(() => setDrawer(false), [pathname]);
   useEffect(() => {
@@ -189,24 +263,71 @@ export default function PortalShell({ role }) {
   }
 
   return (
-    <div className={`pt-app pt-app--side ${drawer ? 'is-drawer-open' : ''}`}>
+    <div className={`pt-app pt-app--side${rail ? ' pt-app--rail' : ''}${drawer ? ' is-drawer-open' : ''}`}>
       <a href="#pt-main" className="visually-hidden">Skip to content</a>
       <aside className="pt-side" aria-label={`${roleLabel} navigation`}>
         <div className="pt-side-head">
           <Link to={portalPathFor(role)} className="pt-brand" aria-label="Local Workman dashboard">
-            <img src={logoImg} alt="" width="131" height="32" />
+            <img src={logoImg} alt="" width="248" height="83" />
           </Link>
           <div className="pt-role">{roleLabel} portal</div>
         </div>
+        {role === 'trader' && <TraderAccount />}
+        {role === 'admin' && (
+          <form
+            role="search"
+            className="pt-side-search"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const first = shown.find((i) => i.to);
+              if (first) {
+                navigate(first.to);
+                setQuery('');
+              }
+            }}
+          >
+            <SearchIcon size={16} />
+            <label htmlFor="pt-side-jump" className="visually-hidden">
+              {t('nav.jumpTo')}
+            </label>
+            <input
+              id="pt-side-jump"
+              type="search"
+              value={query}
+              placeholder={t('nav.jumpTo')}
+              autoComplete="off"
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => e.key === 'Escape' && setQuery('')}
+            />
+          </form>
+        )}
         <nav className="pt-nav">
-          <NavItems items={items} />
+          <NavItems items={shown} rail={rail} />
+          {shown.length === 0 && <p className="pt-nav-empty">{t('nav.noMatch')}</p>}
         </nav>
         <div className="pt-side-foot">
-          <Link to="/" className="pt-nav-link">
-            <GlobeIcon size={18} /> {t('nav.viewSite')}
+          <Link to="/" className="pt-nav-link" title={rail ? t('nav.viewSite') : undefined}>
+            <span className="pt-nav-ico">
+              <ExternalLinkIcon size={18} />
+            </span>
+            <span className="pt-nav-label">{t('nav.viewSite')}</span>
           </Link>
-          <button type="button" className="pt-nav-link" onClick={logout}>
-            <LogoutIcon size={18} /> {t('nav.signOut')}
+          <button type="button" className="pt-nav-link" title={rail ? t('nav.signOut') : undefined} onClick={logout}>
+            <span className="pt-nav-ico">
+              <LogoutIcon size={18} />
+            </span>
+            <span className="pt-nav-label">{t('nav.signOut')}</span>
+          </button>
+          <button
+            type="button"
+            className="pt-nav-link pt-rail-toggle"
+            title={rail ? t('nav.expand') : undefined}
+            onClick={toggleRail}
+          >
+            <span className="pt-nav-ico">
+              <PanelLeftIcon size={18} open={!rail} />
+            </span>
+            <span className="pt-nav-label">{rail ? t('nav.expand') : t('nav.collapse')}</span>
           </button>
         </div>
       </aside>

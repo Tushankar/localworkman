@@ -199,6 +199,13 @@ export const PlusIcon = (p) => (
 export const SlidersIcon = (p) => (
   <Svg {...p}><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6" /></Svg>
 );
+export const ExternalLinkIcon = (p) => (
+  <Svg {...p}><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" /></Svg>
+);
+// Sidebar collapse/expand; `open` points the chevron back toward the panel
+export const PanelLeftIcon = ({ open = true, ...p }) => (
+  <Svg {...p}><rect x="3" y="4" width="18" height="16" rx="2" /><path d={open ? 'M9 4v16M16 9l-3 3 3 3' : 'M9 4v16M13 9l3 3-3 3'} /></Svg>
+);
 export const ChevronDownIcon = (p) => (
   <Svg {...p}><path d="M6 9l6 6 6-6" /></Svg>
 );
