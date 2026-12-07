@@ -69,13 +69,16 @@ button, input, select, textarea { font: inherit; }
 :root[data-theme="dark"] .lw-modal-backdrop { background: var(--color-scrim); }
 /* Klarna's mark keeps its dark wordmark on pink */
 :root[data-theme="dark"] .pt-klarna-mark { color: var(--color-klarna-ink); }
-/* Category icon tiles: dark tiles; the icons' dark ink outlines and navy parts are lifted so they read on them */
+/* Category icon tiles: dark tiles. The icons' ink outlines become a mid slate, dark enough to keep the
+ * detail lines inside their light fills (faces, windows, teeth) and light enough to read on the dark tile;
+ * the art is dimmed a touch so its pale fills don't glare on black */
 :root[data-theme="dark"] .lw-cat-box { background: var(--color-paper); border-color: var(--color-rule); }
 :root[data-theme="dark"] .lw-cat-item:hover .lw-cat-box { border-color: var(--color-rule-strong); box-shadow: none; }
 :root[data-theme="dark"] .lw-cat-box.is-more { background: var(--color-paper); border-color: var(--color-rule-strong); color: var(--color-ink); }
-:root[data-theme="dark"] .lw-cat-box svg [stroke="#1E293B"] { stroke: oklch(84% 0.01 250); }
-:root[data-theme="dark"] .lw-cat-box svg [fill="#1E293B"] { fill: oklch(68% 0.01 250); }
-:root[data-theme="dark"] .lw-cat-box svg [stroke="#0F3C78"] { stroke: oklch(72% 0.04 250); }
+:root[data-theme="dark"] .lw-cat-box svg { filter: brightness(0.9) saturate(1.15); }
+:root[data-theme="dark"] .lw-cat-box svg [stroke="#1E293B"] { stroke: oklch(52% 0.02 250); }
+:root[data-theme="dark"] .lw-cat-box svg [fill="#1E293B"] { fill: oklch(52% 0.02 250); }
+:root[data-theme="dark"] .lw-cat-box svg [stroke="#0F3C78"] { stroke: oklch(56% 0.06 250); }
 :root[data-theme="dark"] .lw-cat-box svg :not(text)[fill="#0F3C78"] { fill: oklch(46% 0.05 250); }
 /* OpenStreetMap tiles: invert to a dark basemap; markers and popups stay as drawn */
 :root[data-theme="dark"] .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(0.92) contrast(0.88) saturate(0.6); }
