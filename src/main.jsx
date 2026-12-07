@@ -18,6 +18,8 @@ import './styles/trader-ui.css';
 import './styles/portal-admin.css';
 import './styles/auth.css';
 import './styles/content.css';
+// Last: lifts every card onto a soft floating shadow (see elevation.css)
+import './styles/elevation.css';
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

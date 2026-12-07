@@ -69,6 +69,9 @@
   --radius-sm: 8px; --radius-card: 12px; --radius-lg: 16px; --radius-pill: 999px;
   --rule-hair: 1px;
   --shadow-card: 0 1px 3px oklch(22% 0.04 250 / 0.06), 0 1px 2px oklch(22% 0.04 250 / 0.04);
+  /* Floating surface: a tight contact shadow plus a wide, soft navy-tinted ambient (elevation.css) */
+  --shadow-float: 0 1px 2px oklch(22% 0.04 250 / 0.04), 0 6px 20px -4px oklch(22% 0.04 250 / 0.09), 0 2px 6px -2px oklch(22% 0.04 250 / 0.04);
+  --shadow-float-hover: 0 2px 4px oklch(22% 0.04 250 / 0.05), 0 16px 36px -6px oklch(22% 0.04 250 / 0.15), 0 4px 10px -4px oklch(22% 0.04 250 / 0.06);
   --shadow-elevated: 0 4px 6px oklch(22% 0.04 250 / 0.05), 0 10px 24px oklch(22% 0.04 250 / 0.1);
   --shadow-soft: 0 0 0 1px oklch(22% 0.04 250 / 0.05), 0 2px 4px oklch(22% 0.04 250 / 0.03), 0 12px 28px oklch(22% 0.04 250 / 0.08);
   --shadow-featured: 0 12px 36px oklch(16% 0.05 250 / 0.24);
@@ -153,6 +156,9 @@
   --color-map-ground: oklch(13% 0.006 250);
 
   --shadow-card: inset 0 0 0 1px var(--color-rule);
+  /* Floating cards already carry a hairline border; on pitch black the edge is the elevation */
+  --shadow-float: none;
+  --shadow-float-hover: none;
   --shadow-elevated: inset 0 0 0 1px var(--color-rule-strong);
   --shadow-soft: inset 0 0 0 1px var(--color-rule);
   --shadow-featured: inset 0 0 0 1px var(--color-rule-strong);

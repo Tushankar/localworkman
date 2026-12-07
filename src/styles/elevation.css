@@ -1,0 +1,70 @@
+/*
+ * Elevation: every card-like surface floats on a soft, layered shadow (--shadow-float, tokens.css)
+ * instead of sitting flat on a border. Loaded last so it wins over each sheet's flat defaults;
+ * hover, dark-mode and state rules elsewhere keep priority through their higher specificity.
+ * Dark mode resolves the tokens to none, so the hairline borders stay the only edge there.
+ */
+
+/* Resting cards and panels */
+.lw-card,
+.lw-section-box,
+.lw-showcase-panel,
+.lw-activity-card,
+.lw-editorial-card,
+.lw-mini-card,
+.lw-story-item,
+.lw-vetting-item,
+.lw-dispute-card,
+.lw-results,
+.lw-mapview-list,
+.lw-rail,
+.filter-card,
+.pt-panel,
+.pt-progress-card,
+.ct-side-card,
+.ct-panel,
+.ct-form-card,
+.ct-card,
+.tu-quote-card {
+  box-shadow: var(--shadow-float);
+}
+
+/* With a shadow doing the lifting, the strong outlines read heavy: soften them in light mode */
+:root:not([data-theme="dark"]) :is(.lw-section-box, .lw-showcase-panel, .lw-activity-card, .lw-mini-card) {
+  border-color: var(--color-rule);
+}
+
+/* Clickable cards rise a little on hover */
+.lw-editorial-card,
+.lw-mini-card,
+.ct-card,
+.tu-card {
+  transition: box-shadow var(--dur-short) var(--ease-out), border-color var(--dur-short) var(--ease-out), transform var(--dur-short) var(--ease-out);
+}
+:is(.lw-editorial-card, .lw-mini-card, .ct-card, .lw-story-item, .lw-vetting-item, .lw-dispute-card):hover,
+a.tu-card:hover {
+  box-shadow: var(--shadow-float-hover);
+}
+:is(.lw-editorial-card, .lw-mini-card, .ct-card):hover {
+  transform: translateY(-2px);
+}
+
+/* Nested panels (a panel inside a panel) stay flat so shadows never stack */
+.pt-panel .pt-panel,
+.lw-card .lw-card {
+  box-shadow: none;
+}
+
+/* Full-bleed results on phones have no side edges to float from */
+@media (max-width: 600px) {
+  .lw-results,
+  .lw-mapview-list {
+    box-shadow: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.lw-editorial-card, .lw-mini-card, .ct-card):hover {
+    transform: none;
+  }
+}
