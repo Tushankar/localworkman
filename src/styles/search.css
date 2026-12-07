@@ -550,7 +550,7 @@
   transition: transform var(--dur-short) var(--ease-out);
 }
 .lw-switch-filter input[type="checkbox"]:checked {
-  background: var(--color-accent);
+  background: var(--color-accent-fill);
 }
 .lw-switch-filter input[type="checkbox"]:checked::after {
   transform: translateX(16px);
@@ -690,7 +690,7 @@
 }
 .lw-pin-num.is-selected,
 .lw-mapview-rows li.is-selected .lw-pin-num {
-  background: var(--color-accent);
+  background: var(--color-accent-fill);
 }
 
 .lw-result-main {
@@ -1247,8 +1247,8 @@
   border-color: var(--color-ink);
 }
 .osm-price-pin.is-selected {
-  background: var(--color-accent);
-  color: var(--color-accent-ink);
+  background: var(--color-accent-fill);
+  color: var(--color-accent-fill-ink);
   border-color: var(--color-accent);
   transform: translate(-50%, calc(-100% - 8px)) scale(1.06);
   box-shadow: var(--shadow-elevated);
@@ -1320,7 +1320,7 @@
 }
 .osm-price-pin.is-numbered.is-selected,
 .osm-price-pin.is-numbered.is-selected::after {
-  background: var(--color-accent);
+  background: var(--color-accent-fill);
 }
 
 /* ---------- Responsive ---------- */

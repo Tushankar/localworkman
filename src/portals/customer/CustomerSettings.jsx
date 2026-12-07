@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { PlusIcon } from '../../components/Icons';
 import { LANGUAGE_OPTIONS } from '../../constants/i18n';
 import { useMarketplace } from '../../hooks/useMarketplace';
-import { Dialog, Field, Switch, Tabs, useUrlState } from '../../portal/ui';
+import { Dialog, Field, Switch, useUrlState } from '../../portal/ui';
 import { UK_POSTCODE } from '../../utils/validators';
 import { normalisePostcode } from './customerData';
 
@@ -12,7 +12,7 @@ const RADII = [1, 3, 5, 10, 25, 50];
 /** One tab's content: a short heading line, then its controls. */
 function Section({ id, title, description, children }) {
   return (
-    <section className="cu-set" id={`set-${id}`} role="tabpanel" aria-labelledby={`set-${id}-h`}>
+    <section className="cu-set" id={`set-${id}`} role="tabpanel" aria-labelledby={`set-tab-${id}`}>
       <div className="cu-set-head">
         <h2 id={`set-${id}-h`}>{title}</h2>
         {description && <p>{description}</p>}
@@ -338,6 +338,17 @@ export default function CustomerSettings() {
   const active = TABS.find((x) => x.value === tab) || TABS[0];
   const addressCount = currentUser.addresses?.length || 0;
 
+  // Up/Down (and Left/Right) move between tabs, Home/End jump to the ends
+  const onNavKey = (e) => {
+    const i = TABS.indexOf(active);
+    const next = { ArrowDown: i + 1, ArrowRight: i + 1, ArrowUp: i - 1, ArrowLeft: i - 1, Home: 0, End: TABS.length - 1 }[e.key];
+    if (next == null) return;
+    e.preventDefault();
+    const target = TABS[(next + TABS.length) % TABS.length];
+    setTab(target.value);
+    document.getElementById(`set-tab-${target.value}`)?.focus();
+  };
+
   return (
     <>
       <header className="cu-head">
@@ -349,14 +360,31 @@ export default function CustomerSettings() {
           Signed in as <strong>{currentUser.email}</strong>
         </p>
       </header>
-      <Tabs
-        label="Settings"
-        value={active.value}
-        onChange={setTab}
-        tabs={TABS.map(({ value, label }) => ({ value, label, count: value === 'addresses' && addressCount ? addressCount : undefined }))}
-      />
       <div className="cu-settings">
-        <active.Panel key={active.value} />
+        <div className="cu-set-nav" role="tablist" aria-label="Settings" aria-orientation="vertical" onKeyDown={onNavKey}>
+          {TABS.map(({ value, label }) => {
+            const selected = value === active.value;
+            return (
+              <button
+                key={value}
+                id={`set-tab-${value}`}
+                type="button"
+                role="tab"
+                aria-selected={selected}
+                aria-controls={`set-${value}`}
+                tabIndex={selected ? 0 : -1}
+                className="cu-set-tab"
+                onClick={() => setTab(value)}
+              >
+                <span>{label}</span>
+                {value === 'addresses' && addressCount > 0 && <span className="cu-set-tab-count">{addressCount}</span>}
+              </button>
+            );
+          })}
+        </div>
+        <div className="cu-set-panel">
+          <active.Panel key={active.value} />
+        </div>
       </div>
     </>
   );

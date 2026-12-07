@@ -73,7 +73,7 @@ function useNav(role) {
       return [
         { group: 'Workspace' },
         { to: '/trader', key: 'nav.dashboard', icon: GridIcon, end: true },
-        { to: '/trader/leads', key: canLeads ? 'nav.leads' : 'nav.myJobs', icon: InboxIcon, count: newLeads, match: ['/trader/jobs'] },
+        { to: '/trader/leads', key: canLeads ? 'nav.leads' : 'nav.myJobs', icon: InboxIcon, count: newLeads, hot: true, match: ['/trader/jobs'] },
         { to: '/trader/messages', key: 'nav.messages', icon: ChatIcon, count: unreadMsgs },
         { to: '/trader/schedule', key: 'nav.schedule', icon: CalendarIcon },
         ...(businessLinks.length > 0 ? [{ group: 'Business' }, ...businessLinks] : []),
@@ -94,7 +94,7 @@ function useNav(role) {
       { group: 'Operations' },
       { to: '/admin/jobs', key: 'nav.allJobs', icon: BriefcaseIcon },
       { to: '/admin/moderation', key: 'nav.moderation', icon: FlagIcon, count: openFlags },
-      { to: '/admin/disputes', key: 'nav.disputes', icon: ScaleIcon, count: openDisputes },
+      { to: '/admin/disputes', key: 'nav.disputes', icon: ScaleIcon, count: openDisputes, hot: true },
       { group: 'Configuration' },
       { to: '/admin/categories', key: 'nav.categories', icon: TagIcon },
       { to: '/admin/locations', key: 'nav.locations', icon: PinIcon },
@@ -117,11 +117,11 @@ function NavItems({ items, rail }) {
     ) : (
       <NavLink key={it.to} to={it.to} end={it.end} className="pt-nav-link" title={rail ? t(it.key) : undefined}>
         <span className="pt-nav-ico">
-          <it.icon size={18} />
+          <it.icon size={16} />
         </span>
         <span className="pt-nav-label">{t(it.key)}</span>
         {it.count > 0 && (
-          <span className="pt-nav-count">
+          <span className={`pt-nav-count${it.hot ? ' is-hot' : ''}`}>
             {it.count}
             <span className="visually-hidden"> open</span>
           </span>
@@ -161,6 +161,11 @@ function readRail() {
   }
 }
 
+function initialsOf(name = '') {
+  const words = String(name).replace(/&/g, ' ').trim().split(/\s+/).filter(Boolean);
+  return ((words[0]?.[0] || '') + (words[1]?.[0] || '')).toUpperCase() || '?';
+}
+
 // Trader: business name and subscription state, linking to Billing when allowed
 const SUB_LABEL = { active: 'shell.subActive', past_due: 'shell.subPastDue', paused: 'shell.subPaused' };
 function TraderAccount() {
@@ -170,10 +175,15 @@ function TraderAccount() {
   const status = effectiveSubscription(myTrader, rawState.settings);
   const subKey = SUB_LABEL[status];
   const body = (
-    <span className="pt-side-acct-text">
-      <span className="pt-side-acct-name">{myTrader.name}</span>
-      {subKey && <span className={`pt-side-acct-sub${status === 'active' ? '' : ' is-warn'}`}>{t(subKey)}</span>}
-    </span>
+    <>
+      <span className="pt-side-mark" aria-hidden="true">
+        {initialsOf(myTrader.name)}
+      </span>
+      <span className="pt-side-acct-text">
+        <span className="pt-side-acct-name">{myTrader.name}</span>
+        {subKey && <span className={`pt-side-acct-sub${status === 'active' ? ' is-ok' : ' is-warn'}`}>{t(subKey)}</span>}
+      </span>
+    </>
   );
   if (!hasTraderPermission(currentUser, 'billing')) return <div className="pt-side-acct">{body}</div>;
   return (
@@ -198,8 +208,9 @@ function useActiveLabel(items) {
 export default function PortalShell({ role }) {
   const logoImg = useLogo();
   const { t } = useTranslation();
-  const { logout } = useMarketplace();
+  const { logout, currentUser } = useMarketplace();
   const items = useNav(role);
+  const jumpRef = useRef(null);
   const [drawer, setDrawer] = useState(false);
   const [rail, setRail] = useState(readRail);
   const [query, setQuery] = useState('');
@@ -224,6 +235,19 @@ export default function PortalShell({ role }) {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [drawer]);
+  // Admin: "/" focuses the jump box unless the user is already typing somewhere
+  useEffect(() => {
+    if (role !== 'admin' || rail) return undefined;
+    const onKey = (e) => {
+      if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
+      const el = document.activeElement;
+      if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
+      e.preventDefault();
+      jumpRef.current?.focus();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [role, rail]);
 
   const roleLabel = t(role === 'customer' ? 'shell.portalCustomer' : role === 'trader' ? 'shell.portalTrader' : 'shell.portalAdmin');
 
@@ -268,9 +292,8 @@ export default function PortalShell({ role }) {
       <aside className="pt-side" aria-label={`${roleLabel} navigation`}>
         <div className="pt-side-head">
           <Link to={portalPathFor(role)} className="pt-brand" aria-label="Local Workman dashboard">
-            <img src={logoImg} alt="" width="248" height="83" />
+            <img src={logoImg} alt="" width="228" height="76" />
           </Link>
-          <div className="pt-role">{roleLabel} portal</div>
         </div>
         {role === 'trader' && <TraderAccount />}
         {role === 'admin' && (
@@ -291,14 +314,25 @@ export default function PortalShell({ role }) {
               {t('nav.jumpTo')}
             </label>
             <input
+              ref={jumpRef}
               id="pt-side-jump"
               type="search"
               value={query}
               placeholder={t('nav.jumpTo')}
               autoComplete="off"
+              aria-keyshortcuts="/"
               onChange={(e) => setQuery(e.target.value)}
-              onKeyDown={(e) => e.key === 'Escape' && setQuery('')}
+              onKeyDown={(e) => {
+                if (e.key !== 'Escape') return;
+                setQuery('');
+                e.currentTarget.blur();
+              }}
             />
+            {!query && (
+              <kbd className="pt-side-kbd" aria-hidden="true">
+                /
+              </kbd>
+            )}
           </form>
         )}
         <nav className="pt-nav">
@@ -308,27 +342,36 @@ export default function PortalShell({ role }) {
         <div className="pt-side-foot">
           <Link to="/" className="pt-nav-link" title={rail ? t('nav.viewSite') : undefined}>
             <span className="pt-nav-ico">
-              <ExternalLinkIcon size={18} />
+              <ExternalLinkIcon size={16} />
             </span>
             <span className="pt-nav-label">{t('nav.viewSite')}</span>
           </Link>
-          <button type="button" className="pt-nav-link" title={rail ? t('nav.signOut') : undefined} onClick={logout}>
-            <span className="pt-nav-ico">
-              <LogoutIcon size={18} />
-            </span>
-            <span className="pt-nav-label">{t('nav.signOut')}</span>
-          </button>
           <button
             type="button"
             className="pt-nav-link pt-rail-toggle"
             title={rail ? t('nav.expand') : undefined}
+            aria-expanded={!rail}
             onClick={toggleRail}
           >
             <span className="pt-nav-ico">
-              <PanelLeftIcon size={18} open={!rail} />
+              <PanelLeftIcon size={16} open={!rail} />
             </span>
             <span className="pt-nav-label">{rail ? t('nav.expand') : t('nav.collapse')}</span>
           </button>
+          {currentUser && (
+            <div className="pt-side-user">
+              <span className="pt-side-avatar" aria-hidden="true" title={rail ? currentUser.name : undefined}>
+                {initialsOf(currentUser.name)}
+              </span>
+              <span className="pt-side-user-text">
+                <span className="pt-side-user-name">{currentUser.name}</span>
+                <span className="pt-side-user-role">{roleLabel}</span>
+              </span>
+              <button type="button" className="pt-side-signout" aria-label={t('nav.signOut')} title={t('nav.signOut')} onClick={logout}>
+                <LogoutIcon size={16} />
+              </button>
+            </div>
+          )}
         </div>
       </aside>
       <button type="button" className="pt-drawer-backdrop" aria-label={t('action.close')} tabIndex={-1} onClick={() => setDrawer(false)} />

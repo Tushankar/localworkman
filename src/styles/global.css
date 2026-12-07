@@ -139,14 +139,14 @@
   cursor: progress;
 }
 .lw-btn-primary {
-  background: var(--color-accent);
-  color: var(--color-accent-ink);
-  border-color: var(--color-accent);
+  background: var(--color-accent-fill);
+  color: var(--color-accent-fill-ink);
+  border-color: var(--color-accent-fill);
   box-shadow: var(--shadow-btn-primary);
 }
 .lw-btn-primary:hover:not(:disabled) {
-  background: var(--color-accent-hover);
-  border-color: var(--color-accent-hover);
+  background: var(--color-accent-fill-hover);
+  border-color: var(--color-accent-fill-hover);
   box-shadow: var(--shadow-btn-primary-hover);
 }
 .lw-btn.lw-btn-outline {

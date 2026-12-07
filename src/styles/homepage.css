@@ -97,7 +97,7 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--lw-crimson);
+  background: var(--color-accent-fill);
   border: 1.5px solid var(--color-paper);
 }
 .lw-login-btn {
@@ -268,14 +268,14 @@
   height: 36px;
   border: 0;
   border-radius: 6px;
-  background: var(--lw-crimson);
-  color: var(--color-accent-ink);
+  background: var(--color-accent-fill);
+  color: var(--color-accent-fill-ink);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
 }
-.lw-search-btn:hover { background: var(--lw-crimson-dark); }
+.lw-search-btn:hover { background: var(--color-accent-fill-hover); }
 
 .lw-download-cta {
   position: relative;
@@ -375,7 +375,7 @@ button.lw-download-cta { font-family: inherit; cursor: pointer; }
   box-shadow: 0 2px 10px rgba(15, 23, 42, 0.22);
   cursor: pointer;
 }
-.lw-float-advertise { background: var(--lw-crimson); color: var(--color-accent-ink); }
+.lw-float-advertise { background: var(--color-accent-fill); color: var(--color-accent-fill-ink); }
 .lw-float-listing { background: var(--lw-navy-fill); }
 .lw-backtop {
   position: fixed;
@@ -466,8 +466,8 @@ button.lw-download-cta { font-family: inherit; cursor: pointer; }
 }
 .lw-slide-cta {
   display: inline-block;
-  background: var(--lw-crimson);
-  color: var(--color-accent-ink);
+  background: var(--color-accent-fill);
+  color: var(--color-accent-fill-ink);
   font-size: 12.5px;
   font-weight: 600;
   padding: 7px 14px;
@@ -637,7 +637,7 @@ button.lw-cat-item {
   bottom: 0;
   left: 0;
   right: 0;
-  background: linear-gradient(90deg, var(--lw-navy-fill), var(--lw-crimson));
+  background: linear-gradient(90deg, var(--lw-navy-fill), var(--color-accent-fill));
   color: #ffffff;
   font-size: 9px;
   font-weight: 700;
@@ -747,8 +747,8 @@ button.lw-cat-item {
   line-height: 1.25;
 }
 .lw-red-badge {
-  background: var(--lw-crimson);
-  color: var(--color-accent-ink);
+  background: var(--color-accent-fill);
+  color: var(--color-accent-fill-ink);
   font-size: 11px;
   font-weight: 600;
   padding: 2px 7px;
@@ -1366,14 +1366,14 @@ button.lw-store-badge { border: 0; font: inherit; cursor: pointer; text-align: l
 .lw-btn-crimson {
   border: 0;
   border-radius: 6px;
-  background: var(--lw-crimson);
-  color: var(--color-accent-ink);
+  background: var(--color-accent-fill);
+  color: var(--color-accent-fill-ink);
   font-size: 13px;
   font-weight: 600;
   padding: 8px 14px;
   cursor: pointer;
 }
-.lw-btn-crimson:hover { background: var(--lw-crimson-dark); }
+.lw-btn-crimson:hover { background: var(--color-accent-fill-hover); }
 .lw-btn-outline-sm {
   border: 1px solid var(--color-rule-strong);
   border-radius: 6px;
