@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" class="lw-ico" data-icon="gyms-fitness" stroke="#172033" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <g class="part part-kettlebell" style="transform-box:fill-box;transform-origin:50% 100%">
+    <path d="M23 29v-8a9 9 0 0 1 18 0v8" fill="none" stroke-width="8"/>
+    <path d="M23 29v-8a9 9 0 0 1 18 0v8" fill="none" stroke="#C7D0DC" stroke-width="4"/>
+    <circle cx="32" cy="38" r="15" fill="#2F6FD0"/>
+    <path d="M23.5 34a10 10 0 0 1 6-6.5" stroke="#9CC7F5" stroke-width="2.5" fill="none"/>
+    <rect x="26" y="39" width="12" height="7" rx="2" fill="#F5B83D" stroke-width="1.5"/>
+  </g>
+</svg>

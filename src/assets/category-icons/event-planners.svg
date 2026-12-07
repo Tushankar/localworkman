@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" class="lw-ico" data-icon="event-planners" stroke="#172033" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <g class="part part-bunting part-bunting-1" style="transform-box:fill-box;transform-origin:50% 0">
+    <path d="M13 16c12 7 26 7 38 0" stroke="#8494AB" stroke-width="1.5" fill="none"/>
+    <g stroke-width="1.5">
+      <polygon points="15,17.6 22,19.6 18.3,28" fill="#D6383A"/><polygon points="24,20.3 31,21.2 27.4,29.8" fill="#2F6FD0"/>
+      <polygon points="33,21.2 40,20.3 36.6,29.8" fill="#F5B83D"/><polygon points="42,19.6 49,17.6 45.7,28" fill="#3FAE7A"/>
+    </g>
+  </g>
+  <g class="part part-bunting part-bunting-2" style="transform-box:fill-box;transform-origin:50% 0">
+    <path d="M13 32c12 7 26 7 38 0" stroke="#8494AB" stroke-width="1.5" fill="none"/>
+    <g stroke-width="1.5">
+      <polygon points="15,33.6 22,35.6 18.3,44" fill="#F5B83D"/><polygon points="24,36.3 31,37.2 27.4,45.8" fill="#3FAE7A"/>
+      <polygon points="33,37.2 40,36.3 36.6,45.8" fill="#D6383A"/><polygon points="42,35.6 49,33.6 45.7,44" fill="#2F6FD0"/>
+    </g>
+  </g>
+  <g class="part part-posts">
+    <rect x="9" y="10" width="4" height="44" rx="2" fill="#B7793F"/>
+    <rect x="51" y="10" width="4" height="44" rx="2" fill="#B7793F"/>
+    <circle cx="11" cy="10" r="3" fill="#F5B83D"/>
+    <circle cx="53" cy="10" r="3" fill="#F5B83D"/>
+  </g>
+</svg>

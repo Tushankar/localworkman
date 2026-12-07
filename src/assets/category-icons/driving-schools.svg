@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" class="lw-ico" data-icon="driving-schools" stroke="#172033" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <g class="part part-lplate" style="transform-box:fill-box;transform-origin:50% 100%">
+    <rect x="8" y="9" width="17" height="17" rx="2.5" fill="#FFFFFF"/>
+    <path d="M13.5 13v9h6.5" stroke="#D6383A" stroke-width="3" fill="none" stroke-linecap="square" stroke-linejoin="miter"/>
+  </g>
+  <g class="part part-car">
+    <g class="part part-body">
+      <path d="M18 39l5-9h17l6 9z" fill="#2F6FD0"/>
+      <path d="M22.5 38l3.5-6h5v6zM34 38v-6h4.5l3.5 6z" fill="#DCEBFB" stroke-width="1.5"/>
+      <rect x="8" y="38" width="48" height="12" rx="4" fill="#2F6FD0"/>
+      <rect x="51" y="41" width="4" height="3" rx="1" fill="#F5B83D" stroke="none"/>
+      <rect x="9" y="41" width="3" height="3" rx="1" fill="#D6383A" stroke="none"/>
+    </g>
+    <g class="part part-wheel" style="transform-box:fill-box;transform-origin:center">
+      <circle cx="19" cy="50" r="5" fill="#172033"/><circle cx="19" cy="50" r="2" fill="#C7D0DC" stroke="none"/><path d="M19 46.5v1.5" stroke="#C7D0DC" stroke-width="1.2"/>
+    </g>
+    <g class="part part-wheel" style="transform-box:fill-box;transform-origin:center">
+      <circle cx="45" cy="50" r="5" fill="#172033"/><circle cx="45" cy="50" r="2" fill="#C7D0DC" stroke="none"/><path d="M45 46.5v1.5" stroke="#C7D0DC" stroke-width="1.2"/>
+    </g>
+  </g>
+</svg>

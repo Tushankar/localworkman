@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" class="lw-ico" data-icon="home-garden" stroke="#172033" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <g class="part part-leaves" style="transform-box:fill-box;transform-origin:50% 100%">
+    <path d="M51 37c-6-3-8-10-6-16 5 2 7 9 6 16z" fill="#3FAE7A"/>
+    <path d="M51 37c5-3 8-11 5-18-4 3-7 11-5 18z" fill="#A8E3C4"/>
+  </g>
+  <g class="part part-pot">
+    <path d="M45.5 41h11l-1.6 10h-7.8z" fill="#D9734E"/>
+    <rect x="44" y="37" width="14" height="4.5" rx="1.5" fill="#C25E3B"/>
+  </g>
+  <g class="part part-sofa" style="transform-box:fill-box;transform-origin:50% 100%">
+    <rect x="11" y="24" width="28" height="15" rx="4" fill="#9CC7F5"/>
+    <rect x="9" y="34" width="32" height="11" rx="3" fill="#2F6FD0"/>
+    <path d="M25 35v9" stroke-width="1.5"/>
+    <rect x="6" y="31" width="7" height="14" rx="3.5" fill="#2A4F8F"/>
+    <rect x="37" y="31" width="7" height="14" rx="3.5" fill="#2A4F8F"/>
+    <rect x="10" y="45" width="3" height="6" rx="1" fill="#172033"/>
+    <rect x="37" y="45" width="3" height="6" rx="1" fill="#172033"/>
+  </g>
+</svg>

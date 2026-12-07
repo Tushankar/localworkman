@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" class="lw-ico" data-icon="student-lets" stroke="#172033" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <g class="part part-top-bunk">
+    <rect x="16" y="23" width="32" height="7" rx="2" fill="#FFFFFF"/>
+    <rect x="32" y="22.5" width="16" height="7.5" rx="2" fill="#A8E3C4" stroke-width="1.5"/>
+    <rect class="part part-pillow part-pillow-1" style="transform-box:fill-box;transform-origin:50% 100%" x="18" y="18.5" width="10" height="5.5" rx="2.5" fill="#FFFFFF" stroke-width="1.5"/>
+  </g>
+  <g class="part part-bottom-bunk">
+    <rect x="16" y="41" width="32" height="7" rx="2" fill="#FFFFFF"/>
+    <rect x="32" y="40.5" width="16" height="7.5" rx="2" fill="#F5B83D" stroke-width="1.5"/>
+    <rect class="part part-pillow part-pillow-2" style="transform-box:fill-box;transform-origin:50% 100%" x="18" y="36.5" width="10" height="5.5" rx="2.5" fill="#FFFFFF" stroke-width="1.5"/>
+  </g>
+  <g class="part part-frame">
+    <rect x="14" y="30" width="36" height="4" rx="1.5" fill="#2F6FD0"/>
+    <rect x="14" y="48" width="36" height="4" rx="1.5" fill="#2F6FD0"/>
+    <rect x="11" y="11" width="5" height="43" rx="2" fill="#2A4F8F"/>
+    <rect x="48" y="11" width="5" height="43" rx="2" fill="#2A4F8F"/>
+  </g>
+</svg>

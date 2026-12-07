@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" class="lw-ico" data-icon="tutors-schools" stroke="#172033" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <g class="part part-cap" style="transform-box:fill-box;transform-origin:50% 100%">
+    <path d="M18 33v10c4 5 24 5 28 0V33l-14 6z" fill="#3FAE7A"/>
+    <path d="M8 28l24-11 24 11-24 11z" fill="#A8E3C4"/>
+    <path d="M32 28l18.5 2.5" stroke-width="1.5"/>
+    <circle cx="32" cy="28" r="2.2" fill="#2A4F8F" stroke="none"/>
+    <g class="part part-tassel" style="transform-box:fill-box;transform-origin:50% 0">
+      <rect x="49" y="31" width="3" height="12" rx="1.5" fill="#D6383A" stroke-width="1.5"/>
+      <path d="M47.5 43h6l1 6h-8z" fill="#F5B83D" stroke-width="1.5"/>
+    </g>
+  </g>
+</svg>

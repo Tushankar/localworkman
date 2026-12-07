@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" class="lw-ico" data-icon="plumbers" stroke="#172033" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <g class="part part-tap">
+    <rect x="13" y="17" width="6" height="16" rx="2" fill="#2A4F8F"/>
+    <rect x="29" y="13" width="4" height="8" rx="1" fill="#C7D0DC"/>
+    <path d="M18 20h26a6 6 0 0 1 6 6v8H40v-4H18z" fill="#9CC7F5"/>
+    <path d="M21 23.5h17" stroke="#FFFFFF" stroke-width="1.5"/>
+    <rect x="39" y="33" width="12" height="3.5" rx="1.2" fill="#2A4F8F"/>
+  </g>
+  <rect class="part part-handle" style="transform-box:fill-box;transform-origin:center" x="23" y="9" width="16" height="5" rx="2.5" fill="#D6383A"/>
+  <g class="part part-drop" style="transform-box:fill-box;transform-origin:50% 0">
+    <path d="M45 39c-3.5 4.5-6 8-6 11a6 6 0 0 0 12 0c0-3-2.5-6.5-6-11z" fill="#4FB3F2"/>
+    <path d="M42.5 50.5a3 3 0 0 0 2 2.5" stroke="#FFFFFF" stroke-width="1.5" fill="none"/>
+  </g>
+</svg>

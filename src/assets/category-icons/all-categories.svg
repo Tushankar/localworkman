@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" class="lw-ico" data-icon="all-categories" stroke="#172033" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <g class="part part-tiles">
+    <rect x="12" y="12" width="17" height="17" rx="4.5" fill="#EEF2F6"/>
+    <rect x="35" y="12" width="17" height="17" rx="4.5" fill="#EEF2F6"/>
+    <rect x="12" y="35" width="17" height="17" rx="4.5" fill="#EEF2F6"/>
+  </g>
+  <g class="part part-plus" style="transform-box:fill-box;transform-origin:center">
+    <rect x="35" y="35" width="17" height="17" rx="4.5" fill="#2F6FD0"/>
+    <path d="M43.5 39v9M39 43.5h9" stroke="#FFFFFF" stroke-width="2.5"/>
+  </g>
+</svg>

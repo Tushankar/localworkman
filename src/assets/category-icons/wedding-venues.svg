@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" class="lw-ico" data-icon="wedding-venues" stroke="#172033" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <g class="part part-rings" style="transform-box:fill-box;transform-origin:center">
+    <circle cx="26" cy="36" r="11" fill="none" stroke-width="7"/>
+    <circle cx="26" cy="36" r="11" fill="none" stroke="#F5B83D" stroke-width="3.5"/>
+    <circle cx="38" cy="36" r="11" fill="none" stroke-width="7"/>
+    <circle cx="38" cy="36" r="11" fill="none" stroke="#FBD36B" stroke-width="3.5"/>
+    <path d="M35.6 41.6A11 11 0 0 1 27.4 46.9" fill="none" stroke-width="7" stroke-linecap="butt"/>
+    <path d="M35.6 41.6A11 11 0 0 1 27.4 46.9" fill="none" stroke="#F5B83D" stroke-width="3.5" stroke-linecap="butt"/>
+    <path d="M20.5 19l2.5-4h6l2.5 4-5.5 6z" fill="#CDEBFF" stroke-width="1.5"/>
+    <path d="M20.5 19h11" stroke-width="1.2"/>
+  </g>
+  <path class="part part-sparkle" style="transform-box:fill-box;transform-origin:center" d="M47 12l1.2 3.8L52 17l-3.8 1.2L47 22l-1.2-3.8L42 17l3.8-1.2z" fill="#FFFFFF" stroke-width="1.5"/>
+</svg>

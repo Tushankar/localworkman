@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" class="lw-ico" data-icon="removals" stroke="#172033" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <g class="part part-truck">
+    <g class="part part-body">
+      <rect x="6" y="18" width="32" height="26" rx="2.5" fill="#EEF2F6"/>
+      <g class="part part-box" style="transform-box:fill-box;transform-origin:50% 100%">
+        <rect x="14" y="25" width="16" height="12" rx="1" fill="#E3B57A" stroke-width="1.5"/>
+        <path d="M14 29.5h16M22 25v4.5" stroke-width="1.5"/>
+      </g>
+      <path d="M38 26h10l7 8v10H38z" fill="#2F6FD0"/>
+      <path d="M41 29h6l4.5 5H41z" fill="#DCEBFB" stroke-width="1.5"/>
+      <rect x="5" y="43" width="51" height="4" rx="2" fill="#2A4F8F"/>
+    </g>
+    <g class="part part-wheel" style="transform-box:fill-box;transform-origin:center">
+      <circle cx="16" cy="47" r="5" fill="#172033"/><circle cx="16" cy="47" r="2" fill="#C7D0DC" stroke="none"/><path d="M16 43.5V45" stroke="#C7D0DC" stroke-width="1.2"/>
+    </g>
+    <g class="part part-wheel" style="transform-box:fill-box;transform-origin:center">
+      <circle cx="46" cy="47" r="5" fill="#172033"/><circle cx="46" cy="47" r="2" fill="#C7D0DC" stroke="none"/><path d="M46 43.5V45" stroke="#C7D0DC" stroke-width="1.2"/>
+    </g>
+  </g>
+</svg>

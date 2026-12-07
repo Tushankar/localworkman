@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" class="lw-ico" data-icon="dentists" stroke="#172033" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <g class="part part-tooth" style="transform-box:fill-box;transform-origin:50% 100%">
+    <path d="M20 17c-6 0-11 5-11 12 0 8 4 13 5 22 1 4 5 5 7 1l4-9c2-3 8-3 10 0l4 9c2 4 6 3 7-1 1-9 5-14 5-22 0-7-5-12-11-12-4 0-7 2-10 2s-6-2-10-2z" fill="#FFFFFF"/>
+    <path d="M15 27c0-3 2-5.5 5-5.5" stroke="#4FB3F2" fill="none"/>
+  </g>
+  <path class="part part-sparkle part-sparkle-1" style="transform-box:fill-box;transform-origin:center" d="M52 6l1.3 3.7L57 11l-3.7 1.3L52 16l-1.3-3.7L47 11l3.7-1.3z" fill="#F5B83D" stroke-width="1.5"/>
+  <path class="part part-sparkle part-sparkle-2" style="transform-box:fill-box;transform-origin:center" d="M9 9l.8 2.2L12 12l-2.2.8L9 15l-.8-2.2L6 12l2.2-.8z" fill="#9CC7F5" stroke-width="1.2"/>
+</svg>
