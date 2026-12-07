@@ -30,7 +30,7 @@
 }
 
 /* With a shadow doing the lifting, the strong outlines read heavy: soften them in light mode */
-:root:not([data-theme="dark"]) :is(.lw-section-box, .lw-showcase-panel, .lw-activity-card, .lw-mini-card) {
+:where(:root:not([data-theme="dark"])) :is(.lw-section-box, .lw-showcase-panel, .lw-activity-card, .lw-mini-card) {
   border-color: var(--color-rule);
 }
 
