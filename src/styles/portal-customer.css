@@ -5,8 +5,8 @@
 
 /* ---------- Shell: big logo and a trade search in the top bar ---------- */
 .pt-app--top .pt-topbar-row { flex-wrap: wrap; row-gap: var(--space-xs); padding-block: var(--space-2xs); }
-/* The logo file carries wide white margins: draw it large and pull the margins in */
-.pt-app--top .cu-brand img { height: 84px; width: auto; margin-block: calc(var(--space-sm) * -1); margin-inline: calc(var(--space-lg) * -1) calc(var(--space-md) * -1); }
+/* The SVG lockup is cropped tight to its artwork: no negative margins needed */
+.pt-app--top .cu-brand img { height: 40px; width: auto; }
 .cu-head h1, .cu-section-head h2, .cu-rail h2, .cu-due-head h2, .cu-due-pay h3 { letter-spacing: var(--tracking-tight); }
 .cu-topsearch {
   flex: 1 1 440px;
@@ -476,7 +476,7 @@
   .cu-topsearch .lw-loc-wrap { flex: 1 1 140px; }
   .cu-topsearch .lw-radius-wrap { flex: 1 1 140px; }
   .cu-topsearch .lw-query-wrap { flex-basis: 100%; }
-  .pt-app--top .cu-brand img { height: 64px; margin-block: calc(var(--space-xs) * -1); }
+  .pt-app--top .cu-brand img { height: 34px; }
   .cu-figures > div:first-child { padding-inline-start: 0; border-inline-start: 0; }
   .cu-room-side { align-items: flex-start; }
   .cu-room .pt-chat { height: 78dvh; min-height: 480px; }

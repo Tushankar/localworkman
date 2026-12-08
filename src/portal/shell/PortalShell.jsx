@@ -259,7 +259,7 @@ export default function PortalShell({ role }) {
           <div className="pt-container">
             <div className="pt-topbar-row">
               <Link to="/" className="pt-brand cu-brand" aria-label="Local Workman home">
-                <img src={logoImg} alt="" width="236" height="78" />
+                <img src={logoImg} alt="" width="191" height="40" />
               </Link>
               <CustomerSearch />
               <div className="pt-topbar-end">
@@ -292,7 +292,7 @@ export default function PortalShell({ role }) {
       <aside className="pt-side" aria-label={`${roleLabel} navigation`}>
         <div className="pt-side-head">
           <Link to={portalPathFor(role)} className="pt-brand" aria-label="Local Workman dashboard">
-            <img src={logoImg} alt="" width="228" height="76" />
+            <img src={logoImg} alt="" width="181" height="38" />
           </Link>
         </div>
         {role === 'trader' && <TraderAccount />}

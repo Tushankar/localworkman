@@ -102,6 +102,7 @@ export default function HeroCarousel() {
           <div className="lw-hotkey-sub">{tile.sub}</div>
           <img className="lw-hotkey-img" src={tile.img} alt={tile.alt} />
           <span className="lw-hotkey-arrow">
+            <span className="lw-hotkey-explore">Explore</span>
             <ChevronRightIcon size={16} strokeWidth={2.6} />
           </span>
         </Link>

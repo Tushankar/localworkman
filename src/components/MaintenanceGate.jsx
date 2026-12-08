@@ -42,7 +42,7 @@ export default function MaintenanceGate({ children }) {
           textAlign: 'center',
         }}
       >
-        <img src={logoImg} alt={platformName} width="180" height="44" style={{ height: 'auto', marginBottom: 16 }} />
+        <img src={logoImg} alt={platformName} width="200" height="42" style={{ height: 'auto', marginBottom: 16 }} />
         <h1 style={{ fontSize: '1.25rem', margin: '0 0 8px' }}>We are making some improvements</h1>
         <p style={{ margin: '0 0 16px', color: 'var(--color-muted, #425466)', lineHeight: 1.5 }}>
           {platformName} is briefly down for maintenance. Your jobs, messages and payments are safe. Please check back shortly.

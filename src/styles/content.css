@@ -43,7 +43,9 @@
 .ct-band-meta { margin: var(--space-2xs) 0 0; font-size: var(--text-xs); color: var(--color-muted); }
 
 /* ---- Body + sidebar ---- */
-.ct-body { padding-top: var(--space-lg); padding-bottom: var(--space-2xl); }
+/* Same base type as the portals (.pt-app): unsized text such as banners
+   matches the 15px body copy instead of falling back to the 16px browser default. */
+.ct-body { padding-top: var(--space-lg); padding-bottom: var(--space-2xl); font-size: var(--text-sm); line-height: 1.5; }
 .ct-body.has-aside {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 290px;
@@ -284,7 +286,8 @@
 
 /* ---- Prose (articles, legal) ---- */
 .ct-prose { max-width: 72ch; font-size: var(--text-sm); line-height: 1.7; color: var(--color-ink-2); }
-.ct-prose h2 { margin: var(--space-lg) 0 var(--space-xs); font-size: var(--text-lg); line-height: 1.3; color: var(--color-ink); }
+/* Matches .ct-h2 so legal and article headings read the same as About/Help section headings */
+.ct-prose h2 { margin: var(--space-lg) 0 var(--space-xs); font-size: var(--text-lg); line-height: 1.25; letter-spacing: var(--tracking-tight); color: var(--color-ink); }
 .ct-prose section:first-child h2, .ct-prose > h2:first-child { margin-top: 0; }
 .ct-prose p { margin: 0 0 var(--space-sm); }
 .ct-prose a { color: var(--color-accent); font-weight: 600; }

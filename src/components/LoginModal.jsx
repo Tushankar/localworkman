@@ -239,6 +239,8 @@ export default function LoginModal({ isOpen, onClose, next, initialMethod }) {
           <img
             src={logoImg}
             alt="Local Workman"
+            width="172"
+            height="36"
             style={{
               height: '36px',
               width: 'auto',

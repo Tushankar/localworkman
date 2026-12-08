@@ -9,9 +9,8 @@
 /* The PNG carries ~10% side and ~19% top/bottom transparent padding; the
    negative margins cancel it so the mark sits flush with the panel text. */
 .pt-auth-aside-logo { display: block; align-self: flex-start; margin-bottom: var(--space-xs); border-radius: var(--radius-sm); }
-.pt-auth-aside-logo img { display: block; width: 300px; max-width: none; height: auto; margin: -19px 0 -20px -31px; }
+.pt-auth-aside-logo img { display: block; height: 44px; width: auto; max-width: 100%; }
 .pt-auth-aside-logo:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 4px; }
-html[dir="rtl"] .pt-auth-aside-logo img { margin: -19px -31px -20px 0; }
 
 .pt-auth-body {
   flex: 1;

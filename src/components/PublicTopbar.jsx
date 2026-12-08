@@ -8,6 +8,7 @@ import { timeAgo } from '../utils/time';
 import LanguageDropdown from './LanguageDropdown';
 import LoginModal from './LoginModal';
 import ThemeToggle from './ThemeToggle';
+import '../styles/leads.css';
 
 const ROLE_LABEL = {
   customer: 'Customer account',
@@ -110,7 +111,7 @@ export default function PublicTopbar({ onOpenLogin }) {
           <img
             src={logoImg}
             alt="Local Workman"
-            width="164"
+            width="191"
             height="40"
             style={{
               height: '40px',
@@ -135,9 +136,11 @@ export default function PublicTopbar({ onOpenLogin }) {
             </svg>
           </button>
           <div id="lw-nav-links" className={`lw-nav-links ${menuOpen ? 'is-open' : ''}`}>
-          <LanguageDropdown variant="homepage" />
+          <span className="lw-nav-secondary lw-nav-lang-host">
+            <LanguageDropdown variant="homepage" />
+          </span>
 
-          <NavLink to={ROUTES.SEARCH} className={navLinkClass}>
+          <NavLink to={ROUTES.SEARCH} className={(s) => `${navLinkClass(s)} lw-nav-secondary`}>
             {dict.navSearch}
           </NavLink>
           <NavLink
@@ -146,21 +149,32 @@ export default function PublicTopbar({ onOpenLogin }) {
             aria-label={`${dict.navLeads || 'Leads'}${openLeads ? `, ${openLeads} open` : ''}`}
           >
             <span className="lw-nav-leads-icon" aria-hidden="true">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path className="lw-magnet" d="M6 4v7a6 6 0 0 0 12 0V4h-4v7a2 2 0 0 1-4 0V4z" />
-                <path d="M6 8h4M14 8h4" />
-                <path className="lw-spark lw-spark-1" d="M3 18l1.5-1" />
-                <path className="lw-spark lw-spark-2" d="M21 18l-1.5-1" />
-                <path className="lw-spark lw-spark-3" d="M12 22v-1.5" />
+              <svg width="21" height="17" viewBox="0 0 22 18">
+                <rect className="lw-env-body" x="1" y="3" width="18" height="13" rx="2" />
+                <path className="lw-env-flap" d="M1.8 4.2 10 10.2l8.2-6" />
+                <path className="lw-env-fold" d="M1.8 15.2 7.6 8.6M18.2 15.2l-5.8-6.6" />
+              </svg>
+              <span className={`lw-env-dot ${openLeads > 0 ? 'is-live' : ''}`} />
+            </span>
+            <span className="lw-nav-leads-label">{dict.navLeads || 'Leads'}</span>
+          </NavLink>
+          <NavLink
+            to={ROUTES.ADVERTISE}
+            className={(s) => `${navLinkClass(s)} lw-nav-advertise`}
+          >
+            <span className="lw-nav-adv-icon" aria-hidden="true">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M4.2 10.4a1.6 1.6 0 0 1 1.6-1.6h2.7l6.9-3.9a.75.75 0 0 1 1.1.65v10.9a.75.75 0 0 1-1.1.65l-6.9-3.9H5.8a1.6 1.6 0 0 1-1.6-1.6v-1.2Z" />
+                <path d="M6.8 13.2v4.1a1.1 1.1 0 0 0 1.1 1.1h1.1a1 1 0 0 0 .95-.7l.85-2.6" />
+                <path d="M19 8.2l1.6-1M19.5 11.4h2M19 14.6l1.6 1" />
               </svg>
             </span>
-            {dict.navLeads || 'Leads'}
-            {openLeads > 0 && <span className="lw-nav-leads-count">{openLeads}</span>}
+            <span>{dict.navAdvertise || 'Advertise'}</span>
           </NavLink>
-          <NavLink to={ROUTES.PRICING} className={navLinkClass}>
+          <NavLink to={ROUTES.PRICING} className={(s) => `${navLinkClass(s)} lw-nav-secondary`}>
             {dict.navPricing}
           </NavLink>
-          <NavLink to={ROUTES.TRUST_SAFETY} className={navLinkClass}>
+          <NavLink to={ROUTES.TRUST_SAFETY} className={(s) => `${navLinkClass(s)} lw-nav-secondary`}>
             {dict.navTrust}
           </NavLink>
           <NavLink
@@ -169,7 +183,7 @@ export default function PublicTopbar({ onOpenLogin }) {
                 ? '/trader/leads'
                 : '/signup?role=trader'
             }
-            className={navLinkClass}
+            className={(s) => `${navLinkClass(s)} lw-nav-secondary`}
           >
             {currentUser?.role === 'trader' ? 'My CRM' : 'For traders'}
           </NavLink>

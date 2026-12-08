@@ -72,21 +72,21 @@ body:has(.pt-app)::-webkit-scrollbar {
 }
 .pt-brand img { height: 32px; width: auto; object-fit: contain; }
 .pt-brand:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
-/* Sidebar logo: the crop trims the built-in padding of the PNG (about 180px of artwork) */
+/* Sidebar logo: the SVG lockup is cropped tight to its artwork, so it just sits in a 48px row */
 .pt-side .pt-brand {
-  display: block;
+  display: flex;
+  align-items: center;
   height: 48px;
   min-height: 0;
-  padding: 0;
+  padding: 0 4px;
   overflow: hidden;
   border-radius: 6px;
 }
 .pt-side .pt-brand img {
   display: block;
-  width: 228px;
+  height: 38px;
+  width: auto;
   max-width: none;
-  height: auto;
-  margin: -13px 0 0 -19px;
 }
 .pt-side .pt-brand:focus-visible { outline-offset: -2px; }
 
@@ -326,7 +326,9 @@ html[dir="rtl"] .pt-side-signout svg { transform: scaleX(-1); }
   .pt-app--rail .pt-side { padding-inline: var(--space-sm); }
   .pt-app--rail .pt-side-head { align-items: center; }
   .pt-app--rail .pt-side .pt-brand { width: 44px; height: 44px; }
-  .pt-app--rail .pt-side .pt-brand img { width: 214px; margin: -12px 0 0 -21px; }
+  /* Rail: only the pin shows; the pin is the first 27px of a 34px-tall lockup */
+  .pt-app--rail .pt-side .pt-brand { justify-content: flex-start; padding: 0 0 0 8px; }
+  .pt-app--rail .pt-side .pt-brand img { height: 34px; clip-path: inset(0 calc(100% - 28px) 0 0); }
   .pt-app--rail .pt-side-acct,
   .pt-app--rail .pt-side-search,
   .pt-app--rail .pt-side-user-text,

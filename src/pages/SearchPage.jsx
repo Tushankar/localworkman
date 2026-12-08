@@ -293,8 +293,16 @@ export default function SearchPage() {
       stripLinkTo={ROUTES.PRICING}
     >
       <div className="lw-search-page">
-        <section className="lw-search-header-band">
-          <div className="lw-container">
+        <section className="lw-page-hero lw-search-hero">
+          <div className="lw-search-hero-fx" aria-hidden="true">
+            <div className="lw-hero-grid-lines">
+              <span />
+              <span />
+              <span />
+              <span />
+            </div>
+          </div>
+          <div className="lw-container lw-search-hero-inner">
             <nav className="lw-crumbs" aria-label="Breadcrumb">
               <Link to={ROUTES.HOME}>Home</Link>
               <span aria-hidden="true">/</span>
@@ -304,11 +312,11 @@ export default function SearchPage() {
             </nav>
 
             <div className="lw-search-header-row">
-              <div>
-                <h1 className="lw-search-title">
+              <div className="lw-search-hero-copy">
+                <h1 className="lw-hero-h1 lw-search-title">
                   {term ? capitalise(term) : 'Vetted tradespeople'} near {state.city}
                 </h1>
-                <p className="lw-search-sub">
+                <p className="lw-hero-lead lw-search-sub">
                   {list.length} {list.length === 1 ? 'result' : 'results'} within {rad} miles of{' '}
                   {state.city}
                   {activeFilters.length > 0 &&

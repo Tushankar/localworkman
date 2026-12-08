@@ -3,6 +3,31 @@
   "mode": "redesign",
   "depth": "full",
   "scope": "app",
+  "shape": "Ecosystem Index",
+  "theme": "brand",
+  "hero": "Banner (shared with Search)",
+  "nav": "balanced bar",
+  "footer": "hairline colophon",
+  "imagery": "none",
+  "photos": [],
+  "sections": [
+   "hero filters",
+   "credit strip",
+   "leads table|list|cards",
+   "price ledger"
+  ],
+  "signature": "lead price as each row anchor on a fixed column grid",
+  "waived": [
+   "24b"
+  ],
+  "prompt": "pay-per-lead marketplace where traders buy homeowner job requests",
+  "route": "/leads",
+  "date": "2026-12-08"
+ },
+ {
+  "mode": "redesign",
+  "depth": "full",
+  "scope": "app",
   "shape": "app screen",
   "theme": "brand",
   "screen": "trader dashboard",

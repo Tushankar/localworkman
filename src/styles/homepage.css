@@ -34,13 +34,11 @@
   min-height: 70px;
 }
 .lw-header.is-compact .lw-topbar {
-  padding: 14px 0;
-  min-height: 68px;
-  transition: padding 0.2s ease, min-height 0.2s ease;
+  padding: 12px 0;
+  min-height: 64px;
 }
-.lw-header.is-compact.is-scrolled .lw-topbar {
-  padding: 11px 0;
-  min-height: 62px;
+.lw-header.is-compact.is-scrolled {
+  border-bottom-color: var(--color-rule-strong);
 }
 .lw-logo {
   display: inline-flex;
@@ -76,6 +74,41 @@
 .lw-nav-link:hover,
 .lw-nav-link.is-active { color: var(--color-accent); }
 .lw-nav-link.is-active { font-weight: 600; }
+.lw-nav-lang-host { display: contents; }
+.lw-nav-link.lw-lang-btn { color: var(--color-accent); font-weight: 500; gap: 5px; }
+.lw-nav-link.lw-lang-btn:hover { color: var(--color-accent-hover); }
+.lw-lang-icon { flex-shrink: 0; }
+/* Justdial-matched Advertise nav action: crisp megaphone + instant pill highlight */
+.lw-nav-link.lw-nav-advertise {
+  gap: 5px;
+  height: 30px;
+  padding: 0 7px 0 6px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  font-size: 13.5px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  color: var(--color-ink);
+  background: transparent;
+  transition: none;
+}
+.lw-nav-link.lw-nav-advertise:hover {
+  color: var(--color-ink);
+  background: var(--color-paper-3);
+}
+.lw-nav-link.lw-nav-advertise.is-active {
+  color: var(--color-accent);
+  background: var(--color-paper-3);
+  font-weight: 600;
+}
+.lw-nav-adv-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 19px;
+  height: 19px;
+  flex: none;
+}
 .lw-notify-btn {
   position: relative;
   width: 30px;
@@ -315,20 +348,86 @@
   letter-spacing: -0.5px;
 }
 
-/* Compact scrolled header */
+/* Compact scrolled header (connects search inline on desktop like Justdial) */
+button.lw-download-cta { font-family: inherit; cursor: pointer; }
 .lw-header.is-scrolled .lw-topbar { padding: 10px 0; }
 .lw-header.is-scrolled .lw-hero-headline,
-button.lw-download-cta { font-family: inherit; cursor: pointer; }
 .lw-header.is-scrolled .lw-download-cta { display: none; }
 .lw-header.is-scrolled .lw-search-header { padding: 0 0 10px; }
 .lw-header.is-scrolled .lw-loc-wrap,
 .lw-header.is-scrolled .lw-query-wrap,
 .lw-header.is-scrolled .lw-radius-wrap { height: 40px; }
 .lw-header.is-scrolled .lw-radius-wrap .lw-cselect-trigger { height: 40px; font-size: 13px; }
-.lw-header.is-scrolled .lw-loc-wrap { width: 210px; }
-.lw-header.is-scrolled .lw-query-wrap { width: 350px; }
-.lw-header.is-scrolled .lw-search-btn { width: 30px; height: 30px; }
-.lw-header.is-scrolled .lw-voice-btn { right: 38px; width: 28px; height: 28px; }
+.lw-header.is-scrolled .lw-loc-wrap { width: 205px; }
+.lw-header.is-scrolled .lw-query-wrap { width: 340px; }
+.lw-header.is-scrolled .lw-search-btn { width: 30px; height: 30px; right: 5px; }
+.lw-header.is-scrolled .lw-voice-btn { right: 39px; width: 28px; height: 28px; }
+
+@media (min-width: 1024px) {
+  .lw-header.is-dockable.is-scrolled {
+    border-bottom-color: var(--color-rule-strong);
+  }
+  .lw-header.is-dockable.is-scrolled .lw-header-shell {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    min-height: 64px;
+    padding-top: 11px;
+    padding-bottom: 11px;
+  }
+  .lw-header.is-dockable.is-scrolled .lw-topbar,
+  .lw-header.is-dockable.is-scrolled .lw-search-header,
+  .lw-header.is-dockable.is-scrolled .lw-search-left {
+    display: contents;
+  }
+  .lw-header.is-dockable.is-scrolled .lw-logo {
+    order: 1;
+  }
+  .lw-header.is-dockable.is-scrolled .lw-logo img {
+    height: 34px !important;
+  }
+  .lw-header.is-dockable.is-scrolled .lw-search-form {
+    order: 2;
+    flex: 1 1 auto;
+    min-width: 0;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 8px;
+    margin-inline-start: 6px;
+  }
+  .lw-header.is-dockable.is-scrolled .lw-radius-wrap {
+    display: none;
+  }
+  .lw-header.is-dockable.is-scrolled .lw-loc-wrap {
+    width: 188px;
+    flex-shrink: 0;
+  }
+  .lw-header.is-dockable.is-scrolled .lw-query-wrap {
+    flex: 1 1 230px;
+    width: auto;
+    max-width: 330px;
+    min-width: 190px;
+  }
+  .lw-header.is-dockable.is-scrolled .lw-nav {
+    order: 3;
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+    margin-inline-start: auto;
+    gap: 12px;
+  }
+  .lw-header.is-dockable.is-scrolled .lw-nav-secondary {
+    display: none;
+  }
+}
+@media (min-width: 1024px) and (max-width: 1220px) {
+  .lw-header.is-dockable.is-scrolled .lw-loc-wrap {
+    width: 168px;
+  }
+  .lw-header.is-dockable.is-scrolled .lw-nav-advertise {
+    display: none;
+  }
+}
 
 /* PORTAL PILLS */
 .lw-portal-pill {
@@ -542,9 +641,10 @@ button.lw-download-cta { font-family: inherit; cursor: pointer; }
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
-  transition: transform 0.2s ease;
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
 }
-.lw-hotkey-tile:hover { transform: translateY(-2px); }
+.lw-hotkey-tile:hover,
+.lw-hotkey-tile:focus-visible { transform: translateY(-3px); box-shadow: 0 10px 22px rgba(10, 30, 60, 0.22); }
 .lw-hotkey-tile.tile-b2b { background: var(--lw-navy-fill); }
 .lw-hotkey-tile.tile-repairs { background: var(--lw-slate); }
 .lw-hotkey-tile.tile-realestate { background: var(--lw-indigo); }
@@ -554,6 +654,7 @@ button.lw-download-cta { font-family: inherit; cursor: pointer; }
   font-weight: 700;
   line-height: 1.22;
   margin: 0 0 6px;
+  min-height: calc(2em * 1.22); /* reserve two lines so every subtitle starts at the same height */
   position: relative;
   z-index: 2;
   text-transform: uppercase;
@@ -563,7 +664,9 @@ button.lw-download-cta { font-family: inherit; cursor: pointer; }
   font-weight: 400;
   line-height: 1.25;
   opacity: 0.95;
-  max-width: 92px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   position: relative;
   z-index: 2;
 }
@@ -576,15 +679,64 @@ button.lw-download-cta { font-family: inherit; cursor: pointer; }
   object-position: right bottom;
   pointer-events: none;
   z-index: 1;
+  transform-origin: right bottom;
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
 }
+.lw-hotkey-tile:hover .lw-hotkey-img,
+.lw-hotkey-tile:focus-visible .lw-hotkey-img { transform: scale(1.05); }
+
+/* Chevron that grows into an "Explore" pill on hover */
 .lw-hotkey-arrow {
   position: absolute;
-  left: 14px;
-  bottom: 14px;
+  left: 12px;
+  bottom: 12px;
   z-index: 2;
+  height: 28px;
+  padding: 0 6px;
+  border-radius: 999px;
   color: #ffffff;
+  background: transparent;
   display: inline-flex;
   align-items: center;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  transition: background-color 0.3s ease, color 0.3s ease, padding 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease;
+}
+.lw-hotkey-explore {
+  display: inline-block;
+  max-width: 0;
+  opacity: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  transform: translateX(-6px);
+  transition: max-width 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), margin 0.35s ease;
+}
+.lw-hotkey-arrow svg { transition: transform 0.3s ease; }
+.lw-hotkey-tile:hover .lw-hotkey-arrow,
+.lw-hotkey-tile:focus-visible .lw-hotkey-arrow {
+  background: #ffffff;
+  color: #0b1b33; /* fixed: pill is always white, even in dark mode */
+  padding: 0 10px 0 12px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
+}
+.lw-hotkey-tile:hover .lw-hotkey-explore,
+.lw-hotkey-tile:focus-visible .lw-hotkey-explore {
+  max-width: 70px;
+  opacity: 1;
+  transform: translateX(0);
+  margin-right: 4px;
+}
+.lw-hotkey-tile:hover .lw-hotkey-arrow svg,
+.lw-hotkey-tile:focus-visible .lw-hotkey-arrow svg { transform: translateX(2px); }
+
+@media (prefers-reduced-motion: reduce) {
+  .lw-hotkey-tile,
+  .lw-hotkey-img,
+  .lw-hotkey-arrow,
+  .lw-hotkey-explore,
+  .lw-hotkey-arrow svg { transition: none; }
+  .lw-hotkey-tile:hover .lw-hotkey-img { transform: none; }
 }
 
 /* 20 CATEGORY ICON GRID */
@@ -1469,7 +1621,7 @@ html[dir="rtl"] .lw-dd-item { text-align: right; }
 }
 @media (max-width: 768px) {
   .lw-home-page .lw-container { padding: 0 14px; }
-  .lw-header { position: static; }
+  .lw-header:not(.is-compact) { position: static; }
   .lw-mkt-band { padding: 4px 0; }
   .lw-showcase-cards { gap: 10px; }
   .lw-mini-card { min-width: 230px; }

@@ -58,7 +58,7 @@ export default function TraderOnboarding() {
         }}
       >
         <Link to="/" aria-label="Local Workman home" style={{ display: 'inline-flex', borderRadius: 'var(--radius-sm)' }}>
-          <img src={logoImg} alt="" width="168" height="56" style={{ display: 'block', width: 168, height: 'auto' }} />
+          <img src={logoImg} alt="" width="172" height="36" style={{ display: 'block', width: 172, height: 'auto' }} />
         </Link>
         <div className="tu-row">
           <LanguageSwitcher compact />

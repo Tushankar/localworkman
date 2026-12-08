@@ -37,7 +37,7 @@ export default function AuthLayout({ audience = 'customer', heading, size = 'def
         <div className={`pt-auth-card${size === 'tall' ? ' pt-auth-card--tall' : ''}`}>
           <aside className="pt-auth-aside" aria-label={isTrader ? 'Why traders join' : 'Why customers use Local Workman'}>
             <Link to="/" className="pt-auth-aside-logo" aria-label="Local Workman home">
-              <img src={logoImg} alt="" width="300" height="100" />
+              <img src={logoImg} alt="" width="210" height="44" />
             </Link>
             <h2>{heading || (isTrader ? 'Win local work without paying per lead.' : 'Trusted local trades, agreed in writing.')}</h2>
             <ul className="pt-auth-steps">

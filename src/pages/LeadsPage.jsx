@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { CheckIcon, ClockIcon, ImageIcon, LockIcon, PinIcon, SearchIcon, ShieldIcon } from '../components/Icons';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import CustomSelect from '../components/CustomSelect';
+import { CheckIcon, ColumnsIcon, GridIcon, ListIcon, LockIcon, SearchIcon, SlidersIcon, XIcon } from '../components/Icons';
 import { ROUTES } from '../constants/routes';
 import { useMarketplace } from '../hooks/useMarketplace';
 import PublicInnerLayout from '../layouts/PublicInnerLayout';
@@ -24,665 +25,1005 @@ import { timeAgo } from '../utils/time';
 
 const gbp = (n) => formatGBP(n).replace(/\.00$/, '');
 const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+const SHEET_QUERY = '(max-width: 1024px)';
 
-const URGENCY_FILTERS = [
-  { value: 'all', label: 'Any urgency' },
+const LAYOUTS = [
+  { value: 'table', label: 'Table', icon: ColumnsIcon },
+  { value: 'list', label: 'List', icon: ListIcon },
+  { value: 'cards', label: 'Cards', icon: GridIcon },
+];
+const URGENCY = [
   { value: 'emergency', label: 'Emergency', test: /^emergency/i },
   { value: 'urgent', label: 'Today', test: /^urgent/i },
   { value: 'standard', label: '2 to 3 days', test: /^standard/i },
   { value: 'planned', label: 'Planned', test: /^planned/i },
 ];
+const BUDGETS = [
+  { value: 'all', label: 'Any budget' },
+  { value: 'small', label: 'Under £750', test: (v) => v < 750 },
+  { value: 'mid', label: '£750 to £5,000', test: (v) => v >= 750 && v <= 5000 },
+  { value: 'large', label: 'Over £5,000', test: (v) => v > 5000 },
+];
+const SORTS = [
+  { value: 'newest', label: 'Newest first', note: 'Newest requests first' },
+  { value: 'value', label: 'Highest job value', note: 'Largest jobs first' },
+  { value: 'price', label: 'Lowest lead price', note: 'Cheapest leads first' },
+  { value: 'spots', label: 'Most spots left', note: 'Fewest traders so far first' },
+];
 
-const urgencyTone = (u = '') => (/^emergency/i.test(u) ? 'hot' : /^urgent/i.test(u) ? 'warm' : /^planned/i.test(u) ? 'calm' : 'std');
+const urgencyTone = (u = '') => (/^emergency/i.test(u) ? 'is-hot' : /^urgent/i.test(u) ? 'is-warm' : '');
 const urgencyLabel = (u = '') => u.replace(/\s*\(.*\)/, '').replace('Urgent Today', 'Today').replace('Standard', '2 to 3 days');
+const windowLabel = (w) => (w || 'Flexible').replace(' – ', ' to ');
 const maskName = (name = '') =>
   name
     .split(' ')
     .map((w) => `${w[0] || ''}${'•'.repeat(Math.max(3, w.length - 1))}`)
     .join(' ');
-// One stable hue per trade so the board scans by colour
-const hueOf = (s = '') => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
+const maxOf = (l) => l.maxBuyers || LEAD_MAX_BUYERS;
+const spotsLeft = (l) => maxOf(l) - leadBuyersOf(l).length;
+const postedLabel = (iso) => {
+  const ago = timeAgo(iso);
+  return ago === 'Just now' || ago === 'Yesterday' ? ago.toLowerCase() : ago;
+};
 
-/** Counts from 0 to `value` once the element is on screen. */
-function useCountUp(value, ms = 1100) {
-  const [shown, setShown] = useState(0);
-  const from = useRef(0);
-  useEffect(() => {
-    if (reducedMotion()) {
-      setShown(value);
-      return undefined;
-    }
-    const start = performance.now();
-    const a = from.current;
-    let raf = 0;
-    const tick = (now) => {
-      const p = Math.min(1, (now - start) / ms);
-      const eased = 1 - Math.pow(1 - p, 4);
-      setShown(a + (value - a) * eased);
-      if (p < 1) raf = requestAnimationFrame(tick);
-      else from.current = value;
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [value, ms]);
-  return shown;
-}
+// ---------- shared pieces ----------
 
-function CountUp({ value, money = false }) {
-  const n = useCountUp(value);
-  return <>{money ? gbp(Math.round(n)) : Math.round(n).toLocaleString('en-GB')}</>;
-}
-
-export function LeadsIcon({ size = 18 }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M6 4v7a6 6 0 0 0 12 0V4h-4v7a2 2 0 0 1-4 0V4z" />
-      <path d="M6 8h4M14 8h4" />
-    </svg>
-  );
-}
-
-/** The hero's right column: the newest leads arriving one after another. */
-function LiveFeed({ leads }) {
-  const [tick, setTick] = useState(0);
-  useEffect(() => {
-    if (leads.length < 2 || reducedMotion()) return undefined;
-    const id = setInterval(() => setTick((t) => t + 1), 3200);
-    return () => clearInterval(id);
-  }, [leads.length]);
-  if (!leads.length) return null;
-  const visible = [0, 1, 2].map((i) => leads[(tick + i) % leads.length]).filter(Boolean);
-  return (
-    <div className="ld-feed" data-no-reveal aria-hidden="true">
-      <div className="ld-feed-head">
-        <span className="ld-live-dot" /> Live requests
-        <span className="ld-feed-sub">near you</span>
-      </div>
-      <div className="ld-feed-stack">
-        {visible.map((l, i) => (
-          <div key={`${l.id}-${tick + i}`} className={`ld-feed-card is-${i}`} style={{ '--hue': hueOf(l.category) }}>
-            <div className="ld-feed-top">
-              <span className="ld-cat-dot" />
-              <span className="ld-feed-cat">{l.category}</span>
-              <span className="ld-feed-price">{gbp(leadPriceFor(l))}</span>
-            </div>
-            <div className="ld-feed-title">{l.title}</div>
-            <div className="ld-feed-meta">
-              <span>{l.district}</span>
-              <span>·</span>
-              <span>{budgetBand(l.estValue)}</span>
-              <span className={`ld-urg is-${urgencyTone(l.urgency)}`}>{urgencyLabel(l.urgency)}</span>
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function SlotsMeter({ lead }) {
-  const max = lead.maxBuyers || LEAD_MAX_BUYERS;
+function Spots({ lead, compact = false }) {
+  const max = maxOf(lead);
   const taken = leadBuyersOf(lead).length;
+  const text = taken >= max ? 'Full' : compact ? `${max - taken} of ${max} left` : `${max - taken} of ${max} spots left`;
   return (
-    <div className="ld-slots" title={`${taken} of ${max} traders have unlocked this lead`}>
-      <div className="ld-slots-pips">
+    <span className="ld-spots" title={`${taken} of ${max} traders have bought this lead`}>
+      <span className="ld-spots-bar" aria-hidden="true">
         {Array.from({ length: max }, (_, i) => (
-          <span key={i} className={i < taken ? 'is-taken' : ''} style={{ '--i': i }} />
+          <i key={i} className={i < taken ? 'is-taken' : ''} style={{ '--i': i }} />
         ))}
-      </div>
-      <span className="ld-slots-text">
-        {taken >= max ? 'Fully taken' : taken === 0 ? 'Be the first trader' : `${max - taken} of ${max} spots left`}
       </span>
-    </div>
+      <span className="ld-spots-text">{text}</span>
+    </span>
   );
 }
 
-function LeadCard({ lead, viewer, owned, ownedJobId, onUnlock }) {
-  const price = leadPriceFor(lead);
-  const open = leadIsOpen(lead);
-  const fresh = Date.now() - new Date(lead.postedAt).getTime() < 1000 * 60 * 60;
-  const isMine = viewer.role === 'customer' && viewer.id === lead.customerId;
+function StatusTag({ s }) {
+  if (s.owned) return <span className="lw-tag is-cert">Bought</span>;
+  if (s.isMine) return <span className="lw-tag ld-tag-accent">Your request</span>;
+  if (!s.open) return <span className="lw-tag">Full</span>;
+  if (s.fresh) return <span className="lw-tag ld-tag-accent">New</span>;
+  return null;
+}
 
-  let action;
-  if (viewer.role === 'trader' && owned) {
-    action = (
-      <Link to={ownedJobId ? `/trader/jobs/${ownedJobId}` : '/trader/leads'} className="ld-btn ld-btn-owned">
-        <CheckIcon size={15} /> Unlocked, open job
-      </Link>
-    );
-  } else if (!open) {
-    action = (
-      <button type="button" className="ld-btn ld-btn-muted" disabled>
-        Fully taken
-      </button>
-    );
-  } else if (viewer.role === 'trader') {
-    action = (
-      <button type="button" className="ld-btn ld-btn-unlock" onClick={() => onUnlock(lead)} disabled={!viewer.canBuy}>
-        <LockIcon size={15} /> <span>Unlock</span>
-        <span className="ld-btn-price">{gbp(price)}</span>
-      </button>
-    );
-  } else if (isMine) {
-    action = (
-      <Link to="/customer/jobs" className="ld-btn ld-btn-owned">
-        Your request
-      </Link>
-    );
-  } else if (viewer.role === 'admin') {
-    action = <span className="ld-btn ld-btn-muted">{gbp(price)} per unlock</span>;
-  } else {
-    action = (
-      <Link to={ROUTES.SIGNUP_TRADER} className="ld-btn ld-btn-unlock">
-        <LockIcon size={15} /> <span>Join to unlock</span>
-        <span className="ld-btn-price">{gbp(price)}</span>
+function CustomerName({ lead, s }) {
+  if (s.owned || s.isMine) return <span className="ld-name">{lead.customer}</span>;
+  return (
+    <span className="ld-name is-locked">
+      <LockIcon size={13} />
+      <span>
+        {maskName(lead.customer)}
+        <span className="visually-hidden">, name shown after you buy this lead</span>
+      </span>
+    </span>
+  );
+}
+
+/** The one action a lead offers this viewer. */
+function LeadAction({ lead, s, ctx, block = false }) {
+  const cls = `lw-btn ${block ? 'ld-btn-block' : ''}`;
+  if (ctx.role === 'trader' && s.owned) {
+    return (
+      <Link to={s.jobId ? `/trader/jobs/${s.jobId}` : '/trader/leads'} className={`${cls} ld-btn-owned`}>
+        <CheckIcon size={15} /> Open job
       </Link>
     );
   }
-
+  if (!s.open) {
+    return (
+      <button type="button" className={`${cls} lw-btn-outline`} disabled>
+        Full
+      </button>
+    );
+  }
+  if (ctx.role === 'trader') {
+    return (
+      <button type="button" className={`${cls} lw-btn-primary`} onClick={() => ctx.onBuy(lead)} disabled={!ctx.canBuy}>
+        Buy for {gbp(s.price)}
+      </button>
+    );
+  }
+  if (s.isMine) {
+    return (
+      <Link to="/customer/jobs" className={`${cls} lw-btn-outline`}>
+        View request
+      </Link>
+    );
+  }
+  if (ctx.role === 'admin') return null;
   return (
-    <article
-      className={`ld-card ${owned ? 'is-owned' : ''} ${!open && !owned ? 'is-filled' : ''} ${viewer.matchCategory && viewer.matchCategory === lead.category ? 'is-match' : ''}`}
-      style={{ '--hue': hueOf(lead.category) }}
-      data-reveal
-    >
-      <div className="ld-card-glow" aria-hidden="true" />
-      <header className="ld-card-head">
-        <span className="ld-cat">
-          <span className="ld-cat-dot" />
-          {lead.category}
-        </span>
-        {fresh && open && <span className="ld-new">New</span>}
-        <time className="ld-time" dateTime={lead.postedAt}>
-          {timeAgo(lead.postedAt)}
-        </time>
-      </header>
+    <Link to={ROUTES.SIGNUP_TRADER} className={`${cls} lw-btn-primary`}>
+      Join to buy
+    </Link>
+  );
+}
 
-      <h3 className="ld-card-title">{lead.title}</h3>
-      <p className="ld-card-desc">{lead.description}</p>
+function TopUps({ onTopUp, busy, inline = false }) {
+  return (
+    <ul className={`ld-topups ${inline ? 'is-inline' : ''}`}>
+      {LEAD_TOPUPS.map((p) => (
+        <li key={p.amount}>
+          <button type="button" className={`ld-topup ${p.popular ? 'is-popular' : ''}`} onClick={() => onTopUp(p.amount)} disabled={busy}>
+            <span className="ld-topup-amt">{gbp(p.amount)}</span>
+            <span className="ld-topup-bonus">{p.bonus ? `+${gbp(p.bonus)} free` : 'No bonus'}</span>
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
 
-      <ul className="ld-facts">
-        <li>
-          <PinIcon size={14} /> {lead.area ? `${lead.area}, ` : ''}
-          {lead.district}
-        </li>
-        <li className={`ld-urg is-${urgencyTone(lead.urgency)}`}>
-          <ClockIcon size={14} /> {urgencyLabel(lead.urgency)}
-        </li>
-        <li className="ld-budget">
-          Budget <strong>{budgetBand(lead.estValue)}</strong>
-        </li>
-        {lead.photos > 0 && (
-          <li>
-            <ImageIcon size={14} /> {lead.photos} photo{lead.photos === 1 ? '' : 's'}
-          </li>
+function PriceRows() {
+  return (
+    <>
+      {LEAD_PRICE_BANDS.map(([cap, price, label]) => (
+        <tr key={cap}>
+          <th scope="row">{label.replace('Small jobs up to', 'Jobs up to')}</th>
+          <td>{gbp(price)}</td>
+        </tr>
+      ))}
+      <tr>
+        <th scope="row">Needed today or an emergency</th>
+        <td>+£2 to £3</td>
+      </tr>
+    </>
+  );
+}
+
+/** Credit, or the join pitch, as one horizontal strip (table and cards layouts). */
+function CreditStrip({ ctx }) {
+  if (ctx.role === 'trader') {
+    return (
+      <section className="ld-strip" aria-labelledby="ld-strip-h">
+        <div className="ld-strip-balance">
+          <h2 id="ld-strip-h">Lead credit</h2>
+          <span className="ld-strip-amt">{gbp(ctx.wallet)}</span>
+        </div>
+        {ctx.canTopUp ? (
+          <div className="ld-strip-topup">
+            <span className="ld-strip-label">Top up with your card on file</span>
+            <TopUps onTopUp={ctx.onTopUp} busy={ctx.topping} inline />
+          </div>
+        ) : (
+          <p className="ld-strip-note">Your account owner or admin tops up lead credit.</p>
         )}
-      </ul>
+        <a className="ld-strip-link" href="#ld-prices">
+          How leads are priced
+        </a>
+      </section>
+    );
+  }
+  const customer = ctx.role === 'customer';
+  return (
+    <section className="ld-strip" aria-labelledby="ld-strip-h">
+      <div className="ld-strip-balance">
+        <h2 id="ld-strip-h">{customer ? 'Have a job?' : 'Are you a tradesperson?'}</h2>
+        <p className="ld-strip-note">
+          {customer ? `Post it free. Up to ${LEAD_MAX_BUYERS} checked traders can buy it and quote.` : 'Read every job free and pay only for the ones you want. No contract.'}
+        </p>
+      </div>
+      <Link to={customer ? ROUTES.REQUEST_QUOTE : ROUTES.SIGNUP_TRADER} className="lw-btn lw-btn-primary">
+        {customer ? 'Post a job' : 'Join as a trader'}
+      </Link>
+    </section>
+  );
+}
 
-      <div className="ld-locked">
-        <span className={`ld-locked-name ${owned || isMine ? 'is-clear' : ''}`}>{owned || isMine ? lead.customer : maskName(lead.customer)}</span>
-        {lead.verifiedPhone && (
-          <span className="ld-verified">
-            <ShieldIcon size={13} /> Phone verified
-          </span>
-        )}
+/** Lead prices as a full-width ruled table under the leads. */
+function PriceLedger() {
+  return (
+    <section className="ld-ledger" id="ld-prices" aria-labelledby="ld-ledger-h">
+      <div className="ld-ledger-head">
+        <h2 id="ld-ledger-h">How leads are priced</h2>
+        <p>By the size of the job, never by how many traders want it. Phone numbers are verified on every lead.</p>
+      </div>
+      <table className="ld-ledger-table">
+        <caption className="visually-hidden">Lead price by estimated job value</caption>
+        <tbody>
+          <PriceRows />
+        </tbody>
+      </table>
+    </section>
+  );
+}
+
+// ---------- layout 1: table ----------
+
+function LeadTable({ list, ctx, statusOf }) {
+  const [open, setOpen] = useState(null);
+  return (
+    <table className="ld-table">
+      <caption className="visually-hidden">Customer leads</caption>
+      <thead>
+        <tr>
+          <th scope="col">Job</th>
+          <th scope="col">Area</th>
+          <th scope="col">Budget</th>
+          <th scope="col">Needed</th>
+          <th scope="col">Posted</th>
+          <th scope="col">Traders</th>
+          <th scope="col" className="ld-num">
+            Price
+          </th>
+          <th scope="col">
+            <span className="visually-hidden">Action</span>
+          </th>
+        </tr>
+      </thead>
+      {list.map((l) => {
+        const s = statusOf(l);
+        const isOpen = open === l.id;
+        return (
+          <tbody key={l.id} className={`ld-trow ${!s.open && !s.owned ? 'is-full' : ''} ${isOpen ? 'is-open' : ''}`}>
+            <tr>
+              <td data-label="Job" className="ld-tjob">
+                <button type="button" className="ld-tjob-btn" aria-expanded={isOpen} aria-controls={`ld-d-${l.id}`} onClick={() => setOpen(isOpen ? null : l.id)}>
+                  <span className="ld-tjob-title">{l.title}</span>
+                  <span className="ld-tjob-sub">
+                    <span>{l.category}</span>
+                    <StatusTag s={s} />
+                  </span>
+                </button>
+              </td>
+              <td data-label="Area">
+                <span className="ld-tcell">
+                  <span>{l.district}</span>
+                  <span className="ld-tsub">{l.area}</span>
+                </span>
+              </td>
+              <td data-label="Budget">{budgetBand(l.estValue)}</td>
+              <td data-label="Needed">
+                <span className={`ld-urg-text ${urgencyTone(l.urgency)}`}>{urgencyLabel(l.urgency)}</span>
+              </td>
+              <td data-label="Posted" className="ld-muted">
+                {postedLabel(l.postedAt)}
+              </td>
+              <td data-label="Traders">
+                <Spots lead={l} compact />
+              </td>
+              <td data-label="Price" className="ld-num ld-tprice">
+                {gbp(s.price)}
+              </td>
+              <td className="ld-tact">
+                <LeadAction lead={l} s={s} ctx={ctx} block />
+              </td>
+            </tr>
+            <tr className="ld-tdetail" id={`ld-d-${l.id}`} hidden={!isOpen}>
+              <td colSpan={8}>
+                <div className="ld-tdetail-grid">
+                  <p>{l.description}</p>
+                  <dl className="ld-facts ld-facts-2">
+                    <div>
+                      <dt>Customer</dt>
+                      <dd>
+                        <CustomerName lead={l} s={s} />
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>Preferred time</dt>
+                      <dd>{windowLabel(l.preferredWindow)}</dd>
+                    </div>
+                    <div>
+                      <dt>Photos</dt>
+                      <dd>{l.photos || 'None'}</dd>
+                    </div>
+                    <div>
+                      <dt>Phone</dt>
+                      <dd>{l.verifiedPhone ? 'Verified' : 'Not verified'}</dd>
+                    </div>
+                  </dl>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        );
+      })}
+    </table>
+  );
+}
+
+// ---------- layout 2: list ----------
+
+function LeadListRow({ lead, index, ctx, s }) {
+  const [more, setMore] = useState(false);
+  const id = `ld-r-${lead.id}`;
+  return (
+    <article className={`ld-lrow ${!s.open && !s.owned ? 'is-full' : ''}`} aria-labelledby={id}>
+      <div className="ld-lrow-price">
+        <span className="ld-lrow-num">{index + 1}</span>
+        <span className="ld-lrow-amt">{gbp(s.price)}</span>
+        <span className="ld-lrow-cap">per lead</span>
       </div>
 
-      <footer className="ld-card-foot">
-        <SlotsMeter lead={lead} />
-        {action}
-      </footer>
+      <div className="ld-lrow-main">
+        <h3 className="ld-lrow-title" id={id}>
+          <span>{lead.title}</span>
+          <StatusTag s={s} />
+        </h3>
+        <dl className="ld-facts ld-facts-4">
+          <div>
+            <dt>Trade</dt>
+            <dd>{lead.category}</dd>
+          </div>
+          <div>
+            <dt>Area</dt>
+            <dd>
+              {lead.district}, {lead.area}
+            </dd>
+          </div>
+          <div>
+            <dt>Budget</dt>
+            <dd>{budgetBand(lead.estValue)}</dd>
+          </div>
+          <div>
+            <dt>Needed</dt>
+            <dd className={`ld-urg-text ${urgencyTone(lead.urgency)}`}>{urgencyLabel(lead.urgency)}</dd>
+          </div>
+        </dl>
+        <p className={`ld-lrow-desc ${more ? 'is-open' : ''}`}>{lead.description}</p>
+        <div className="ld-lrow-foot">
+          <CustomerName lead={lead} s={s} />
+          <span className="ld-muted">{lead.photos ? `${lead.photos} photo${lead.photos === 1 ? '' : 's'}` : 'No photos'}</span>
+          <button type="button" className="ld-linkbtn" aria-expanded={more} onClick={() => setMore((v) => !v)}>
+            {more ? 'Show less' : 'Read more'}
+            <span className="visually-hidden"> about {lead.title}</span>
+          </button>
+        </div>
+      </div>
+
+      <div className="ld-lrow-act">
+        <span className="ld-muted">Posted {postedLabel(lead.postedAt)}</span>
+        <LeadAction lead={lead} s={s} ctx={ctx} block />
+        <Spots lead={lead} />
+      </div>
     </article>
   );
 }
 
-function TopUpPacks({ onTopUp, busy }) {
+function ListRail({ ctx }) {
+  const customer = ctx.role === 'customer';
   return (
-    <div className="ld-packs">
-      {LEAD_TOPUPS.map((p) => (
-        <button key={p.amount} type="button" className={`ld-pack ${p.popular ? 'is-popular' : ''}`} onClick={() => onTopUp(p.amount)} disabled={busy}>
-          {p.popular && <span className="ld-pack-flag">Best value</span>}
-          <span className="ld-pack-amt">{gbp(p.amount)}</span>
-          <span className="ld-pack-bonus">{p.bonus ? `+${gbp(p.bonus)} free` : 'No bonus'}</span>
-        </button>
-      ))}
+    <div className="ld-rail">
+      {ctx.role === 'trader' ? (
+        <section className="lw-rail" aria-labelledby="ld-credit-h">
+          <div className="lw-rail-head">
+            <h2 id="ld-credit-h">Lead credit</h2>
+            <Link to="/trader/leads" className="lw-link-btn">
+              My CRM
+            </Link>
+          </div>
+          <div className="ld-rail-body">
+            <span className="ld-rail-amt">{gbp(ctx.wallet)}</span>
+            {ctx.canTopUp ? <TopUps onTopUp={ctx.onTopUp} busy={ctx.topping} /> : <p className="ld-rail-note">Your account owner or admin tops up lead credit.</p>}
+          </div>
+        </section>
+      ) : (
+        <section className="lw-rail" aria-labelledby="ld-join-h">
+          <div className="lw-rail-head">
+            <h2 id="ld-join-h">{customer ? 'Have a job?' : 'For traders'}</h2>
+          </div>
+          <div className="ld-rail-body">
+            <p className="ld-rail-note">
+              {customer ? `Post it free. Up to ${LEAD_MAX_BUYERS} checked traders can buy it and quote.` : 'Read every job free and pay only for the ones you want. No contract, and you keep all of the work you win.'}
+            </p>
+            <Link to={customer ? ROUTES.REQUEST_QUOTE : ROUTES.SIGNUP_TRADER} className="lw-btn lw-btn-primary ld-btn-block">
+              {customer ? 'Post a job' : 'Join as a trader'}
+            </Link>
+          </div>
+        </section>
+      )}
+      <section className="lw-rail" aria-labelledby="ld-price-h" id="ld-prices">
+        <div className="lw-rail-head">
+          <h2 id="ld-price-h">Lead prices</h2>
+        </div>
+        <table className="ld-rail-prices">
+          <caption className="visually-hidden">Lead price by estimated job value</caption>
+          <tbody>
+            <PriceRows />
+          </tbody>
+        </table>
+      </section>
     </div>
   );
 }
 
-/** Confirm, unlock animation, then the revealed customer details. */
-function UnlockDialog({ state, wallet, onClose, onConfirm, onTopUp, canTopUp }) {
+// ---------- layout 3: cards ----------
+
+function LeadCard({ lead, ctx, s }) {
+  const id = `ld-c-${lead.id}`;
+  return (
+    <article className={`ld-card ${!s.open && !s.owned ? 'is-full' : ''}`} aria-labelledby={id}>
+      <div className="ld-card-top">
+        <span>{lead.category}</span>
+        <span className="ld-muted">{postedLabel(lead.postedAt)}</span>
+      </div>
+      <h3 className="ld-card-title" id={id}>
+        {lead.title}
+      </h3>
+      <p className="ld-card-desc">{lead.description}</p>
+      <dl className="ld-facts ld-facts-2">
+        <div>
+          <dt>Area</dt>
+          <dd>
+            {lead.district}, {lead.area}
+          </dd>
+        </div>
+        <div>
+          <dt>Budget</dt>
+          <dd>{budgetBand(lead.estValue)}</dd>
+        </div>
+        <div>
+          <dt>Needed</dt>
+          <dd className={`ld-urg-text ${urgencyTone(lead.urgency)}`}>{urgencyLabel(lead.urgency)}</dd>
+        </div>
+        <div>
+          <dt>Customer</dt>
+          <dd>
+            <CustomerName lead={lead} s={s} />
+          </dd>
+        </div>
+      </dl>
+      <div className="ld-card-foot">
+        <div className="ld-card-meta">
+          <StatusTag s={s} />
+          <Spots lead={lead} compact />
+        </div>
+        <div className="ld-card-buy">
+          <span className="ld-card-price">{gbp(s.price)}</span>
+          <LeadAction lead={lead} s={s} ctx={ctx} />
+        </div>
+      </div>
+    </article>
+  );
+}
+
+// ---------- filters ----------
+
+function SearchField({ f, id }) {
+  return (
+    <div className="lw-input-icon">
+      <SearchIcon size={16} />
+      <input id={id} type="text" className="lw-input" value={f.q} onChange={(e) => f.setQ(e.target.value)} placeholder="e.g. boiler, NW1" autoComplete="off" />
+      {f.q && (
+        <button type="button" className="lw-input-clear" aria-label="Clear search" onClick={() => f.setQ('')}>
+          <XIcon size={14} />
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** Filters inline in the header (table and list layouts). */
+function FilterBar({ f }) {
+  return (
+    <div className="ld-filterbar" role="search">
+      <label className="visually-hidden" htmlFor="leadSearchBar">
+        Job or postcode
+      </label>
+      <div className="ld-filterbar-search">
+        <SearchField f={f} id="leadSearchBar" />
+      </div>
+      <CustomSelect
+        id="leadTrade"
+        ariaLabel="Trade"
+        value={f.trades.length === 1 ? f.trades[0] : 'all'}
+        onChange={(v) => f.setTrades(v === 'all' ? [] : [v])}
+        options={[{ value: 'all', label: 'All trades' }, ...f.categories.map((c) => ({ value: c, label: c }))]}
+      />
+      <CustomSelect id="leadBudget" ariaLabel="Job budget" value={f.budget} onChange={f.setBudget} options={BUDGETS.map(({ value, label }) => ({ value, label }))} />
+    </div>
+  );
+}
+
+function FilterSidebar({ f, open, onClose, count }) {
+  return (
+    <aside id="leadFilters" className={`filter-card ${open ? 'is-open' : ''}`} aria-label="Lead filters">
+      <div className="filter-head">
+        <button type="button" className="lw-icon-btn lw-sheet-only" aria-label="Close filters" onClick={onClose}>
+          <XIcon size={18} />
+        </button>
+        <h2 className="filter-head-title">
+          <SlidersIcon size={16} />
+          <span>Filters</span>
+          {f.activeCount > 0 && <span className="lw-filter-count">{f.activeCount}</span>}
+        </h2>
+        <button type="button" className="filter-reset" onClick={f.reset} disabled={!f.activeCount}>
+          Reset all
+        </button>
+      </div>
+      <div className="filter-body">
+        <div className="filter-group">
+          <label htmlFor="leadSearch" className="filter-title">
+            Job or postcode
+          </label>
+          <SearchField f={f} id="leadSearch" />
+        </div>
+        <div className="filter-group" role="group" aria-labelledby="leadTradeLabel">
+          <span className="filter-title" id="leadTradeLabel">
+            Trade
+          </span>
+          <div className="lw-filter-options">
+            {f.categories.map((c) => {
+              const n = f.countFor(c);
+              return (
+                <label key={c} className={`lw-check-filter ${n === 0 ? 'is-empty' : ''}`}>
+                  <input type="checkbox" checked={f.trades.includes(c)} onChange={() => f.toggleTrade(c)} />
+                  <span className="lw-check-label">{c}</span>
+                  <span className="lw-check-count">{n}</span>
+                </label>
+              );
+            })}
+          </div>
+        </div>
+        <div className="filter-group" role="radiogroup" aria-labelledby="leadBudgetLabel">
+          <span className="filter-title" id="leadBudgetLabel">
+            Job budget
+          </span>
+          <div className="lw-filter-options">
+            {BUDGETS.map((b) => (
+              <label key={b.value} className="lw-check-filter">
+                <input type="radio" name="leadBudget" checked={f.budget === b.value} onChange={() => f.setBudget(b.value)} />
+                <span className="lw-check-label">{b.label}</span>
+              </label>
+            ))}
+          </div>
+        </div>
+        <div className="filter-group" role="group" aria-labelledby="leadAvailLabel">
+          <span className="filter-title" id="leadAvailLabel">
+            Availability
+          </span>
+          <div className="lw-filter-options">
+            <label className="lw-switch-filter">
+              <span className="lw-check-label">
+                <span>Show full leads</span>
+                <small>{LEAD_MAX_BUYERS} traders already bought them</small>
+              </span>
+              <input type="checkbox" role="switch" checked={f.showTaken} onChange={(e) => f.setShowTaken(e.target.checked)} />
+            </label>
+          </div>
+        </div>
+      </div>
+      <div className="filter-cta lw-sheet-only">
+        <button type="button" className="lw-btn lw-btn-primary" onClick={onClose}>
+          Show {count} {count === 1 ? 'lead' : 'leads'}
+        </button>
+      </div>
+    </aside>
+  );
+}
+
+// ---------- buy dialog ----------
+
+function BuyDialog({ state, wallet, canTopUp, onClose, onConfirm, onTopUp }) {
   const navigate = useNavigate();
   const lead = state?.lead;
   if (!lead) return <Dialog open={false} onClose={onClose} />;
   const price = leadPriceFor(lead);
   const { phase, job, error, needsTopUp } = state;
   const short = wallet < price;
+  const busy = phase === 'buying';
+
+  const footer =
+    phase === 'done' ? (
+      <>
+        <button type="button" className="lw-btn lw-btn-outline" onClick={onClose}>
+          Keep browsing
+        </button>
+        <button type="button" className="lw-btn lw-btn-primary" onClick={() => navigate(`/trader/jobs/${job.id}`)}>
+          Open job room
+        </button>
+      </>
+    ) : (
+      <>
+        <button type="button" className="lw-btn lw-btn-outline" onClick={onClose} disabled={busy}>
+          Cancel
+        </button>
+        <button type="button" className="lw-btn lw-btn-primary" onClick={onConfirm} disabled={short || busy} aria-busy={busy || undefined}>
+          {busy ? 'Buying…' : `Buy for ${gbp(price)}`}
+        </button>
+      </>
+    );
 
   return (
     <Dialog
       open
-      onClose={phase === 'unlocking' ? () => {} : onClose}
-      title={phase === 'done' ? 'Lead unlocked' : `Unlock this lead for ${gbp(price)}`}
-      description={phase === 'done' ? 'Say hello in the job room and send your quote first.' : lead.title}
+      onClose={busy ? () => {} : onClose}
+      title={phase === 'done' ? 'Lead bought' : 'Buy this lead'}
+      description={phase === 'done' ? 'The job is now in your CRM as a new inquiry. Send your quote first.' : lead.title}
+      footer={footer}
     >
-      <div className={`ld-unlock is-${phase}`}>
-        <div className="ld-lock-stage" aria-hidden="true">
-          <svg className="ld-lock-svg" viewBox="0 0 64 64" width="72" height="72">
-            <path className="ld-lock-shackle" d="M20 28v-8a12 12 0 0 1 24 0v8" fill="none" strokeWidth="5" strokeLinecap="round" />
-            <rect className="ld-lock-body" x="12" y="28" width="40" height="28" rx="7" />
-            <circle className="ld-lock-hole" cx="32" cy="41" r="4" />
-          </svg>
-          <span className="ld-lock-ring" />
-          {phase === 'done' && (
-            <span className="ld-burst">
-              {Array.from({ length: 14 }, (_, i) => (
-                <i key={i} style={{ '--a': `${(360 / 14) * i}deg`, '--d': `${40 + (i % 3) * 16}px` }} />
-              ))}
+      <div className={`ld-buy is-${phase}`}>
+        <div className="ld-buy-head">
+          <span className="ld-lock" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path className="ld-lock-shackle" d="M7 11V7a5 5 0 0 1 10 0v4" />
+              <rect x="4" y="11" width="16" height="10" rx="2" />
+            </svg>
+          </span>
+          <div>
+            <strong>{lead.category}</strong>
+            <span>
+              {lead.area ? `${lead.area}, ` : ''}
+              {lead.district}. Budget {budgetBand(lead.estValue)}
             </span>
-          )}
+          </div>
         </div>
 
-        {phase !== 'done' && (
+        {phase !== 'done' ? (
           <>
-            <dl className="ld-receipt">
+            <dl className="ld-summary">
               <dt>Lead price</dt>
               <dd>{gbp(price)}</dd>
-              <dt>Your lead credit</dt>
+              <dt>Lead credit</dt>
               <dd>{gbp(wallet)}</dd>
-              <dt>After unlocking</dt>
+              <dt>Credit after</dt>
               <dd className={short ? 'is-short' : ''}>{short ? 'Not enough credit' : gbp(wallet - price)}</dd>
             </dl>
             <ul className="ld-gets">
-              <li><CheckIcon size={14} /> Customer name and full address</li>
-              <li><CheckIcon size={14} /> A private job room to chat and send your quote</li>
-              <li><CheckIcon size={14} /> At most {LEAD_MAX_BUYERS} traders ever get this lead</li>
+              <li>
+                <CheckIcon size={14} /> Customer name and full address
+              </li>
+              <li>
+                <CheckIcon size={14} /> A private job room to chat and send your quote
+              </li>
+              <li>
+                <CheckIcon size={14} /> No more than {LEAD_MAX_BUYERS} traders can buy this lead
+              </li>
             </ul>
             {error && (
-              <p className="ld-error" role="alert">
+              <p className="pt-help is-error" role="alert">
                 {error}
               </p>
             )}
             {(short || needsTopUp) &&
               (canTopUp ? (
-                <div className="ld-topup-inline">
-                  <p className="ld-topup-title">Top up to unlock</p>
-                  <TopUpPacks onTopUp={onTopUp} busy={phase === 'unlocking'} />
+                <div className="ld-dialog-topup">
+                  <span className="filter-title">Top up with your card on file</span>
+                  <TopUps onTopUp={onTopUp} busy={busy} inline />
                 </div>
               ) : (
-                <p className="ld-error">Ask your account owner or admin to top up lead credit.</p>
+                <p className="pt-help is-error">Ask your account owner or admin to top up lead credit.</p>
               ))}
-            <div className="ld-dialog-actions">
-              <button type="button" className="lw-btn lw-btn-outline" onClick={onClose} disabled={phase === 'unlocking'}>
-                Not now
-              </button>
-              <button type="button" className="ld-btn ld-btn-unlock ld-btn-lg" onClick={onConfirm} disabled={short || phase === 'unlocking'} aria-busy={phase === 'unlocking' || undefined}>
-                {phase === 'unlocking' ? 'Unlocking…' : `Unlock for ${gbp(price)}`}
-              </button>
-            </div>
           </>
-        )}
-
-        {phase === 'done' && job && (
-          <>
-            <dl className="ld-reveal">
+        ) : (
+          job && (
+            <dl className="ld-summary ld-reveal">
               <dt>Customer</dt>
               <dd style={{ '--n': 0 }}>{job.customer}</dd>
               <dt>Address</dt>
               <dd style={{ '--n': 1 }}>
                 {job.address}, {job.postcode}
               </dd>
-              <dt>When</dt>
-              <dd style={{ '--n': 2 }}>
-                {urgencyLabel(job.urgency)}, {job.preferredWindow}
-              </dd>
+              <dt>Needed</dt>
+              <dd style={{ '--n': 2 }}>{windowLabel(job.preferredWindow)}</dd>
               <dt>Job ref</dt>
-              <dd style={{ '--n': 3 }}>{job.id}, now in your CRM as a new inquiry</dd>
+              <dd style={{ '--n': 3 }}>{job.id}</dd>
             </dl>
-            <div className="ld-dialog-actions">
-              <button type="button" className="lw-btn lw-btn-outline" onClick={onClose}>
-                Keep browsing
-              </button>
-              <button type="button" className="ld-btn ld-btn-unlock ld-btn-lg" onClick={() => navigate(`/trader/jobs/${job.id}`)}>
-                Open job room
-              </button>
-            </div>
-          </>
+          )
         )}
       </div>
     </Dialog>
   );
 }
 
+// ---------- page ----------
+
 export default function LeadsPage() {
   const { rawState, currentUser, myTrader, buyLead, topUpLeads, showToast } = useMarketplace();
-  const allLeads = useMemo(
-    () => [...(rawState.leads || [])].sort((a, b) => new Date(b.postedAt) - new Date(a.postedAt)),
-    [rawState.leads]
-  );
+  const [params, setParams] = useSearchParams();
+  const layout = LAYOUTS.some((l) => l.value === params.get('layout')) ? params.get('layout') : 'table';
+  const setLayout = (v) => {
+    const next = new URLSearchParams(params);
+    next.set('layout', v);
+    setParams(next, { replace: true });
+  };
+
   const isTrader = currentUser?.role === 'trader' && !!myTrader;
   const canBuy = isTrader && hasTraderPermission(currentUser, 'leads');
   const canTopUp = isTrader && canManageBusiness(currentUser);
   const wallet = isTrader ? leadWalletOf(myTrader) : 0;
 
+  const allLeads = useMemo(() => [...(rawState.leads || [])].sort((a, b) => new Date(b.postedAt) - new Date(a.postedAt)), [rawState.leads]);
+  // Leads sent straight to this trader are already in their CRM, so they are not for sale to them
+  const board = useMemo(() => (isTrader ? allLeads.filter((l) => l.directTraderId !== myTrader.id) : allLeads), [allLeads, isTrader, myTrader]);
+  const categories = useMemo(() => [...new Set(board.map((l) => l.category))].sort(), [board]);
+
   const [q, setQ] = useState('');
-  const [trade, setTrade] = useState(isTrader ? 'mine' : 'all');
-  const [urgency, setUrgency] = useState('all');
-  const [sort, setSort] = useState('newest');
+  const [trades, setTrades] = useState(() => (isTrader && myTrader?.category ? [myTrader.category] : []));
+  const [urgency, setUrgency] = useState([]);
+  const [budget, setBudget] = useState('all');
   const [showTaken, setShowTaken] = useState(false);
-  const [unlock, setUnlock] = useState(null);
+  const [photosOnly, setPhotosOnly] = useState(false);
+  const [sort, setSort] = useState('newest');
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [buying, setBuying] = useState(null);
   const [topping, setTopping] = useState(false);
 
-  const categories = useMemo(() => [...new Set(allLeads.map((l) => l.category))].sort(), [allLeads]);
+  // Small screens: the cards layout's filter column is a sheet; lock scroll and close on Escape
+  useEffect(() => {
+    if (!filtersOpen || !window.matchMedia(SHEET_QUERY).matches) return undefined;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKey = (e) => e.key === 'Escape' && setFiltersOpen(false);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = prev;
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [filtersOpen]);
 
-  // Which job a trader got from each lead they own (bought or sent to them directly)
   const ownedJob = useMemo(() => {
     const map = {};
     if (!isTrader) return map;
     rawState.jobs.forEach((j) => {
       if (j.traderId === myTrader.id && j.leadId) map[j.leadId] = j.id;
     });
-    allLeads.forEach((l) => {
-      if (l.directTraderId === myTrader.id && l.jobId) map[l.id] = l.jobId;
-    });
     return map;
-  }, [isTrader, rawState.jobs, allLeads, myTrader]);
+  }, [isTrader, rawState.jobs, myTrader]);
 
-  const leads = useMemo(() => {
+  const statusOf = (l) => ({
+    price: leadPriceFor(l),
+    open: leadIsOpen(l),
+    owned: isTrader && (!!ownedJob[l.id] || traderOwnsLead(l, myTrader.id)),
+    jobId: ownedJob[l.id],
+    isMine: currentUser?.role === 'customer' && currentUser.id === l.customerId,
+    fresh: Date.now() - new Date(l.postedAt).getTime() < 36e5,
+  });
+
+  const list = useMemo(() => {
     const s = q.trim().toLowerCase();
-    const u = URGENCY_FILTERS.find((f) => f.value === urgency);
-    let list = allLeads.filter((l) => {
-      if (isTrader && l.directTraderId === myTrader.id) return false;
-      if (!showTaken && !leadIsOpen(l) && !ownedJob[l.id]) return false;
-      if (trade === 'mine' && isTrader && l.category !== myTrader.category) return false;
-      if (trade !== 'all' && trade !== 'mine' && l.category !== trade) return false;
-      if (u?.test && !u.test.test(l.urgency || '')) return false;
+    const b = BUDGETS.find((x) => x.value === budget);
+    const owned = (l) => isTrader && (!!ownedJob[l.id] || traderOwnsLead(l, myTrader.id));
+    let out = board.filter((l) => {
+      if (!showTaken && !leadIsOpen(l) && !owned(l)) return false;
+      if (trades.length && !trades.includes(l.category)) return false;
+      if (urgency.length && !URGENCY.filter((u) => urgency.includes(u.value)).some((u) => u.test.test(l.urgency || ''))) return false;
+      if (b?.test && !b.test(l.estValue)) return false;
+      if (photosOnly && !l.photos) return false;
       if (s && ![l.title, l.description, l.category, l.district, l.area].some((x) => String(x || '').toLowerCase().includes(s))) return false;
       return true;
     });
-    if (sort === 'value') list = [...list].sort((a, b) => b.estValue - a.estValue);
-    if (sort === 'price') list = [...list].sort((a, b) => leadPriceFor(a) - leadPriceFor(b));
-    return list;
-  }, [allLeads, q, trade, urgency, sort, showTaken, isTrader, myTrader, ownedJob]);
+    if (sort === 'value') out = [...out].sort((a, c) => c.estValue - a.estValue);
+    if (sort === 'price') out = [...out].sort((a, c) => leadPriceFor(a) - leadPriceFor(c));
+    if (sort === 'spots') out = [...out].sort((a, c) => spotsLeft(c) - spotsLeft(a));
+    return out;
+  }, [board, q, trades, urgency, budget, showTaken, photosOnly, sort, ownedJob, isTrader, myTrader]);
 
-  const open = allLeads.filter(leadIsOpen);
-  const avgValue = open.length ? open.reduce((n, l) => n + l.estValue, 0) / open.length : 0;
-  const avgPrice = open.length ? open.reduce((n, l) => n + leadPriceFor(l), 0) / open.length : 0;
-  const weekAgo = Date.now() - 7 * 864e5;
-  const unlocksThisWeek = allLeads.reduce((n, l) => n + leadBuyersOf(l).filter((b) => new Date(b.at).getTime() > weekAgo).length, 0);
-
-  const viewer = {
-    id: currentUser?.id,
-    role: currentUser?.role || 'guest',
-    canBuy,
-    matchCategory: isTrader ? myTrader.category : null,
+  const toggleIn = (arr, set, v) => set(arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]);
+  const activeCount = (q ? 1 : 0) + trades.length + urgency.length + (budget !== 'all' ? 1 : 0) + (showTaken ? 1 : 0) + (photosOnly ? 1 : 0);
+  const reset = () => {
+    setQ('');
+    setTrades([]);
+    setUrgency([]);
+    setBudget('all');
+    setShowTaken(false);
+    setPhotosOnly(false);
+  };
+  const f = {
+    q,
+    setQ,
+    trades,
+    setTrades,
+    toggleTrade: (c) => toggleIn(trades, setTrades, c),
+    budget,
+    setBudget,
+    showTaken,
+    setShowTaken,
+    categories,
+    countFor: (cat) => board.filter((l) => l.category === cat && (showTaken || leadIsOpen(l))).length,
+    activeCount,
+    reset,
   };
 
-  const confirmUnlock = () => {
-    if (!unlock) return;
-    setUnlock((u) => ({ ...u, phase: 'unlocking', error: null }));
-    // Let the lock animation play before the reveal
+  const confirmBuy = () => {
+    if (!buying) return;
+    const leadId = buying.lead.id;
+    setBuying((u) => ({ ...u, phase: 'buying', error: null }));
     setTimeout(
       () => {
-        const res = buyLead.silent(unlock.lead.id);
-        if (res.ok) setUnlock((u) => ({ ...u, phase: 'done', job: res.result.job }));
-        else setUnlock((u) => ({ ...u, phase: 'confirm', error: res.error, needsTopUp: !!res.needsTopUp }));
+        const res = buyLead.silent(leadId);
+        if (res.ok) setBuying((u) => ({ ...u, phase: 'done', job: res.result.job }));
+        else setBuying((u) => ({ ...u, phase: 'confirm', error: res.error, needsTopUp: !!res.needsTopUp }));
       },
-      reducedMotion() ? 0 : 850
+      reducedMotion() ? 0 : 600
     );
   };
-
   const doTopUp = (amount) => {
     setTopping(true);
     const res = topUpLeads(amount);
     setTopping(false);
     if (res.ok) {
       showToast(`Added ${gbp(res.result.credit)} lead credit`);
-      setUnlock((u) => (u ? { ...u, error: null, needsTopUp: false } : u));
+      setBuying((u) => (u ? { ...u, error: null, needsTopUp: false } : u));
     }
   };
 
-  const filtersActive = q || trade !== (isTrader ? 'mine' : 'all') || urgency !== 'all' || showTaken;
+  const ctx = {
+    role: currentUser?.role || 'guest',
+    canBuy,
+    canTopUp,
+    wallet,
+    topping,
+    onTopUp: doTopUp,
+    onBuy: (lead) => setBuying({ lead, phase: 'confirm' }),
+  };
+  const openCount = board.filter(leadIsOpen).length;
+  const tradeLabel = trades.length === 1 ? trades[0] : trades.length > 1 ? `${trades.length} trades` : 'All trades';
+  const myTradeOn = isTrader && trades.length === 1 && trades[0] === myTrader.category;
+
+  const empty = (
+    <div className="lw-card lw-empty-results">
+      <h3>No leads match these filters</h3>
+      <p>New requests arrive through the day. Try another trade or remove a filter.</p>
+      {activeCount > 0 && (
+        <div className="lw-empty-actions">
+          <button type="button" className="lw-btn lw-btn-outline" onClick={reset}>
+            Reset filters
+          </button>
+        </div>
+      )}
+    </div>
+  );
+  const resultsBar = (
+    <div className="lw-results-bar">
+      <span>
+        Showing <strong>{list.length}</strong> of {board.length} leads
+      </span>
+      <span>{SORTS.find((s) => s.value === sort)?.note}</span>
+    </div>
+  );
 
   return (
     <PublicInnerLayout
       showStrip
-      stripText="Homeowners post jobs free. Traders pay only for the leads they choose, from £4."
+      stripText="Homeowners post jobs free. Traders pay only for the leads they buy, from £4."
       stripLinkText="See Trade Pro pricing"
       stripLinkTo={ROUTES.PRICING}
     >
-      <section className="ld-hero">
-        <div className="ld-aurora" aria-hidden="true">
-          <span />
-          <span />
-          <span />
-        </div>
-        <div className="ld-grid-lines" aria-hidden="true" />
-        <div className="lw-container ld-hero-inner">
-          <div className="ld-hero-copy">
-            <span className="ld-eyebrow">
-              <span className="ld-live-dot" /> {open.length} live leads right now
-            </span>
-            <h1 className="ld-h1">
-              Real jobs from real homeowners. <span className="ld-h1-accent">Pay only for the ones you want.</span>
-            </h1>
-            <p className="ld-lead">
-              Every request posted on Local Workman lands here. See the job, the area and the budget for free, then unlock the customer for a one-off price. No contract, no
-              commission, and never more than {LEAD_MAX_BUYERS} traders per lead.
-            </p>
-            <div className="ld-hero-ctas">
-              {isTrader ? (
-                <a href="#ld-board" className="ld-btn ld-btn-unlock ld-btn-lg">
-                  <LeadsIcon size={17} /> Browse leads
-                </a>
-              ) : currentUser?.role === 'customer' ? (
-                <Link to={ROUTES.REQUEST_QUOTE} className="ld-btn ld-btn-unlock ld-btn-lg">
-                  Post a job for free
-                </Link>
-              ) : (
-                <Link to={ROUTES.SIGNUP_TRADER} className="ld-btn ld-btn-unlock ld-btn-lg">
-                  <LeadsIcon size={17} /> Start getting leads
-                </Link>
-              )}
-              <a href="#ld-pricing" className="ld-btn ld-btn-glass ld-btn-lg">
-                How lead pricing works
-              </a>
+      <div className={`lw-search-page ld-page is-${layout}`}>
+        <section className="lw-page-hero lw-search-hero">
+          <div className="lw-search-hero-fx" aria-hidden="true">
+            <div className="lw-hero-grid-lines">
+              <span />
+              <span />
+              <span />
+              <span />
             </div>
-            <dl className="ld-stats">
-              <div>
-                <dt>Open leads</dt>
-                <dd>
-                  <CountUp value={open.length} />
-                </dd>
-              </div>
-              <div>
-                <dt>Average job value</dt>
-                <dd>
-                  <CountUp value={avgValue} money />
-                </dd>
-              </div>
-              <div>
-                <dt>Average lead price</dt>
-                <dd>
-                  <CountUp value={avgPrice} money />
-                </dd>
-              </div>
-              <div>
-                <dt>Unlocked this week</dt>
-                <dd>
-                  <CountUp value={unlocksThisWeek} />
-                </dd>
-              </div>
-            </dl>
           </div>
-          <LiveFeed leads={open.length ? open : allLeads} />
-        </div>
-      </section>
+          <div className="lw-container lw-search-hero-inner">
+            <nav className="lw-crumbs" aria-label="Breadcrumb">
+              <Link to={ROUTES.HOME}>Home</Link>
+              <span aria-hidden="true">/</span>
+              <Link to={ROUTES.LEADS}>Leads</Link>
+              <span aria-hidden="true">/</span>
+              <span aria-current="page">{tradeLabel}</span>
+            </nav>
 
-      <main className="ld-main" id="ld-board">
-        <div className="lw-container">
-          {isTrader && (
-            <section className="ld-wallet" data-reveal aria-label="Lead credit">
-              <div className="ld-wallet-balance">
-                <span className="ld-wallet-label">Lead credit</span>
-                <span className="ld-wallet-amt">
-                  <CountUp value={wallet} money />
-                </span>
-                <span className="ld-wallet-sub">
-                  {myTrader.name} · {myTrader.category}
-                </span>
+            <div className="lw-search-header-row">
+              <div className="lw-search-hero-copy">
+                <h1 className="lw-hero-h1 lw-search-title">Customer leads</h1>
+                <p className="lw-hero-lead lw-search-sub">
+                  {openCount} open {openCount === 1 ? 'lead' : 'leads'} from homeowners. Read every job free and pay only for the ones you buy.
+                </p>
               </div>
-              {canTopUp ? (
-                <div className="ld-wallet-topup">
-                  <span className="ld-wallet-label">Top up with your card on file</span>
-                  <TopUpPacks onTopUp={doTopUp} busy={topping} />
+              <div className="lw-search-controls">
+                {layout === 'cards' && (
+                  <button type="button" className="lw-filter-toggle" aria-expanded={filtersOpen} aria-controls="leadFilters" onClick={() => setFiltersOpen(true)}>
+                    <SlidersIcon size={16} />
+                    <span>Filters</span>
+                    {activeCount > 0 && <span className="lw-filter-count">{activeCount}</span>}
+                  </button>
+                )}
+                <div className="lw-segmented" role="group" aria-label="Layout">
+                  {LAYOUTS.map(({ value, label, icon: Icon }) => (
+                    <button key={value} type="button" className={`lw-seg-btn ${layout === value ? 'is-active' : ''}`} aria-pressed={layout === value} onClick={() => setLayout(value)}>
+                      <Icon size={15} />
+                      <span>{label}</span>
+                    </button>
+                  ))}
                 </div>
-              ) : (
-                <p className="ld-wallet-note">Your account owner or admin tops up lead credit. You can unlock leads while there is credit.</p>
-              )}
-              {!canBuy && <p className="ld-wallet-note">Your role cannot unlock leads. Ask your account owner for lead access.</p>}
-            </section>
-          )}
-
-          {currentUser?.role === 'customer' && (
-            <section className="ld-customer-note" data-reveal>
-              <div>
-                <strong>Have a job that needs doing?</strong>
-                <p>Post it free and choose to share it here. Up to {LEAD_MAX_BUYERS} verified traders can unlock it and quote. Your name and address stay hidden until they do.</p>
+                <div className="lw-sort">
+                  <span className="lw-sort-label" aria-hidden="true">
+                    Sort
+                  </span>
+                  <CustomSelect id="leadSort" ariaLabel="Sort leads" alignRight value={sort} onChange={setSort} options={SORTS.map(({ value, label }) => ({ value, label }))} />
+                </div>
               </div>
-              <Link to={ROUTES.REQUEST_QUOTE} className="ld-btn ld-btn-unlock">
-                Post a job
-              </Link>
-            </section>
-          )}
+            </div>
 
-          <div className="ld-toolbar" role="search">
-            <label className="ld-search">
-              <SearchIcon size={16} />
-              <input type="search" placeholder="Search jobs, trades or postcodes" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search leads" />
-            </label>
-            <select className="ld-select" value={trade} onChange={(e) => setTrade(e.target.value)} aria-label="Trade">
-              {isTrader && <option value="mine">My trade ({myTrader.category})</option>}
-              <option value="all">All trades</option>
-              {categories.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </select>
-            <div className="ld-chips" role="group" aria-label="Urgency">
-              {URGENCY_FILTERS.map((f) => (
-                <button key={f.value} type="button" className={`ld-chip ${urgency === f.value ? 'is-active' : ''}`} aria-pressed={urgency === f.value} onClick={() => setUrgency(f.value)}>
-                  {f.label}
+            {layout !== 'cards' && <FilterBar f={f} />}
+
+            <div className="lw-quick-filters" role="group" aria-label="Quick filters">
+              {isTrader && myTrader.category && (
+                <button type="button" className={`lw-chip ${myTradeOn ? 'is-on' : ''}`} aria-pressed={myTradeOn} onClick={() => setTrades(myTradeOn ? [] : [myTrader.category])}>
+                  My trade
+                </button>
+              )}
+              {URGENCY.map((u) => (
+                <button key={u.value} type="button" className={`lw-chip ${urgency.includes(u.value) ? 'is-on' : ''}`} aria-pressed={urgency.includes(u.value)} onClick={() => toggleIn(urgency, setUrgency, u.value)}>
+                  {u.label}
                 </button>
               ))}
-            </div>
-            <select className="ld-select" value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Sort">
-              <option value="newest">Newest first</option>
-              <option value="value">Highest job value</option>
-              <option value="price">Cheapest lead</option>
-            </select>
-            <label className="ld-toggle">
-              <input type="checkbox" checked={showTaken} onChange={(e) => setShowTaken(e.target.checked)} />
-              <span>Show fully taken</span>
-            </label>
-          </div>
-
-          <p className="ld-count" aria-live="polite">
-            {leads.length} lead{leads.length === 1 ? '' : 's'}
-            {filtersActive && (
-              <button
-                type="button"
-                className="ld-clear"
-                onClick={() => {
-                  setQ('');
-                  setTrade(isTrader ? 'mine' : 'all');
-                  setUrgency('all');
-                  setShowTaken(false);
-                }}
-              >
-                Clear filters
+              <button type="button" className={`lw-chip ${photosOnly ? 'is-on' : ''}`} aria-pressed={photosOnly} onClick={() => setPhotosOnly((v) => !v)}>
+                With photos
               </button>
-            )}
-          </p>
-
-          {leads.length ? (
-            <div className="ld-grid">
-              {leads.map((l) => (
-                <LeadCard
-                  key={l.id}
-                  lead={l}
-                  viewer={viewer}
-                  owned={isTrader && (!!ownedJob[l.id] || traderOwnsLead(l, myTrader.id))}
-                  ownedJobId={ownedJob[l.id]}
-                  onUnlock={(lead) => setUnlock({ lead, phase: 'confirm' })}
-                />
-              ))}
+              {layout !== 'cards' && (
+                <button type="button" className={`lw-chip ${showTaken ? 'is-on' : ''}`} aria-pressed={showTaken} onClick={() => setShowTaken((v) => !v)}>
+                  Show full leads
+                </button>
+              )}
+              {activeCount > 0 && (
+                <button type="button" className="lw-active-clear" onClick={reset}>
+                  Clear all
+                </button>
+              )}
             </div>
-          ) : (
-            <div className="ld-empty" data-reveal>
-              <LeadsIcon size={28} />
-              <strong>No leads match these filters</strong>
-              <p>{trade === 'mine' ? 'Nothing new in your trade right now. Try all trades, or check back soon.' : 'Try a wider search.'}</p>
+          </div>
+        </section>
+
+        <main className="lw-container ld-main">
+          {layout === 'table' && (
+            <div className="ld-stack">
+              <CreditStrip ctx={ctx} />
+              {list.length ? (
+                <div className="lw-results ld-table-box">
+                  {resultsBar}
+                  <LeadTable list={list} ctx={ctx} statusOf={statusOf} />
+                </div>
+              ) : (
+                empty
+              )}
+              <PriceLedger />
             </div>
           )}
 
-          <section className="ld-how" id="ld-pricing" data-reveal>
-            <div className="ld-how-head">
-              <h2>Simple, fair lead pricing</h2>
-              <p>The price depends on the size of the job, not on how many traders want it. Emergency and same-day jobs cost a little more because they convert fastest.</p>
+          {layout === 'list' && (
+            <div className="ld-list-layout">
+              <section className="lw-results-col" aria-label="Leads">
+                {list.length ? (
+                  <div className="lw-results">
+                    {resultsBar}
+                    {list.map((l, i) => (
+                      <LeadListRow key={l.id} lead={l} index={i} ctx={ctx} s={statusOf(l)} />
+                    ))}
+                  </div>
+                ) : (
+                  empty
+                )}
+              </section>
+              <ListRail ctx={ctx} />
             </div>
-            <div className="ld-how-grid">
-              <ol className="ld-steps">
-                <li>
-                  <span className="ld-step-n">1</span>
-                  <div>
-                    <strong>A homeowner posts a job</strong>
-                    <p>Trade, description, area, urgency and photos. Phone numbers are verified.</p>
-                  </div>
-                </li>
-                <li>
-                  <span className="ld-step-n">2</span>
-                  <div>
-                    <strong>You read it for free</strong>
-                    <p>Decide if it suits your trade, your diary and your travel area before you pay a penny.</p>
-                  </div>
-                </li>
-                <li>
-                  <span className="ld-step-n">3</span>
-                  <div>
-                    <strong>Unlock and quote</strong>
-                    <p>Get the customer’s name, address and a private job room. Win the work, keep 100% of it.</p>
-                  </div>
-                </li>
-              </ol>
-              <table className="ld-bands">
-                <caption className="visually-hidden">Lead price by estimated job value</caption>
-                <thead>
-                  <tr>
-                    <th scope="col">Estimated job value</th>
-                    <th scope="col">Lead price</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {LEAD_PRICE_BANDS.map(([cap, price, label]) => (
-                    <tr key={cap}>
-                      <td>{label}</td>
-                      <td>{gbp(price)}</td>
-                    </tr>
-                  ))}
-                  <tr className="ld-bands-extra">
-                    <td>Same day or emergency</td>
-                    <td>+£2 to £3</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </section>
-        </div>
-      </main>
+          )}
 
-      <UnlockDialog state={unlock} wallet={wallet} canTopUp={canTopUp} onClose={() => setUnlock(null)} onConfirm={confirmUnlock} onTopUp={doTopUp} />
+          {layout === 'cards' && (
+            <div className="search-layout ld-cards-layout">
+              {filtersOpen && <button type="button" className="lw-sheet-backdrop" aria-label="Close filters" tabIndex={-1} onClick={() => setFiltersOpen(false)} />}
+              <FilterSidebar f={f} open={filtersOpen} onClose={() => setFiltersOpen(false)} count={list.length} />
+              <section className="lw-results-col ld-stack" aria-label="Leads">
+                <CreditStrip ctx={ctx} />
+                {list.length ? (
+                  <div className="ld-card-grid">
+                    {list.map((l) => (
+                      <LeadCard key={l.id} lead={l} ctx={ctx} s={statusOf(l)} />
+                    ))}
+                  </div>
+                ) : (
+                  empty
+                )}
+                <PriceLedger />
+              </section>
+            </div>
+          )}
+        </main>
+      </div>
+
+      <BuyDialog state={buying} wallet={wallet} canTopUp={canTopUp} onClose={() => setBuying(null)} onConfirm={confirmBuy} onTopUp={doTopUp} />
     </PublicInnerLayout>
   );
 }

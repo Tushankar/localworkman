@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
-import logoLight from '../assets/localworkman-logo.png';
-import logoDark from '../assets/localworkman-logo-dark.png';
+import logoLight from '../assets/localworkman-logo.svg';
+import logoDark from '../assets/localworkman-logo-dark.svg';
 
 /*
  * Colour theme, modelled on the EU Jobs app: until the visitor picks one, the system's light/dark

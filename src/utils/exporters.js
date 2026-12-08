@@ -45,8 +45,8 @@ if (logoImg) logoImg.src = logoUrl;
 
 const pdfHeader = (doc, title, subtitle) => {
   if (logoImg?.complete && logoImg.naturalWidth) {
-    // Source is 1024x341 with built-in padding; 150pt wide keeps the wordmark legible
-    doc.addImage(logoImg, 'PNG', 28, 14, 150, 50);
+    // Tight-cropped lockup (aspect 4.77:1); 150pt wide keeps the wordmark legible
+    doc.addImage(logoImg, 'PNG', 40, 26, 150, 150 / 4.77);
   } else {
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(11);

@@ -1,11 +1,13 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { HERO_HEADLINES, SEARCH_PLACEHOLDERS } from '../constants/homepageData';
 import { useClickOutside } from '../hooks/useClickOutside';
 import { useMarketplace } from '../hooks/useMarketplace';
+import { animateHeaderDock } from '../motion/headerDock';
 import { detectNearestUKHub } from '../utils/geolocation';
 import CustomSelect from './CustomSelect';
 import { LocateFixedIcon } from './Icons';
 import PublicTopbar from './PublicTopbar';
+import brandMark from '../assets/localworkman-mark.svg';
 
 const RADIUS_OPTIONS = [
   { value: 1, label: 'Within 1 mile', tag: 'Immediate' },
@@ -39,6 +41,15 @@ export default function HomepageHeader({
   const cityRef = useRef(null);
   const queryRef = useRef(null);
   const searchInputRef = useRef(null);
+  const headerRef = useRef(null);
+  const dockedRef = useRef(isScrolled);
+
+  // Glide the search row up into the navbar (and back out) when the header docks
+  useLayoutEffect(() => {
+    if (dockedRef.current === isScrolled) return;
+    dockedRef.current = isScrolled;
+    animateHeaderDock(headerRef.current, isScrolled);
+  }, [isScrolled]);
 
   useClickOutside(cityRef, () => setCityMenuOpen(false), cityMenuOpen);
   useClickOutside(queryRef, () => setQueryMenuOpen(false), queryMenuOpen);
@@ -103,8 +114,11 @@ export default function HomepageHeader({
     state.lang === 'EN' ? SEARCH_PLACEHOLDERS[phIdx] : dict.searchPlaceholder;
 
   return (
-    <header className={`lw-header ${isScrolled ? 'is-scrolled' : ''}`}>
-      <div className="lw-container">
+    <header
+      ref={headerRef}
+      className={`lw-header is-dockable ${isScrolled ? 'is-scrolled' : ''}`}
+    >
+      <div className="lw-container lw-header-shell">
         <PublicTopbar onOpenLogin={onOpenLogin} />
 
         <div className="lw-search-header">
@@ -290,8 +304,7 @@ export default function HomepageHeader({
           <button type="button" className="lw-download-cta" onClick={onOpenDownloadApp}>
             <span>Download App</span>
             <span className="lw-phone-badge">
-              <span style={{ color: 'var(--lw-navy)' }}>L</span>
-              <span style={{ color: '#C8102E' }}>W</span>
+              <img src={brandMark} alt="" width="22" height="22" style={{ display: 'block' }} />
             </span>
           </button>
         </div>

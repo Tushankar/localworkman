@@ -34,7 +34,7 @@ export default function HomePage() {
   const openJobs = myJobs.filter(
     (j) => !['PAID & CLOSED', 'CANCELLED', 'DECLINED'].includes(j.stage)
   ).length;
-  const { isScrolled, showBackTop } = useScrollState(90, 360);
+  const { isScrolled, showBackTop } = useScrollState(140, 360, 15);
 
   const [cityInput, setCityInput] = useState(state.city || 'London, NW1');
   const [searchTerm, setSearchTerm] = useState('');
