@@ -886,19 +886,26 @@ export const customerPayInvoice = (state, actor, jobId, option) => {
   return ok(s, { ref });
 };
 
-export const submitReview = (state, actor, jobId, { rating, text }) => {
+// ---------- reviews: AI interception and three-party mediation (spec 4.7B) ----------
+
+const COMPLAINT_RE = /(refund|scam|rip ?off|never again|terrible|awful|dangerous|unsafe|complain|complaint|dispute|damaged|broke|unfinished|overcharg|cowboy|ignored)/i;
+
+/** AI sentiment triage: why a review should be held for mediation, or null to publish */
+export const reviewHoldReason = (rating, text) => {
+  if (rating <= 3) return `${rating}★ rating is at or below the 3★ mediation threshold`;
+  const hit = String(text || '').match(COMPLAINT_RE);
+  return hit ? `Complaint language detected (“${hit[0]}”) despite a ${rating}★ rating` : null;
+};
+
+/** Publish a review: it goes public and counts towards the trader rating */
+export const publishReview = (state, jobId, patch = {}) => {
   const job = findJob(state, jobId);
-  if (actorParty(state, job, actor) !== 'customer') return fail(state, 'You do not have access to this job.');
-  if (job.klarna?.status !== 'PAID') return fail(state, 'Reviews unlock once the Klarna invoice has been paid.');
-  if (job.review) return fail(state, 'You have already reviewed this job.');
-  const r = Math.min(5, Math.max(1, Number(rating) || 5));
-  if (!String(text || '').trim()) return fail(state, 'Please write a few words about the job.');
-  const blocked = moderateOrFlag(state, actor, text, { jobId, context: 'review' });
-  if (blocked) return blocked;
+  if (!job?.review) return state;
+  const r = patch.rating ?? job.review.rating;
   let s = patchJob(state, jobId, (j) =>
-    withEvent({ ...j, review: { rating: r, text: text.trim(), at: nowIso() } }, { timeline: `Verified ${r}★ review published` })
+    withEvent({ ...j, review: { ...j.review, ...patch, status: 'published', publishedAt: nowIso() } }, { timeline: `Verified ${r}★ review published` })
   );
-  s = {
+  return {
     ...s,
     traders: s.traders.map((t) => {
       if (t.id !== job.traderId) return t;
@@ -907,8 +914,56 @@ export const submitReview = (state, actor, jobId, { rating, text }) => {
       return { ...t, reviews: count, rating: rating2 };
     }),
   };
-  s = notify(s, traderRecipients(s, job), `${actor.name} left a verified ${r}★ review`, '/trader/reviews');
-  return ok(s);
+};
+
+/** Reviews that are visible to the public: legacy reviews have no status and count as published */
+export const isReviewPublic = (review) => !!review && (!review.status || review.status === 'published');
+
+export const submitReview = (state, actor, jobId, { rating, text, photos = [] }) => {
+  const job = findJob(state, jobId);
+  if (actorParty(state, job, actor) !== 'customer') return fail(state, 'You do not have access to this job.');
+  if (job.klarna?.status !== 'PAID') return fail(state, 'Reviews unlock once the Klarna invoice has been paid.');
+  if (job.review) return fail(state, 'You have already reviewed this job.');
+  const r = Math.min(5, Math.max(1, Number(rating) || 5));
+  if (!String(text || '').trim()) return fail(state, 'Please write a few words about the job.');
+  const blocked = moderateOrFlag(state, actor, text, { jobId, context: 'review' });
+  if (blocked) return blocked;
+  // Linked to both the company and the technician who did the work (spec 4.4.3)
+  const technician = job.assignedTo ? findUser(state, job.assignedTo)?.name || null : null;
+  const review = { rating: r, text: text.trim(), photos: photos.slice(0, 6), at: nowIso(), technician, status: 'published' };
+  const hold = reviewHoldReason(r, text);
+  if (!hold) {
+    let s = patchJob(state, jobId, (j) => ({ ...j, review: { ...review, status: 'submitted' } }));
+    s = publishReview(s, jobId);
+    s = notify(s, traderRecipients(s, job), `${actor.name} left a verified ${r}★ review`, '/trader/reviews', 'reviews');
+    return ok(s, { status: 'published' });
+  }
+  const [n, s0] = bump(state, 'rdisp');
+  const id = `RVM-${n}`;
+  let s = patchJob(s0, jobId, (j) =>
+    withEvent({ ...j, review: { ...review, status: 'PENDING_MEDIATION', disputeId: id } }, { timeline: `Review held for mediation (${id})` })
+  );
+  const dispute = {
+    id,
+    reviewId: jobId,
+    jobId,
+    customerId: job.customerId,
+    providerId: job.traderId,
+    mediatorId: null,
+    aiFlagReason: hold,
+    status: 'open',
+    openedAt: nowIso(),
+    mediationTranscript: [
+      { id: `mm-${rand()}`, party: 'system', author: 'AI Moderator', at: nowIso(), text: `Review held before publication: ${hold}. A platform mediator will join this room. Evidence: chat history, the locked quote and the job timeline.` },
+    ],
+    finalVerdict: null,
+    verdictNote: '',
+  };
+  s = { ...s, reviewDisputes: [dispute, ...(s.reviewDisputes || [])] };
+  s = notify(s, job.customerId, `Thanks for your review. It is held in mediation room ${id} before publishing.`, `/customer/mediation/${id}`, 'reviews');
+  s = notify(s, traderRecipients(s, job), `A ${r}★ review on ${jobId} was held for mediation — join room ${id}`, `/trader/mediation/${id}`, 'reviews');
+  s = notify(s, adminIds(s), `Mediation room ${id} opened: ${hold}`, `/admin/mediation/${id}`, 'reviews');
+  return ok(s, { status: 'PENDING_MEDIATION', id });
 };
 
 export const traderReplyToReview = (state, actor, jobId, text) => {

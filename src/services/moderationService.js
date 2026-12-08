@@ -33,7 +33,7 @@ export const normaliseText = (raw) => {
  *   rules: settings.moderation
  *   contactAllowed: true once the booking is confirmed (if rules allow it)
  */
-export const moderateText = (rawText, { rules = {}, contactAllowed = false } = {}) => {
+export const moderateText = (rawText, { rules = {}, contactAllowed = false, blockedPhrases = [] } = {}) => {
   const r = { abuse: true, contactLeak: true, offPlatform: true, ...rules };
   const text = String(rawText || '').trim();
   const normalized = normaliseText(text);
@@ -42,6 +42,11 @@ export const moderateText = (rawText, { rules = {}, contactAllowed = false } = {
   if (r.abuse && ABUSE.test(compact)) {
     return { allowed: false, category: 'Profanity / Harassment', trigger: 'Abusive language classifier' };
   }
+
+  // Phrases from the Super Admin's active moderation guideline document (spec 4.7B.1)
+  const lower = text.toLowerCase();
+  const phrase = blockedPhrases.find((p) => p && lower.includes(p));
+  if (phrase) return { allowed: false, category: 'Guideline breach', trigger: `Guideline phrase “${phrase}”` };
 
   if (contactAllowed) return { allowed: true };
 
@@ -65,4 +70,25 @@ export const moderateText = (rawText, { rules = {}, contactAllowed = false } = {
   }
 
   return { allowed: true };
+};
+
+/** The live moderation guideline document (latest active version), or null */
+export const activeGuidelines = (state) =>
+  (state?.adminPolicies || []).find((p) => p.policyType === 'ai_moderation_guidelines' && p.status === 'active') || null;
+
+/**
+ * Blocked phrases declared in the active guideline document. A line such as
+ * "Blocked phrases: cash only, deposit to my account" adds each phrase. The
+ * live system passes the whole document to the OpenAI moderation prompt; this
+ * mock applies the explicit phrase list so the demo is deterministic.
+ */
+export const guidelinePhrases = (state) => {
+  const doc = activeGuidelines(state)?.activeRules?.document || '';
+  return doc
+    .split(/?
+/)
+    .filter((l) => /^s*blocked phrases?s*:/i.test(l))
+    .flatMap((l) => l.replace(/^s*blocked phrases?s*:/i, '').split(','))
+    .map((p) => p.trim().toLowerCase())
+    .filter(Boolean);
 };

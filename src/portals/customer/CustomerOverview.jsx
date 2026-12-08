@@ -2,7 +2,7 @@ import { useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
-import { BriefcaseIcon, PlusIcon, SearchIcon } from '../../components/Icons';
+import { BriefcaseBusiness, Plus, Search } from 'lucide-react';
 import { OPEN_STAGES } from '../../constants/defaultState';
 import { useMarketplace } from '../../hooks/useMarketplace';
 import { unreadCountFor } from '../../services/marketplaceService';
@@ -65,16 +65,16 @@ export default function CustomerOverview() {
         </header>
         <div className="pt-panel">
           <EmptyState
-            icon={BriefcaseIcon}
+            icon={BriefcaseBusiness}
             title="No jobs yet"
             text="Describe what needs doing and get a fixed written price from a verified local trader. It is free."
             action={
               <div className="pt-actions" style={{ justifyContent: 'center' }}>
                 <Link to="/request-quote" className="lw-btn lw-btn-primary">
-                  <PlusIcon size={16} /> {t('customer.requestQuote')}
+                  <Plus size={16} strokeWidth={2} /> {t('customer.requestQuote')}
                 </Link>
                 <Link to="/search" className="lw-btn lw-btn-outline">
-                  <SearchIcon size={16} /> {t('customer.findTrader')}
+                  <Search size={16} strokeWidth={1.75} /> {t('customer.findTrader')}
                 </Link>
               </div>
             }
