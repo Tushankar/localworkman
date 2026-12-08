@@ -1,53 +1,30 @@
-/* Page-change motion (routes/RouteTransition.jsx) */
+/* Page-change motion (routes/RouteTransition.jsx): the same on every page.
+   The current page's content fades out, the new page's content fades in.
+   The site header and top banner never move; in the portals the shell stays still and only
+   the page area (FadingOutlet) fades. Opacity only, so fixed modals and sticky columns are safe. */
 
-/* Top progress bar */
-.lw-route-progress {
-  position: fixed;
-  inset: 0 0 auto;
-  height: 3px;
-  z-index: var(--z-tooltip, 600);
-  pointer-events: none;
+/* What fades: every part of the page except its header and top banner */
+.lw-route-fade > :not(header):not(.lw-strip-banner):not(.lw-home-page):not(.pt-auth),
+.lw-route-fade > :is(.lw-home-page, .pt-auth) > :not(header):not(.lw-strip-banner) {
+  animation: lwRouteIn 0.38s var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)) backwards;
 }
-.lw-route-progress > span {
-  display: block;
-  height: 100%;
-  background: var(--color-accent);
-  box-shadow: 0 0 10px color-mix(in oklch, var(--color-accent) 55%, transparent);
-  transform-origin: left center;
-  transform: scaleX(0);
-  opacity: 0;
-}
-.lw-route-progress.is-run > span {
-  opacity: 1;
-  /* Quick to 40%, then creeps towards 90% for slow connections */
-  animation: lwRouteProgress 8s var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)) forwards;
-}
-.lw-route-progress.is-done > span {
-  opacity: 0;
-  transform: scaleX(1);
-  transition:
-    transform 0.2s var(--ease-out, ease-out),
-    opacity 0.25s ease 0.18s;
-}
-@keyframes lwRouteProgress {
-  0% { transform: scaleX(0); }
-  6% { transform: scaleX(0.4); }
-  40% { transform: scaleX(0.7); }
-  100% { transform: scaleX(0.9); }
-}
-
-/* New page fades in. Opacity only and `backwards` fill, so nothing stays on the
-   wrapper afterwards: fixed modals and sticky columns inside are unaffected. */
-.lw-route-fade {
-  animation: lwRouteIn 0.3s var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)) backwards;
+.lw-route-fade.is-leaving > :not(header):not(.lw-strip-banner):not(.lw-home-page):not(.pt-auth),
+.lw-route-fade.is-leaving > :is(.lw-home-page, .pt-auth) > :not(header):not(.lw-strip-banner) {
+  animation: lwRouteOut 0.16s var(--ease-in, cubic-bezier(0.7, 0, 0.84, 0)) forwards;
 }
 @keyframes lwRouteIn {
   from { opacity: 0; }
   to { opacity: 1; }
 }
+@keyframes lwRouteOut {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
 
+/* Reduced motion: no fade-out (the script skips it), a short fade-in only */
 @media (prefers-reduced-motion: reduce) {
-  .lw-route-fade { animation: none; }
-  .lw-route-progress.is-run > span { animation: none; transform: scaleX(0.7); }
-  .lw-route-progress.is-done > span { transition: opacity 0.2s ease; }
+  .lw-route-fade > :not(header):not(.lw-strip-banner):not(.lw-home-page):not(.pt-auth),
+  .lw-route-fade > :is(.lw-home-page, .pt-auth) > :not(header):not(.lw-strip-banner) {
+    animation-duration: 0.2s;
+  }
 }

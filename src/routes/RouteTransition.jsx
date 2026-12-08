@@ -1,24 +1,16 @@
-import { useEffect, useRef, useState } from 'react';
-import { Outlet, useLocation } from 'react-router-dom';
+import { useEffect, useRef } from 'react';
+import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import '../styles/route-transition.css';
 
 /*
- * Page-change motion, kept deliberately quiet:
- * - RouteProgress: a thin accent bar at the very top. It starts the moment an
- *   internal link is clicked (pages are lazy-loaded, so the old page stays on screen
- *   while the next one downloads) and completes when the new page has mounted.
- * - PageFade: the new page fades in. Opacity only, and only while the animation runs
- *   (fill-mode backwards), so no transform or stacking context is left on an ancestor
- *   of fixed modals or sticky columns. Cards then rise in via motion/reveal.js as usual.
+ * Page-change motion, the same everywhere: the content of the current page fades out,
+ * then the new page's content fades in. The site header and the top banner stay still,
+ * and in the portals the sidebar and top bar stay still (only the page area fades).
+ * Opacity only, never a transform, so fixed modals and the sticky Leads columns are unaffected.
  */
 
-const START = 'lw:route-start';
-const READY = 'lw:route-ready';
-const MIN_VISIBLE_MS = 260; // a fast navigation still shows the bar long enough to read as feedback
-const GIVE_UP_MS = 10000;
-
-export const signalRouteStart = () => window.dispatchEvent(new Event(START));
-const signalRouteReady = () => window.dispatchEvent(new Event(READY));
+const LEAVE_MS = 160;
+const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 /** Customer/trader/admin pages share one shell; they fade inside it (see PortalShell), not as a whole. */
 export function sectionKey(pathname) {
@@ -31,9 +23,6 @@ export function sectionKey(pathname) {
 
 /** Wrap a page; give it key={pathname} (or a section key) so each new page fades in. */
 export function PageFade({ children }) {
-  useEffect(() => {
-    signalRouteReady();
-  }, []);
   return <div className="lw-route-fade">{children}</div>;
 }
 
@@ -47,9 +36,9 @@ export function FadingOutlet() {
   );
 }
 
-// A plain left-click on a same-site link to another page
+// A plain left-click on a same-site link to another page that nothing else has handled
 function navTarget(e) {
-  if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return null;
+  if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return null;
   const a = e.target.closest?.('a[href]');
   if (!a || a.target === '_blank' || a.hasAttribute('download')) return null;
   const url = new URL(a.href, window.location.href);
@@ -58,79 +47,42 @@ function navTarget(e) {
   return url;
 }
 
-export function RouteProgress() {
+/**
+ * Lets the current page fade out before a link navigates. Back/forward and buttons that
+ * navigate in code skip the fade-out; every new page still fades in.
+ */
+export function PageTransitions() {
+  const navigate = useNavigate();
   const { pathname } = useLocation();
-  const [phase, setPhase] = useState('idle'); // idle | run | done
-  const bar = useRef(null);
-  const s = useRef({ running: false, startedAt: 0, timers: [], first: true });
-
-  const api = useRef(null);
-  if (!api.current) {
-    const later = (fn, ms) => s.current.timers.push(setTimeout(fn, ms));
-    const clear = () => {
-      s.current.timers.forEach(clearTimeout);
-      s.current.timers = [];
-    };
-    const finish = () => {
-      if (!s.current.running) return;
-      s.current.running = false;
-      clear();
-      const wait = Math.max(0, MIN_VISIBLE_MS - (performance.now() - s.current.startedAt));
-      later(() => {
-        // Hold the bar where the running animation has it, then let it slide to full and fade
-        const el = bar.current;
-        if (el) el.style.transform = getComputedStyle(el).transform;
-        setPhase('done');
-        requestAnimationFrame(() =>
-          requestAnimationFrame(() => {
-            if (el) el.style.transform = '';
-          })
-        );
-        later(() => setPhase('idle'), 500);
-      }, wait);
-    };
-    const start = () => {
-      if (s.current.running) return;
-      clear();
-      s.current.running = true;
-      s.current.startedAt = performance.now();
-      if (bar.current) bar.current.style.transform = '';
-      setPhase('idle');
-      requestAnimationFrame(() => setPhase('run'));
-      later(finish, GIVE_UP_MS);
-    };
-    api.current = { start, finish, clear };
-  }
+  const here = useRef(pathname);
+  const timer = useRef(0);
 
   useEffect(() => {
-    const { start, finish, clear } = api.current;
-    const onClick = (e) => {
-      if (navTarget(e)) start();
-    };
-    document.addEventListener('click', onClick);
-    window.addEventListener(START, start);
-    window.addEventListener(READY, finish);
-    return () => {
-      clear();
-      document.removeEventListener('click', onClick);
-      window.removeEventListener(START, start);
-      window.removeEventListener(READY, finish);
-    };
-  }, []);
-
-  // Navigations not started by a link click (form submit, redirect, back/forward) still get a short bar.
-  // This runs before the new page's PageFade effect, which then completes it.
-  useEffect(() => {
-    if (s.current.first) {
-      s.current.first = false;
-      return;
-    }
-    api.current.start();
+    here.current = pathname;
+    // A wrapper the router kept (same page instance) must not stay faded out
+    document.querySelectorAll('.lw-route-fade.is-leaving').forEach((el) => el.classList.remove('is-leaving'));
   }, [pathname]);
 
-  return (
-    <div className={`lw-route-progress is-${phase}`} aria-hidden="true">
-      <span ref={bar} />
-    </div>
-  );
+  useEffect(() => {
+    const onClick = (e) => {
+      const url = navTarget(e);
+      if (!url || reducedMotion()) return;
+      const wrappers = document.querySelectorAll('.lw-route-fade');
+      if (!wrappers.length) return;
+      // Inside the same portal only the page area fades; otherwise the whole page content
+      const samePortal = sectionKey(url.pathname) === sectionKey(here.current);
+      const leaving = samePortal ? wrappers[wrappers.length - 1] : wrappers[0];
+      e.preventDefault(); // the router's Link sees this and leaves the navigation to us
+      clearTimeout(timer.current);
+      leaving.classList.add('is-leaving');
+      timer.current = setTimeout(() => navigate(url.pathname + url.search + url.hash), LEAVE_MS);
+    };
+    document.addEventListener('click', onClick, true);
+    return () => {
+      document.removeEventListener('click', onClick, true);
+      clearTimeout(timer.current);
+    };
+  }, [navigate]);
+
+  return null;
 }

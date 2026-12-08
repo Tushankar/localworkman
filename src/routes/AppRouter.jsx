@@ -1,9 +1,9 @@
-import { Suspense, lazy, useEffect } from 'react';
+import { Suspense, lazy } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { ROUTES } from '../constants/routes';
 import PortalShell, { RequireRole } from '../portal/shell/PortalShell';
 import ScrollManager from './ScrollManager';
-import { PageFade, RouteProgress, sectionKey, signalRouteStart } from './RouteTransition';
+import { PageFade, PageTransitions, sectionKey } from './RouteTransition';
 
 // Public pages
 const HomePage = lazy(() => import('../pages/HomePage'));
@@ -83,11 +83,8 @@ function LoginRedirect() {
 }
 
 // Shown only on a cold load while the first page's code downloads (later navigations keep
-// the current page on screen). The top progress bar is the visible feedback.
+// the current page on screen while the next one loads).
 function RouteFallback() {
-  useEffect(() => {
-    signalRouteStart();
-  }, []);
   return (
     <div aria-busy="true" style={{ minHeight: '60vh' }}>
       <span className="visually-hidden" role="status">
@@ -107,7 +104,7 @@ export default function AppRouter() {
   return (
     <BrowserRouter>
       <ScrollManager />
-      <RouteProgress />
+      <PageTransitions />
       <Suspense fallback={<RouteFallback />}>
         <FadingRoutes>
         <Routes>
