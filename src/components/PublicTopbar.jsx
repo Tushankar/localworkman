@@ -5,6 +5,7 @@ import { ROUTES } from '../constants/routes';
 import { useClickOutside } from '../hooks/useClickOutside';
 import { portalPathFor, useMarketplace } from '../hooks/useMarketplace';
 import { timeAgo } from '../utils/time';
+import { BellIcon } from './Icons';
 import LanguageDropdown from './LanguageDropdown';
 import LoginModal from './LoginModal';
 import ThemeToggle from './ThemeToggle';
@@ -202,17 +203,7 @@ export default function PublicTopbar({ onOpenLogin }) {
                 setNotifyOpen((o) => !o);
               }}
             >
-              <svg
-                width="20"
-                height="20"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                aria-hidden="true"
-              >
-                <path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0" />
-              </svg>
+              <BellIcon size={23} strokeWidth={1.6} />
               {unread > 0 && <span className="lw-notify-pip" />}
             </button>
             <div

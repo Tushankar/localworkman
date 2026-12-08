@@ -113,16 +113,18 @@
   position: relative;
   width: 30px;
   height: 30px;
-  border: 0;
+  border: 1px solid transparent;
+  border-radius: 3px;
   background: transparent;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: var(--lw-ink);
+  color: var(--color-ink);
   cursor: pointer;
   padding: 0;
+  transition: none;
 }
-.lw-notify-btn:hover { color: var(--lw-navy); }
+.lw-notify-btn:hover { color: var(--color-ink); background: var(--color-paper-3); }
 .lw-notify-pip {
   position: absolute;
   top: 4px;

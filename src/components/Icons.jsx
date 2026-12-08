@@ -96,14 +96,20 @@ export function ChevronRightIcon({ size = 16, strokeWidth = 2.4 }) {
   );
 }
 
-const Svg = ({ size = 16, children }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+const Svg = ({ size = 16, strokeWidth = 2, viewBox = '0 0 24 24', children }) => (
+  <svg width={size} height={size} viewBox={viewBox} fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     {children}
   </svg>
 );
 
-export const BellIcon = (p) => (
-  <Svg {...p}><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.7 21a2 2 0 0 1-3.4 0" /></Svg>
+export const BellIcon = ({ size = 20, strokeWidth = 1.65 }) => (
+  <Svg size={size} strokeWidth={strokeWidth} viewBox="0 0 28 28">
+    <circle cx="14" cy="4.6" r="1.45" />
+    <path d="M8.3 12.2a5.7 5.7 0 0 1 11.4 0c0 3.7 1.15 5.9 2.65 7.45H5.65c1.5-1.55 2.65-3.75 2.65-7.45Z" />
+    <path d="M11.8 19.65a2.2 2.2 0 0 0 4.4 0" />
+    <path d="M6.1 8.4a9.2 9.2 0 0 0-1.65 5.1" />
+    <path d="M21.9 8.4a9.2 9.2 0 0 1 1.65 5.1" />
+  </Svg>
 );
 export const UsersIcon = (p) => (
   <Svg {...p}><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8" /></Svg>
