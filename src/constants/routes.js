@@ -2,6 +2,7 @@ export const ROUTES = {
   HOME: '/',
   SEARCH: '/search',
   PRICING: '/pricing',
+  LEADS: '/leads',
   TRUST_SAFETY: '/trust-safety',
   TRADER_PROFILE: '/trader-profile',
   LOGIN: '/login',

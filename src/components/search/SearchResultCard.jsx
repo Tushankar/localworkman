@@ -1,4 +1,5 @@
-import { memo, useState } from 'react';
+import { memo, useLayoutEffect, useRef, useState } from 'react';
+import { animateHeightFrom } from '../../motion';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { ROUTES } from '../../constants/routes';
@@ -22,6 +23,21 @@ import {
 const SearchResultCard = memo(function SearchResultCard({ trader, index, isBestMatch }) {
   const { t } = useTranslation();
   const [showPhone, setShowPhone] = useState(false);
+  // Bio is clamped and the facts strip hidden until "See more", so rows stay compact
+  const [expanded, setExpanded] = useState(false);
+  const cardRef = useRef(null);
+  const factsRef = useRef(null);
+  const fromHeight = useRef(null);
+  const toggleExpanded = () => {
+    fromHeight.current = cardRef.current?.offsetHeight ?? null;
+    setExpanded((v) => !v);
+  };
+  // Slide the row open or shut from the height it had before the toggle
+  useLayoutEffect(() => {
+    if (fromHeight.current == null) return;
+    animateHeightFrom(cardRef.current, fromHeight.current, [factsRef.current]);
+    fromHeight.current = null;
+  }, [expanded]);
   const profileTo = `${ROUTES.TRADER_PROFILE}?id=${trader.id}`;
   const quoteTo = `${ROUTES.REQUEST_QUOTE}?trader=${trader.id}`;
   const liability = formatLiability(trader.insurance);
@@ -29,7 +45,7 @@ const SearchResultCard = memo(function SearchResultCard({ trader, index, isBestM
   const nameId = `result-${trader.id}`;
 
   return (
-    <article className="lw-result" aria-labelledby={nameId}>
+    <article ref={cardRef} className={`lw-result ${expanded ? 'is-expanded' : ''}`} aria-labelledby={nameId}>
       <Link to={profileTo} className="lw-result-media" tabIndex={-1} aria-hidden="true">
         <img
           src={getTraderThumb(trader)}
@@ -92,7 +108,21 @@ const SearchResultCard = memo(function SearchResultCard({ trader, index, isBestM
           </span>
         </div>
 
-        {trader.bio && <p className="lw-result-bio">{trader.bio}</p>}
+        {trader.bio && (
+          <p className="lw-result-bio" id={`${nameId}-bio`}>
+            {trader.bio}
+          </p>
+        )}
+        <button
+          type="button"
+          className="lw-result-more"
+          aria-expanded={expanded}
+          aria-controls={`${nameId}-facts`}
+          onClick={toggleExpanded}
+        >
+          {expanded ? 'See less' : 'See more'}
+          <span className="visually-hidden"> about {trader.name}</span>
+        </button>
       </div>
 
       <div className="lw-result-actions">
@@ -126,7 +156,7 @@ const SearchResultCard = memo(function SearchResultCard({ trader, index, isBestM
           ))}
       </div>
 
-      <dl className="lw-result-facts">
+      <dl ref={factsRef} className="lw-result-facts" id={`${nameId}-facts`} hidden={!expanded}>
         <div>
           <dt>Call-out fee</dt>
           <dd>{trader.callout || 'On request'}</dd>

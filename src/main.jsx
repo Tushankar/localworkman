@@ -20,8 +20,14 @@ import './styles/auth.css';
 import './styles/content.css';
 // Last: lifts every card onto a soft floating shadow (see elevation.css)
 import './styles/elevation.css';
+import './styles/motion.css';
+import { initMotion } from './motion';
 
-createRoot(document.getElementById('root')).render(
+const rootEl = document.getElementById('root');
+// Before the first render, so cards on the first screen are caught before they paint
+initMotion(rootEl);
+
+createRoot(rootEl).render(
   <StrictMode>
     <App />
   </StrictMode>

@@ -398,7 +398,187 @@ export const createJobRequest = (state, actor, data) => {
   };
   let s = { ...s0, jobs: [job, ...s0.jobs] };
   s = notify(s, traderRecipients(s, { traderId: trader.id }), `New job request from ${actor.name} — ${title}`, `/trader/jobs/${id}`);
+  // The customer opted in: the request also goes on the leads board for other traders in the trade
+  if (data.shareAsLead) s = publishLead(s, actor, job);
   return ok(s, job);
+};
+
+// ---------- pay-per-lead marketplace ----------
+// Customers' posted requests become leads. Traders see the job, area and budget
+// for free, then pay a one-off price from their lead wallet to unlock the
+// customer's name, exact address and a job room. At most LEAD_MAX_BUYERS
+// traders can unlock one lead, so customers are never flooded.
+
+export const LEAD_MAX_BUYERS = 4;
+/** Every trader business starts with this much lead credit */
+export const LEAD_WELCOME_CREDIT = 20;
+export const LEAD_TOPUPS = [
+  { amount: 25, bonus: 0 },
+  { amount: 50, bonus: 5, popular: true },
+  { amount: 100, bonus: 15 },
+];
+/** Price bands by estimated job value: [up to £, lead price £, label] */
+export const LEAD_PRICE_BANDS = [
+  [250, 4, 'Small jobs up to £250'],
+  [750, 7, 'Jobs £250 to £750'],
+  [2000, 11, 'Jobs £750 to £2,000'],
+  [6000, 16, 'Projects £2,000 to £6,000'],
+  [Infinity, 22, 'Projects over £6,000'],
+];
+const CATEGORY_ESTIMATE = [
+  [/loft|extension|build|roof|kitchen/i, 6500],
+  [/boiler/i, 280],
+  [/electric|niceic/i, 420],
+  [/plumb|heating/i, 360],
+  [/security|lock/i, 180],
+];
+
+export const estimateJobValue = (category, urgency) => {
+  const base = CATEGORY_ESTIMATE.find(([re]) => re.test(category || ''))?.[1] || 240;
+  return /^emergency/i.test(urgency || '') ? Math.round(base * 1.35) : base;
+};
+
+export const budgetBand = (value) => {
+  const v = Number(value) || 0;
+  const r = (n) => (n >= 1000 ? Math.round(n / 100) * 100 : Math.round(n / 10) * 10);
+  return `${formatGBP(r(v * 0.75)).replace(/\.00$/, '')} to ${formatGBP(r(v * 1.3)).replace(/\.00$/, '')}`;
+};
+
+export const leadPriceFor = (lead) => {
+  const v = Number(lead?.estValue) || 300;
+  let price = LEAD_PRICE_BANDS.find(([cap]) => v <= cap)[1];
+  if (/^emergency/i.test(lead?.urgency || '')) price += 3;
+  else if (/^urgent/i.test(lead?.urgency || '')) price += 2;
+  return price;
+};
+
+export const leadWalletOf = (trader) => Number(trader?.leadWallet ?? LEAD_WELCOME_CREDIT);
+export const leadBuyersOf = (lead) => lead?.buyers || [];
+export const leadIsOpen = (lead) => lead?.status === 'open' && leadBuyersOf(lead).length < (lead.maxBuyers || LEAD_MAX_BUYERS);
+export const traderOwnsLead = (lead, traderId) =>
+  lead?.directTraderId === traderId || leadBuyersOf(lead).some((b) => b.traderId === traderId);
+
+const districtOf = (postcode = '') => String(postcode).trim().toUpperCase().split(/\s+/)[0] || '';
+
+const publishLead = (state, actor, job) => {
+  const [n, s] = bump(state, 'lead');
+  const estValue = estimateJobValue(job.category, job.urgency);
+  const area = (job.address || '').split(',').pop()?.trim() || '';
+  const lead = {
+    id: `LEAD-${n}`,
+    jobId: job.id,
+    customerId: actor.id,
+    customer: actor.name,
+    category: job.category,
+    title: job.title,
+    description: job.description,
+    area,
+    district: districtOf(job.postcode),
+    postcode: job.postcode,
+    address: job.address,
+    urgency: job.urgency,
+    preferredWindow: job.preferredWindow,
+    photos: (job.photos || []).length,
+    estValue,
+    verifiedPhone: !!actor.phone,
+    postedAt: nowIso(),
+    directTraderId: job.traderId,
+    maxBuyers: LEAD_MAX_BUYERS,
+    buyers: [],
+    status: 'open',
+  };
+  return { ...s, leads: [lead, ...(s.leads || [])] };
+};
+
+const patchTrader = (state, traderId, fn) => ({
+  ...state,
+  traders: state.traders.map((t) => (t.id === traderId ? fn(t) : t)),
+});
+
+export const traderTopUpLeads = (state, actor, amount) => {
+  if (actor?.role !== 'trader') return fail(state, 'Only trader accounts can buy lead credit.');
+  if (!canManageBusiness(actor)) return fail(state, 'Ask your account owner or admin to top up lead credit.');
+  const pack = LEAD_TOPUPS.find((p) => p.amount === Number(amount));
+  if (!pack) return fail(state, 'Choose a top-up amount.');
+  const trader = findTrader(state, actor.traderId);
+  if (!trader?.subscription?.card) return fail(state, 'Add a payment card in Billing before topping up.');
+  const credit = pack.amount + pack.bonus;
+  const balance = leadWalletOf(trader) + credit;
+  let s = patchTrader(state, trader.id, (t) => ({
+    ...t,
+    leadWallet: balance,
+    leadLedger: [{ at: nowIso(), kind: 'topup', amount: credit, note: `Top-up ${formatGBP(pack.amount)}${pack.bonus ? ` + ${formatGBP(pack.bonus)} bonus` : ''}` }, ...(t.leadLedger || [])].slice(0, 100),
+  }));
+  s = audit(s, actor, 'Topped up lead credit', `${trader.name} (${formatGBP(credit)})`);
+  return ok(s, { balance, credit });
+};
+
+export const traderBuyLead = (state, actor, leadId) => {
+  if (actor?.role !== 'trader') return fail(state, 'Only trader accounts can unlock leads.');
+  if (!hasTraderPermission(actor, 'leads')) return fail(state, 'Your role cannot unlock leads. Ask your account owner.');
+  const trader = findTrader(state, actor.traderId);
+  if (!trader || trader.suspended) return fail(state, 'Your business account cannot unlock leads right now.');
+  const lead = (state.leads || []).find((l) => l.id === leadId);
+  if (!lead) return fail(state, 'This lead is no longer available.');
+  if (traderOwnsLead(lead, trader.id)) return fail(state, 'You already have this lead.');
+  if (!leadIsOpen(lead)) return fail(state, 'This lead has already been taken by the maximum number of traders.');
+  const price = leadPriceFor(lead);
+  const wallet = leadWalletOf(trader);
+  if (wallet < price) return fail(state, `This lead costs ${formatGBP(price)}. Top up your lead credit to unlock it.`, { needsTopUp: true });
+
+  const [n, s0] = bump(state, 'job');
+  const id = `JOB-${n}`;
+  const job = {
+    id,
+    title: lead.title,
+    category: lead.category,
+    description: lead.description,
+    customerId: lead.customerId,
+    customer: lead.customer,
+    traderId: trader.id,
+    traderName: trader.name,
+    postcode: lead.postcode,
+    address: lead.address,
+    urgency: lead.urgency,
+    preferredWindow: lead.preferredWindow,
+    distance: `${trader.distance} miles`,
+    stage: 'NEW INQUIRY',
+    source: 'lead',
+    leadId: lead.id,
+    leadPrice: price,
+    createdAt: nowIso(),
+    updatedAt: nowIso(),
+    photos: [],
+    proposal: null,
+    quoteHistory: [],
+    invoice: null,
+    klarna: { option: 'paynow', status: 'UNPAID', ref: '', paidAt: null, payoutStatus: null },
+    review: null,
+    dispute: null,
+    messages: [message('customer', lead.customer, lead.description)],
+    timeline: [
+      { at: lead.postedAt, text: 'Request posted to the leads board' },
+      { at: nowIso(), text: `Lead unlocked by ${trader.name}` },
+    ],
+  };
+  const balance = wallet - price;
+  let s = { ...s0, jobs: [job, ...s0.jobs] };
+  s = {
+    ...s,
+    leads: s.leads.map((l) => {
+      if (l.id !== lead.id) return l;
+      const buyers = [...leadBuyersOf(l), { traderId: trader.id, at: nowIso(), price }];
+      return { ...l, buyers, status: buyers.length >= (l.maxBuyers || LEAD_MAX_BUYERS) ? 'filled' : 'open' };
+    }),
+  };
+  s = patchTrader(s, trader.id, (t) => ({
+    ...t,
+    leadWallet: balance,
+    leadLedger: [{ at: nowIso(), kind: 'unlock', amount: -price, note: `${lead.id}: ${lead.title}`, jobId: id }, ...(t.leadLedger || [])].slice(0, 100),
+  }));
+  s = notify(s, lead.customerId, `${trader.name} is interested in your request "${lead.title}" and will send a quote`, `/customer/jobs/${id}`);
+  s = audit(s, actor, 'Unlocked lead', `${lead.id} → ${id} (${formatGBP(price)})`);
+  return ok(s, { job, balance, price });
 };
 
 export const sendJobMessage = (state, actor, jobId, text, attachments = []) => {

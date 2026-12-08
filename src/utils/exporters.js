@@ -5,6 +5,7 @@ import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { formatGBP, KLARNA_LABELS, vatOf } from './formatters';
 import { fmtDate, fmtDateTime } from './time';
+import logoUrl from '../assets/localworkman-logo.png';
 
 const triggerDownload = (blob, filename) => {
   const url = URL.createObjectURL(blob);
@@ -38,26 +39,35 @@ const INK = [10, 37, 64];
 const MUTED = [89, 105, 125];
 const ACCENT = [83, 58, 253];
 
+// The brand logo, loaded once so it is ready by the time someone clicks a PDF download
+const logoImg = typeof Image !== 'undefined' ? new Image() : null;
+if (logoImg) logoImg.src = logoUrl;
+
 const pdfHeader = (doc, title, subtitle) => {
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(11);
-  doc.setTextColor(...ACCENT);
-  doc.text('Local Workman', 40, 44);
+  if (logoImg?.complete && logoImg.naturalWidth) {
+    // Source is 1024x341 with built-in padding; 150pt wide keeps the wordmark legible
+    doc.addImage(logoImg, 'PNG', 28, 14, 150, 50);
+  } else {
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(11);
+    doc.setTextColor(...ACCENT);
+    doc.text('Local Workman', 40, 44);
+  }
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8);
   doc.setTextColor(...MUTED);
-  doc.text('Local Workman Ltd, registered in England & Wales', 40, 56);
+  doc.text('Local Workman Ltd, registered in England & Wales', 40, 70);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(18);
   doc.setTextColor(...INK);
-  doc.text(title, 40, 92);
+  doc.text(title, 40, 102);
   if (subtitle) {
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(10);
     doc.setTextColor(...MUTED);
-    doc.text(subtitle, 40, 110);
+    doc.text(subtitle, 40, 120);
   }
-  return 128;
+  return 138;
 };
 
 // Strip characters the built-in PDF fonts cannot draw

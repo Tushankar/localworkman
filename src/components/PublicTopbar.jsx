@@ -27,6 +27,7 @@ const PORTAL_LINKS = {
   trader: [
     { to: '/trader', label: 'Trader dashboard' },
     { to: '/trader/leads', label: 'CRM pipeline and leads' },
+    { to: '/leads', label: 'Buy new leads' },
     { to: '/trader/schedule', label: 'Schedule' },
     { to: '/trader/storefront', label: 'Storefront', managerOnly: true },
     { to: '/trader/team', label: 'Team', managerOnly: true },
@@ -62,7 +63,9 @@ export default function PublicTopbar({ onOpenLogin }) {
     markNotificationsRead,
     logout,
     canManageBusiness,
+    rawState,
   } = useMarketplace();
+  const openLeads = (rawState.leads || []).filter((l) => l.status === 'open').length;
 
   const home = currentUser ? portalPathFor(currentUser.role) : '/';
   const unread = myNotifications.filter((n) => !n.read).length;
@@ -136,6 +139,23 @@ export default function PublicTopbar({ onOpenLogin }) {
 
           <NavLink to={ROUTES.SEARCH} className={navLinkClass}>
             {dict.navSearch}
+          </NavLink>
+          <NavLink
+            to={ROUTES.LEADS}
+            className={(s) => `${navLinkClass(s)} lw-nav-leads`}
+            aria-label={`${dict.navLeads || 'Leads'}${openLeads ? `, ${openLeads} open` : ''}`}
+          >
+            <span className="lw-nav-leads-icon" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path className="lw-magnet" d="M6 4v7a6 6 0 0 0 12 0V4h-4v7a2 2 0 0 1-4 0V4z" />
+                <path d="M6 8h4M14 8h4" />
+                <path className="lw-spark lw-spark-1" d="M3 18l1.5-1" />
+                <path className="lw-spark lw-spark-2" d="M21 18l-1.5-1" />
+                <path className="lw-spark lw-spark-3" d="M12 22v-1.5" />
+              </svg>
+            </span>
+            {dict.navLeads || 'Leads'}
+            {openLeads > 0 && <span className="lw-nav-leads-count">{openLeads}</span>}
           </NavLink>
           <NavLink to={ROUTES.PRICING} className={navLinkClass}>
             {dict.navPricing}

@@ -1,0 +1,13 @@
+/*
+ * Site-wide GSAP motion layer (src/motion). While GSAP is moving an element's transform or opacity,
+ * CSS transitions on those properties would ease every frame GSAP writes and blur the motion,
+ * so they are switched off for the tween's life. Colour and shadow transitions keep running.
+ */
+.lw-motion-live {
+  transition-property: background-color, border-color, color, box-shadow, fill, stroke !important;
+}
+
+/* The press squeeze is the tap feedback, so the grey mobile tap flash is dropped */
+:where(button, [role="button"], .lw-btn, a[class*="-btn"]) {
+  -webkit-tap-highlight-color: transparent;
+}

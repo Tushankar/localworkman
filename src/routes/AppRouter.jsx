@@ -8,6 +8,7 @@ import ScrollManager from './ScrollManager';
 const HomePage = lazy(() => import('../pages/HomePage'));
 const SearchPage = lazy(() => import('../pages/SearchPage'));
 const PricingPage = lazy(() => import('../pages/PricingPage'));
+const LeadsPage = lazy(() => import('../pages/LeadsPage'));
 const TrustSafetyPage = lazy(() => import('../pages/TrustSafetyPage'));
 const TraderProfilePage = lazy(() => import('../pages/TraderProfilePage'));
 const NotFoundPage = lazy(() => import('../pages/NotFoundPage'));
@@ -109,6 +110,7 @@ export default function AppRouter() {
           <Route path={ROUTES.HOME} element={<HomePage />} />
           <Route path={ROUTES.SEARCH} element={<SearchPage />} />
           <Route path={ROUTES.PRICING} element={<PricingPage />} />
+          <Route path={ROUTES.LEADS} element={<LeadsPage />} />
           <Route path={ROUTES.TRUST_SAFETY} element={<TrustSafetyPage />} />
           <Route path={ROUTES.TRADER_PROFILE} element={<TraderProfilePage />} />
           <Route path="/guides" element={<GuidesPage />} />

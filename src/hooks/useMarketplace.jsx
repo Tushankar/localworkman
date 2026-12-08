@@ -212,6 +212,9 @@ export function useMarketplace() {
       setMemberPermissions: bind(svc.setMemberPermissions),
       removeTeamMember: bind(svc.removeTeamMember),
       assignJob: bind(svc.assignJob),
+      // pay-per-lead board
+      buyLead: bind(svc.traderBuyLead),
+      topUpLeads: bind(svc.traderTopUpLeads),
       // admin
       setUserStatus: bind(svc.adminSetUserStatus),
       warnUser: bind(svc.adminWarnUser),

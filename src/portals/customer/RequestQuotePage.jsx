@@ -162,6 +162,7 @@ export default function RequestQuotePage() {
       photos: d.photos,
       postcode: normalisePostcode(address.postcode),
       address: address.line,
+      shareAsLead: d.shareAsLead !== false,
     });
     setSending(false);
     if (!res.ok) {
@@ -429,8 +430,20 @@ export default function RequestQuotePage() {
               </div>
             </div>
           )}
+          <label className="pt-choice" style={{ marginTop: 'var(--space-md)', alignItems: 'flex-start' }}>
+            <input type="checkbox" checked={d.shareAsLead !== false} onChange={(e) => set({ shareAsLead: e.target.checked })} />
+            <span>
+              <strong>Also get quotes from up to 4 more verified traders</strong>
+              <span className="pt-small pt-muted" style={{ display: 'block' }}>
+                Your job and area go on the Local Workman leads board. Only traders who unlock it see your name and address.
+              </span>
+            </span>
+          </label>
           <p className="pt-panel-foot-note pt-muted pt-small">
-            <CheckIcon size={14} /> Your address is only shared with the trader you choose.
+            <CheckIcon size={14} />{' '}
+            {d.shareAsLead !== false
+              ? `Your address goes to ${trader?.name || 'your trader'} and at most 4 traders who unlock your request.`
+              : 'Your address is only shared with the trader you choose.'}
           </p>
         </Panel>
       )}

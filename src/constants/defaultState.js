@@ -808,8 +808,46 @@ const seedState = () => ({
     { id: 'AUD-2', at: isoAgo({ days: 5 }), actor: 'Platform Admin', action: 'Added city', target: 'Newcastle, NE1' },
   ],
 
-  counters: { job: 4827, mod: 904, dispute: 302, notif: 7, audit: 3, invoice: 4827 },
+  // Pay-per-lead board: requests customers chose to share with more traders
+  leads: [
+    lead('LEAD-1048', 'u-c1', 'Sarah Mitchell', 'Plumbers & Heating', 'Kitchen tap and leaking waste pipe under sink', 'The mixer tap drips constantly and the waste pipe under the sink leaks when the dishwasher drains. Cabinet base is getting damp.', 'Flat 4, 22 Arlington Road, Camden Town', 'NW1 7HU', 'Urgent Today', 'Tomorrow, 09:00 – 11:00', 320, { mins: 12 }, 2, []),
+    lead('LEAD-1047', 'u-c3', 'Priya Shah', 'Loft Conversions & Trades', 'Dormer loft conversion with en-suite', 'Victorian terrace, looking to add a rear dormer with a double bedroom and small en-suite. Planning drawings ready, need a builder to price and start in spring.', '41 Regent’s Park Road, Primrose Hill', 'NW1 8XD', 'Planned Project', 'This week, flexible', 48000, { hours: 1 }, 4, [{ traderId: 't6', at: isoAgo({ mins: 40 }), price: 22 }]),
+    lead('LEAD-1046', 'u-c2', 'Oliver Bennett', 'NICEIC Electricians', 'Consumer unit upgrade and EICR', 'Old fuse box with rewireable fuses. Selling the flat soon and need a new RCD consumer unit plus an EICR certificate for the buyer.', '7 Leighton Road, Kentish Town', 'NW5 2QE', 'Standard (2–3 days)', 'This week, flexible', 780, { hours: 2 }, 1, [{ traderId: 't6', at: isoAgo({ hours: 1 }), price: 11 }]),
+    lead('LEAD-1045', 'u-c1', 'Sarah Mitchell', 'Emergency Security', 'Locked out, front door lock jammed', 'Key turns but the euro cylinder will not release. Need someone today to get in and replace the lock with an anti-snap cylinder.', '18 Highbury Grove, Islington', 'N5 2EA', 'Emergency (< 2 hrs)', 'Today, ASAP', 240, { mins: 25 }, 0, []),
+    lead('LEAD-1044', 'u-c3', 'Priya Shah', 'Boiler Servicing', 'Annual boiler service and gas safety certificate', 'Vaillant ecoTEC, last serviced 14 months ago. Landlord gas safety certificate needed for the downstairs flat as well.', '41 Regent’s Park Road, Primrose Hill', 'NW1 8XD', 'Standard (2–3 days)', 'Weekend Flexible', 260, { hours: 5 }, 0, [{ traderId: 't1', at: isoAgo({ hours: 4 }), price: 7 }, { traderId: 't6', at: isoAgo({ hours: 3 }), price: 7 }]),
+    lead('LEAD-1043', 'u-c2', 'Oliver Bennett', 'General Maintenance', 'Hang six doors and fix sticking sash window', 'New internal oak doors delivered, need hanging with handles. One sash window in the front room sticks and the cord has snapped.', '7 Leighton Road, Kentish Town', 'NW5 2QE', 'Planned Project', 'This week, flexible', 650, { hours: 9 }, 3, [{ traderId: 't4', at: isoAgo({ hours: 8 }), price: 7 }]),
+    lead('LEAD-1042', 'u-c1', 'Sarah Mitchell', 'Plumbers & Heating', 'Bathroom refit: walk-in shower', 'Replace bath with a walk-in shower tray and glass screen, retile walls, new vanity unit. Room is about 2.2m by 1.8m.', 'Flat 4, 22 Arlington Road, Camden Town', 'NW1 7HU', 'Planned Project', 'This week, flexible', 5200, { days: 1 }, 5, [{ traderId: 't3', at: isoAgo({ hours: 20 }), price: 16 }, { traderId: 't6', at: isoAgo({ hours: 18 }), price: 16 }, { traderId: 't4', at: isoAgo({ hours: 12 }), price: 16 }]),
+    lead('LEAD-1041', 'u-c3', 'Priya Shah', 'NICEIC Electricians', 'Garden lighting and outdoor sockets', 'Six low-voltage path lights and two weatherproof double sockets on the back wall, cable run about 15m from the kitchen.', '41 Regent’s Park Road, Primrose Hill', 'NW1 8XD', 'Planned Project', 'Weekend Flexible', 1400, { days: 2 }, 2, [{ traderId: 't6', at: isoAgo({ days: 1 }), price: 11 }, { traderId: 't4', at: isoAgo({ days: 1 }), price: 11 }, { traderId: 't3', at: isoAgo({ hours: 30 }), price: 11 }, { traderId: 't1', at: isoAgo({ hours: 26 }), price: 11 }]),
+  ],
+
+  counters: { job: 4827, mod: 904, dispute: 302, notif: 7, audit: 3, invoice: 4827, lead: 1049 },
 });
+
+function lead(id, customerId, customer, category, title, description, address, postcode, urgency, preferredWindow, estValue, ago, photos, buyers) {
+  return {
+    id,
+    jobId: null,
+    customerId,
+    customer,
+    category,
+    title,
+    description,
+    area: address.split(',').pop().trim(),
+    district: postcode.split(' ')[0],
+    postcode,
+    address,
+    urgency,
+    preferredWindow,
+    photos,
+    estValue,
+    verifiedPhone: true,
+    postedAt: isoAgo(ago),
+    directTraderId: null,
+    maxBuyers: 4,
+    buyers,
+    status: buyers.length >= 4 ? 'filled' : 'open',
+  };
+}
 
 // Read receipts for the seeded conversations: everything read except a few
 // threads that are genuinely waiting on someone (shows unread counts in demos).

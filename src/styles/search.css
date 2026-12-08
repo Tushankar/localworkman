@@ -647,6 +647,10 @@
   gap: var(--space-sm) var(--space-md);
   padding: var(--space-md);
 }
+/* Collapsed: drop the empty facts row so its gap doesn't leave a blank strip */
+.lw-result:not(.is-expanded) {
+  grid-template-areas: "media main actions";
+}
 .lw-result + .lw-result {
   border-top: var(--rule-hair) solid var(--color-rule);
 }
@@ -813,6 +817,34 @@
   line-height: 1.5;
   color: var(--color-ink-2);
   max-width: 70ch;
+}
+.lw-result:not(.is-expanded) .lw-result-bio {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+.lw-result-more {
+  align-self: flex-start;
+  margin: 2px 0 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--color-muted);
+  cursor: pointer;
+}
+.lw-result-more:hover,
+.lw-result-more:focus-visible {
+  color: var(--color-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.lw-result-facts[hidden] {
+  display: none;
 }
 
 .lw-result-actions {
@@ -1460,6 +1492,11 @@
     grid-template-areas:
       "media main"
       "facts facts"
+      "actions actions";
+  }
+  .lw-result:not(.is-expanded) {
+    grid-template-areas:
+      "media main"
       "actions actions";
   }
   .lw-result-actions {
