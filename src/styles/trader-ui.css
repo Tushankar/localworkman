@@ -45,17 +45,17 @@
 .tp .tu-btn-block { width: 100%; }
 .tp .pt-btn-danger { box-shadow: none; }
 
-.tp .pt-pagehead { align-items: flex-end; gap: var(--space-sm) var(--space-lg); padding-bottom: 0; margin: 0; border-bottom: 0; }
-.tp .pt-pagehead h1 { font-size: 23px; line-height: 1.2; letter-spacing: -0.02em; text-wrap: balance; }
+.tp .pt-pagehead { align-items: flex-end; gap: var(--space-sm) var(--space-lg); padding-bottom: var(--space-md); margin: 0; border-bottom: var(--rule-hair) solid var(--color-rule); }
+.tp .pt-pagehead h1 { font-size: clamp(1.45rem, 1.2vw + 0.95rem, 1.75rem); line-height: 1.2; letter-spacing: -0.025em; text-wrap: balance; }
 .tp .pt-pagehead p { margin-top: var(--space-3xs); }
 .tp .pt-actions { gap: var(--space-xs); }
 
-.tp .pt-panel-head { min-height: 52px; padding: 10px var(--space-md); }
+.tp .pt-panel-head { min-height: 54px; padding: 12px 20px; }
 .tp .pt-panel-head h2, .tp .pt-panel-head h3 { font-size: 16px; letter-spacing: -0.01em; }
 .tp .pt-panel-head p { font-size: 13px; }
-.tp .pt-panel-head .pt-link { min-height: 30px; font-size: 13px; font-weight: 400; }
-.tp .pt-panel-body { padding: var(--space-md); }
-.tp .pt-panel-foot { padding: var(--space-sm) var(--space-md); background: transparent; }
+.tp .pt-panel-head .pt-link { min-height: 30px; font-size: 13px; font-weight: 500; }
+.tp .pt-panel-body { padding: 20px; }
+.tp .pt-panel-foot { padding: 12px 20px; background: var(--color-paper-2); }
 
 .tp .pt-table { font-size: 14px; line-height: 1.45; }
 .tp .pt-table th { padding: var(--space-xs) var(--space-md); font-size: 13px; background: var(--tu-well); }
@@ -149,6 +149,19 @@
 .tu-dl dt { color: var(--color-ink-2); }
 .tu-dl dd { margin: 0; min-width: 0; color: var(--color-ink); font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .tu-dl.is-light dd { font-weight: 400; }
+.tu-dl--ledger { grid-template-columns: minmax(112px, 56%) minmax(0, 1fr); gap: 0; align-items: baseline; }
+.tu-dl--ledger dt,
+.tu-dl--ledger dd { padding-block: 7px; border-top: var(--rule-hair) solid var(--color-rule); }
+.tu-dl--ledger dt { color: var(--color-muted); font-weight: 500; padding-inline-end: var(--space-sm); }
+.tu-dl--ledger dd { text-align: end; }
+.tu-dl--ledger > dt:first-child,
+.tu-dl--ledger > dt:first-child + dd,
+.tu-dl--ledger > div:first-child > dt,
+.tu-dl--ledger > div:first-child > dd { border-top: 0; padding-top: 0; }
+.tu-dl--ledger > dd:last-child,
+.tu-dl--ledger > dt:nth-last-child(2),
+.tu-dl--ledger > div:last-child > dt,
+.tu-dl--ledger > div:last-child > dd { padding-bottom: 0; }
 
 /* Date tile on a booked job */
 .tu-date { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 48px; height: 48px; border: 1px solid var(--color-rule); border-radius: var(--radius-sm); background: var(--tu-well); line-height: 1.1; flex-shrink: 0; }

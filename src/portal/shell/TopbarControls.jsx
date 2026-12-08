@@ -6,17 +6,20 @@ import {
   CheckIcon,
   ChevronDownIcon,
   ChevronRightIcon,
+  ExternalLinkIcon,
   GlobeIcon,
   LanguageIcon,
   LogoutIcon,
   PinIcon,
   SettingsIcon,
   StoreIcon,
+  UserIcon,
 } from '../../components/Icons';
 import { LANGUAGE_OPTIONS } from '../../constants/i18n';
 import { useClickOutside } from '../../hooks/useClickOutside';
 import { portalLinkFor, portalPathFor, useMarketplace } from '../../hooks/useMarketplace';
 import { detectNearestUKHub } from '../../utils/geolocation';
+import { applyTheme, useTheme } from '../../utils/theme';
 import { timeAgo } from '../../utils/time';
 import { Avatar } from '../ui';
 
@@ -227,6 +230,7 @@ export function NotificationsBell() {
 export function AccountMenu() {
   const { t } = useTranslation();
   const { currentUser, myTrader, logout } = useMarketplace();
+  const { theme } = useTheme();
   const navigate = useNavigate();
   const pop = usePopover();
   const base = portalPathFor(currentUser.role);
@@ -244,7 +248,7 @@ export function AccountMenu() {
       >
         <Avatar name={currentUser.name} />
         <span className="pt-avatar-chev pt-hide-sm" aria-hidden="true">
-          <ChevronDownIcon size={15} />
+          <ChevronDownIcon size={14} strokeWidth={2} />
         </span>
       </button>
       {pop.open && (
@@ -254,23 +258,52 @@ export function AccountMenu() {
             <div className="pt-pop-acct-info">
               <div className="pt-strong">{currentUser.name}</div>
               <div className="pt-muted pt-small">{currentUser.email}</div>
-              <div className="pt-pop-acct-role">{myTrader ? myTrader.name : roleLabel}</div>
+              <div className="pt-pop-acct-sub">{myTrader ? myTrader.name : roleLabel}</div>
             </div>
           </div>
           <div className="pt-pop-sep" />
           {currentUser.role !== 'admin' && (
             <Link role="menuitem" to={`${base}/settings`} className="pt-pop-item" onClick={() => pop.setOpen(false)}>
-              <SettingsIcon size={16} /> {t('nav.settings')}
+              <UserIcon size={17} /> {t('nav.settings')}
+            </Link>
+          )}
+          {currentUser.role === 'admin' && (
+            <Link role="menuitem" to="/admin/settings" className="pt-pop-item" onClick={() => pop.setOpen(false)}>
+              <SettingsIcon size={17} /> {t('nav.platformSettings')}
             </Link>
           )}
           {myTrader && (
             <Link role="menuitem" to={`/trader-profile?id=${myTrader.id}`} className="pt-pop-item" onClick={() => pop.setOpen(false)}>
-              <StoreIcon size={16} /> View my public profile
+              <StoreIcon size={17} /> View public profile
             </Link>
           )}
           <Link role="menuitem" to="/" className="pt-pop-item" onClick={() => pop.setOpen(false)}>
-            <GlobeIcon size={16} /> {t('nav.viewSite')}
+            <GlobeIcon size={17} />
+            <span>{t('nav.viewSite')}</span>
+            <small className="pt-pop-trail" aria-hidden="true">
+              <ExternalLinkIcon size={14} />
+            </small>
           </Link>
+          <div className="pt-pop-sep" />
+          <div className="pt-pop-theme">
+            <span className="pt-pop-theme-lbl">Theme</span>
+            <div className="pt-theme-seg" role="group" aria-label="Color theme">
+              <button
+                type="button"
+                aria-pressed={theme === 'light'}
+                onClick={() => applyTheme('light')}
+              >
+                Light
+              </button>
+              <button
+                type="button"
+                aria-pressed={theme === 'dark'}
+                onClick={() => applyTheme('dark')}
+              >
+                Dark
+              </button>
+            </div>
+          </div>
           <div className="pt-pop-sep" />
           <button
             type="button"
@@ -281,7 +314,7 @@ export function AccountMenu() {
               navigate('/');
             }}
           >
-            <LogoutIcon size={16} /> {t('nav.signOut')}
+            <LogoutIcon size={17} /> {t('nav.signOut')}
           </button>
         </div>
       )}

@@ -13,6 +13,7 @@ import {
   CardIcon,
   ChartIcon,
   ChatIcon,
+  ChevronDownIcon,
   ChevronRightIcon,
   ExternalLinkIcon,
   FileIcon,
@@ -109,17 +110,40 @@ function useNav(role) {
 
 // In the collapsed rail the label stays in the DOM (visually hidden) so each
 // link keeps its accessible name; `title` gives sighted users a tooltip.
-function NavItems({ items, rail }) {
+function NavItems({ items, rail, collapsedGroups, onToggleGroup, forceOpen }) {
   const { t } = useTranslation();
-  return items.map((it) =>
-    it.group ? (
-      <div key={it.group} className="pt-nav-group" aria-hidden={rail || undefined}>
-        {it.group}
-      </div>
-    ) : (
+  let currentGroup = null;
+  return items.map((it) => {
+    if (it.group) {
+      currentGroup = it.group;
+      const open = forceOpen || !collapsedGroups[it.group];
+      if (rail) {
+        return (
+          <div key={it.group} className="pt-nav-group" aria-hidden="true">
+            {it.group}
+          </div>
+        );
+      }
+      return (
+        <button
+          key={it.group}
+          type="button"
+          className="pt-nav-group"
+          aria-expanded={open}
+          onClick={() => onToggleGroup(it.group)}
+        >
+          <span>{it.group}</span>
+          <ChevronDownIcon size={13} strokeWidth={1.9} />
+        </button>
+      );
+    }
+    if (!rail && !forceOpen && currentGroup && collapsedGroups[currentGroup]) {
+      return null;
+    }
+    return (
       <NavLink key={it.to} to={it.to} end={it.end} className="pt-nav-link" title={rail ? t(it.key) : undefined}>
         <span className="pt-nav-ico">
-          <it.icon size={16} />
+          <it.icon size={18} />
         </span>
         <span className="pt-nav-label">{t(it.key)}</span>
         {it.count > 0 && (
@@ -129,8 +153,8 @@ function NavItems({ items, rail }) {
           </span>
         )}
       </NavLink>
-    )
-  );
+    );
+  });
 }
 
 // Keep a group heading only when at least one of its links matches
@@ -160,6 +184,16 @@ function readRail() {
     return window.localStorage.getItem(RAIL_KEY) === '1';
   } catch {
     return false;
+  }
+}
+
+const GROUPS_KEY = 'lw.sidebar.groups';
+function readCollapsedGroups() {
+  try {
+    const raw = window.localStorage.getItem(GROUPS_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return {};
   }
 }
 
@@ -214,11 +248,22 @@ export default function PortalShell({ role }) {
   const jumpRef = useRef(null);
   const [drawer, setDrawer] = useState(false);
   const [rail, setRail] = useState(readRail);
+  const [collapsedGroups, setCollapsedGroups] = useState(readCollapsedGroups);
   const [query, setQuery] = useState('');
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const active = useActiveLabel(items);
   const shown = useMemo(() => (rail ? items : filterNav(items, query, t)), [rail, items, query, t]);
+  const toggleGroup = (name) =>
+    setCollapsedGroups((prev) => {
+      const next = { ...prev, [name]: !prev[name] };
+      try {
+        window.localStorage.setItem(GROUPS_KEY, JSON.stringify(next));
+      } catch {
+        /* ignore storage restrictions */
+      }
+      return next;
+    });
   const toggleRail = () =>
     setRail((r) => {
       try {
@@ -257,6 +302,7 @@ export default function PortalShell({ role }) {
       <div className="pt-app pt-app--top">
         <a href="#pt-main" className="visually-hidden">Skip to content</a>
         <header className="pt-topbar">
+          <div className="pt-topbar-glow" aria-hidden="true" />
           <div className="pt-container">
             <div className="pt-topbar-row">
               <Link to="/" className="pt-brand cu-brand" aria-label="Local Workman home">
@@ -296,6 +342,7 @@ export default function PortalShell({ role }) {
     <div className={`pt-app pt-app--side${rail ? ' pt-app--rail' : ''}${drawer ? ' is-drawer-open' : ''}`}>
       <a href="#pt-main" className="visually-hidden">Skip to content</a>
       <header className="pt-topbar">
+        <div className="pt-topbar-glow" aria-hidden="true" />
         <div className="pt-topbar-inner">
           <div className="pt-topbar-start">
             <button
@@ -372,13 +419,19 @@ export default function PortalShell({ role }) {
             </form>
           )}
           <nav className="pt-nav">
-            <NavItems items={shown} rail={rail} />
+            <NavItems
+              items={shown}
+              rail={rail}
+              collapsedGroups={collapsedGroups}
+              onToggleGroup={toggleGroup}
+              forceOpen={Boolean(query.trim())}
+            />
             {shown.length === 0 && <p className="pt-nav-empty">{t('nav.noMatch')}</p>}
           </nav>
           <div className="pt-side-foot">
             <Link to="/" className="pt-nav-link pt-side-site" title={rail ? t('nav.viewSite') : undefined}>
               <span className="pt-nav-ico">
-                <ExternalLinkIcon size={16} />
+                <ExternalLinkIcon size={18} />
               </span>
               <span className="pt-nav-label">{t('nav.viewSite')}</span>
             </Link>
@@ -390,7 +443,7 @@ export default function PortalShell({ role }) {
               onClick={toggleRail}
             >
               <span className="pt-nav-ico">
-                <PanelLeftIcon size={16} open={!rail} />
+                <PanelLeftIcon size={18} open={!rail} />
               </span>
               <span className="pt-nav-label">{rail ? t('nav.expand') : t('nav.collapse')}</span>
             </button>

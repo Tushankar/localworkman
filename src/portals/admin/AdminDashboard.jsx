@@ -181,7 +181,7 @@ export default function AdminDashboard() {
             {loading ? (
               <SkeletonRows rows={3} />
             ) : (
-              <dl className="pt-dl">
+              <dl className="pt-dl pt-dl--ledger">
                 {m.health.map((h) => (
                   <div key={h.k} style={{ display: 'contents' }}>
                     <dt>
@@ -195,7 +195,7 @@ export default function AdminDashboard() {
           </Panel>
 
           <Panel title="Trader accounts" description="Business type, and every login across trader teams.">
-            <dl className="pt-dl">
+            <dl className="pt-dl pt-dl--ledger">
               {m.byType.map((x) => (
                 <div key={x.k} style={{ display: 'contents' }}>
                   <dt>{ACCOUNT_TYPES[x.k]}</dt>

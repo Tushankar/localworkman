@@ -221,7 +221,7 @@ export default function TraderDashboard() {
 
         <aside className="tu-stack">
           <Panel title={canManageBusiness ? 'This month' : 'Your jobs'} actions={canManageBusiness && <span className="tu-small tu-faint">{monthName}</span>}>
-            <dl className="tu-dl">
+            <dl className="tu-dl tu-dl--ledger">
               {facts.map((f) => (
                 <div key={f.label} style={{ display: 'contents' }}>
                   <dt>{f.label}</dt>
@@ -301,7 +301,7 @@ export default function TraderDashboard() {
                 )
               }
             >
-              <dl className="tu-dl">
+              <dl className="tu-dl tu-dl--ledger">
                 <dt>Members</dt>
                 <dd>{team.length}</dd>
                 <dt>Engineers</dt>

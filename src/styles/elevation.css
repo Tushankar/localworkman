@@ -19,14 +19,17 @@
 .lw-mapview-list,
 .lw-rail,
 .filter-card,
-.pt-panel,
-.pt-progress-card,
 .ct-side-card,
 .ct-panel,
 .ct-form-card,
 .ct-card,
 .tu-quote-card {
   box-shadow: var(--shadow-float);
+}
+/* Portal cards sit on pure white: crisp tight hairline shadow instead of a wide ambient blur */
+.pt-panel,
+.pt-progress-card {
+  box-shadow: var(--shadow-card);
 }
 
 /* With a shadow doing the lifting, the strong outlines read heavy: soften them in light mode */
