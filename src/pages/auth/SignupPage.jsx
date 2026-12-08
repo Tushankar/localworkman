@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { useMarketplace } from '../../hooks/useMarketplace';
 import { liveCategories } from '../../services/categoryService';
 import { CategoryOptions } from '../../portals/trader/common';
@@ -13,9 +13,12 @@ export default function SignupPage() {
   const { t } = useTranslation();
   const { register, rawState } = useMarketplace();
   const navigate = useNavigate();
-  const [params, setParams] = useSearchParams();
+  const [params] = useSearchParams();
   const role = params.get('role') === 'trader' ? 'trader' : 'customer';
   const next = params.get('next');
+  // Customers sign up inside the sign-in modal (mobile code + name, postcode from location);
+  // this page is the trader sign-up only
+  const customerJoin = `/?signin=1&method=sms${next ? `&next=${encodeURIComponent(next)}` : ''}`;
   const categories = liveCategories(rawState);
 
   const [f, setF] = useState({
@@ -79,6 +82,8 @@ export default function SignupPage() {
 
   const input = (k, props = {}) => (a) => <input {...a} id={`su-${k}`} className="lw-input" value={f[k]} onChange={set(k)} {...props} />;
 
+  if (role !== 'trader') return <Navigate to={customerJoin} replace />;
+
   return (
     <AuthLayout audience={role} size="tall">
       <h1>{t('auth.signUp')}</h1>
@@ -89,35 +94,12 @@ export default function SignupPage() {
         </Link>
       </p>
 
-      <fieldset className="pt-fieldset" style={{ marginBottom: 'var(--space-md)' }}>
-        <legend className="pt-label">Join as</legend>
-        <div className="pt-choices pt-choices--row pt-choices--compact">
-          {[
-            { v: 'customer', title: t('auth.iAmCustomer'), sub: 'Hire local trades, free' },
-            { v: 'trader', title: t('auth.iAmTrader'), sub: '£50 a month, no lead fees' },
-          ].map((o) => (
-            <label key={o.v} className="pt-choice">
-              <input
-                type="radio"
-                name="role"
-                checked={role === o.v}
-                onChange={() => {
-                  setParams((p) => {
-                    const n = new URLSearchParams(p);
-                    n.set('role', o.v);
-                    return n;
-                  }, { replace: true });
-                  setErrors({});
-                }}
-              />
-              <span className="pt-choice-body">
-                <strong>{o.title}</strong>
-                <span>{o.sub}</span>
-              </span>
-            </label>
-          ))}
-        </div>
-      </fieldset>
+      <p style={{ marginBottom: 'var(--space-md)' }}>
+        Looking to hire a trade instead?{' '}
+        <Link className="pt-link" to={customerJoin}>
+          Join free with your mobile
+        </Link>
+      </p>
 
       {errors.form && (
         <div className="pt-banner pt-banner--danger" role="alert">

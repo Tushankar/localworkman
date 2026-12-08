@@ -240,20 +240,30 @@ export const authenticate = (state, { email, password }) => {
   return ok(state, user);
 };
 
+// UK mobile reduced to its national digits, so 07700…, +44 7700… and 7700… all match
+const phoneKey = (p) => String(p || '').replace(/\D/g, '').replace(/^44/, '').replace(/^0/, '');
+
 export const authenticatePhone = (state, { phone }) => {
-  const digits = String(phone).replace(/\D/g, '').replace(/^44/, '').replace(/^0/, '');
-  const user = state.users.find((u) => String(u.phone).replace(/\D/g, '').replace(/^44/, '').replace(/^0/, '') === digits);
-  if (!user) return fail(state, 'No account found for that mobile number. Create one below.');
+  const digits = phoneKey(phone);
+  const user = state.users.find((u) => phoneKey(u.phone) === digits);
+  // code lets the sign-in modal turn an unknown customer number into a sign-up instead of an error
+  if (!user) return fail(state, 'No account found for that mobile number. Create one below.', { code: 'not_found' });
   if (user.status === 'suspended') return fail(state, 'This account has been suspended.');
   return ok(state, user);
 };
 
 export const registerAccount = (state, data) => {
   const email = String(data.email || '').trim().toLowerCase();
+  // Customers can join with a verified mobile alone (SMS code in the sign-in modal): no email or password
+  const phoneOnly = data.role !== 'trader' && !email && !!phoneKey(data.phone);
   if (!data.name?.trim()) return fail(state, 'Please enter your name.');
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return fail(state, 'Enter a valid email address.');
-  if (String(data.password || '').length < 8) return fail(state, 'Password must be at least 8 characters.');
-  if (state.users.some((u) => u.email.toLowerCase() === email)) return fail(state, 'An account with this email already exists — sign in instead.');
+  if (phoneOnly) {
+    if (state.users.some((u) => phoneKey(u.phone) === phoneKey(data.phone))) return fail(state, 'An account already uses this mobile number — sign in instead.');
+  } else {
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return fail(state, 'Enter a valid email address.');
+    if (String(data.password || '').length < 8) return fail(state, 'Password must be at least 8 characters.');
+    if (state.users.some((u) => u.email.toLowerCase() === email)) return fail(state, 'An account with this email already exists — sign in instead.');
+  }
   const accountType = data.accountType === 'company' ? 'company' : 'sole_trader';
   if (data.role === 'trader' && accountType === 'company') {
     if (!data.legalName?.trim()) return fail(state, 'Enter the registered company name.');
