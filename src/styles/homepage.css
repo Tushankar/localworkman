@@ -624,44 +624,82 @@ button.lw-cat-item {
   align-items: center;
   justify-content: center;
   position: relative;
-  overflow: hidden;
   transition: box-shadow 0.2s ease, transform 0.2s ease, border-color 0.2s ease;
 }
-.lw-cat-box svg { width: 52px; height: 52px; }
-.lw-cat-box.is-wedding {
-  background: linear-gradient(155deg, var(--lw-rose-bg) 0%, var(--lw-rose-bg-2) 100%);
-  border-color: var(--lw-rose-rule);
-}
-.lw-wedding-ribbon {
+.lw-cat-art { display: flex; }
+.lw-cat-box svg { width: 52px; height: 52px; display: block; overflow: visible; }
+.lw-cat-box.is-more { background: var(--color-paper); }
+/* "24/7" / "Wedding": one pill style, sitting on the tile's bottom edge so every label lines up */
+.lw-cat-badge {
   position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  background: linear-gradient(90deg, var(--lw-navy-fill), var(--color-accent-fill));
-  color: #ffffff;
-  font-size: 9px;
+  left: 50%;
+  bottom: -8px;
+  transform: translateX(-50%);
+  padding: 0 6px;
+  border: 2px solid var(--lw-surface);
+  border-radius: 999px;
+  background: var(--color-accent-fill);
+  color: var(--color-accent-fill-ink, #fff);
+  font-size: 10px;
   font-weight: 700;
-  letter-spacing: 0.4px;
-  padding: 2px 0;
-  text-align: center;
+  line-height: 14px;
+  white-space: nowrap;
 }
-.lw-cat-box.is-more { border: 1.5px solid var(--lw-navy); background: var(--color-paper-2); }
 .lw-cat-label {
   font-size: 13px;
   font-weight: 400;
   line-height: 1.3;
   color: var(--lw-ink);
 }
-.lw-urgent-pill {
-  display: inline-block;
-  margin-top: 2px;
-  padding: 0 7px;
-  border: 1px solid var(--lw-crimson);
-  border-radius: 3px;
-  color: var(--lw-crimson);
-  font-size: 10px;
-  font-weight: 600;
-  line-height: 1.4;
+
+/* Category icon motion: each SVG in src/assets/category-icons names its moving parts
+ * (.part-*) and sets their pivot (transform-origin) inline; these play while the tile is hovered or focused */
+@keyframes lw-ico-drip { 0% { transform: translateY(0); opacity: 1; } 60% { transform: translateY(5px); opacity: 1; } 100% { transform: translateY(8px); opacity: 0; } }
+@keyframes lw-ico-twist { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-25deg); } }
+@keyframes lw-ico-twinkle { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.35); } }
+@keyframes lw-ico-wiggle { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-8deg); } 75% { transform: rotate(8deg); } }
+@keyframes lw-ico-sway { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(7deg); } }
+@keyframes lw-ico-bounce { 0%, 100% { transform: translateY(0); } 40%, 60% { transform: translateY(-4px); } }
+@keyframes lw-ico-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.18); } }
+@keyframes lw-ico-spin { to { transform: rotate(360deg); } }
+@keyframes lw-ico-drive { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(3px); } }
+@keyframes lw-ico-flip { 0%, 100% { transform: scaleX(1); } 50% { transform: scaleX(-1); } }
+@keyframes lw-ico-swing { 0%, 100% { transform: rotate(0); } 30% { transform: rotate(14deg); } 70% { transform: rotate(-10deg); } }
+@keyframes lw-ico-lift { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+@keyframes lw-ico-shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-1px); } 75% { transform: translateX(1px); } }
+.lw-cat-item:is(:hover, :focus-visible) .part-drop { animation: lw-ico-drip 0.9s ease-in infinite; }
+.lw-cat-item:is(:hover, :focus-visible) .part-handle { animation: lw-ico-twist 0.9s ease-in-out infinite; }
+.lw-cat-item:is(:hover, :focus-visible) .part-star { animation: lw-ico-twinkle 0.9s ease-in-out infinite; }
+.lw-cat-item:is(:hover, :focus-visible) .part-fork { animation: lw-ico-wiggle 0.7s ease-in-out infinite; }
+.lw-cat-item:is(:hover, :focus-visible) .part-knife { animation: lw-ico-wiggle 0.7s ease-in-out infinite reverse; }
+.lw-cat-item:is(:hover, :focus-visible) .part-head { animation: lw-ico-sway 1.2s ease-in-out infinite; }
+.lw-cat-item:is(:hover, :focus-visible) .part-flower { animation: lw-ico-spin 1.6s linear infinite; }
+.lw-cat-item:is(:hover, :focus-visible) .part-leaves { animation: lw-ico-sway 1.2s ease-in-out infinite; }
+.lw-cat-item:is(:hover, :focus-visible) .part-rings { animation: lw-ico-wiggle 1s ease-in-out infinite; }
+.lw-cat-item:is(:hover, :focus-visible) .part-sparkle { animation: lw-ico-twinkle 0.8s ease-in-out infinite; }
+.lw-cat-item:is(:hover, :focus-visible) .part-cap { animation: lw-ico-lift 1s ease-in-out infinite; }
+.lw-cat-item:is(:hover, :focus-visible) .part-tassel { animation: lw-ico-swing 1s ease-in-out infinite; }
+.lw-cat-item:is(:hover, :focus-visible) .part-drill { animation: lw-ico-shake 0.15s linear infinite; }
+.lw-cat-item:is(:hover, :focus-visible) .part-cross { animation: lw-ico-pulse 0.9s ease-in-out infinite; }
+.lw-cat-item:is(:hover, :focus-visible) .part-hat { animation: lw-ico-bounce 0.8s ease-in-out infinite; }
+.lw-cat-item:is(:hover, :focus-visible) .part-paw { animation: lw-ico-bounce 0.8s ease-in-out infinite; }
+.lw-cat-item:is(:hover, :focus-visible) .part-pillow { animation: lw-ico-bounce 0.8s ease-in-out infinite; }
+.lw-cat-item:is(:hover, :focus-visible) .part-sign { animation: lw-ico-swing 1.2s ease-in-out infinite; }
+.lw-cat-item:is(:hover, :focus-visible) .part-tooth { animation: lw-ico-bounce 1s ease-in-out infinite; }
+.lw-cat-item:is(:hover, :focus-visible) .part-kettlebell { animation: lw-ico-lift 0.9s ease-in-out infinite; }
+.lw-cat-item:is(:hover, :focus-visible) .part-coin { animation: lw-ico-flip 1s ease-in-out infinite; }
+.lw-cat-item:is(:hover, :focus-visible) .part-bunting { animation: lw-ico-sway 1.2s ease-in-out infinite; }
+.lw-cat-item:is(:hover, :focus-visible) :is(.part-car, .part-truck) { animation: lw-ico-drive 0.6s ease-in-out infinite; }
+.lw-cat-item:is(:hover, :focus-visible) .part-wheel { animation: lw-ico-spin 0.6s linear infinite; }
+.lw-cat-item:is(:hover, :focus-visible) .part-plus { animation: lw-ico-pulse 0.9s ease-in-out infinite; }
+/* Staggers: same specificity as the rules above and later, so they win over the shorthand's 0s delay */
+.lw-cat-item:is(:hover, :focus-visible) .part-star-2 { animation-delay: 0.15s; }
+.lw-cat-item:is(:hover, :focus-visible) .part-star-3 { animation-delay: 0.3s; }
+.lw-cat-item:is(:hover, :focus-visible) .part-sparkle-2 { animation-delay: 0.3s; }
+.lw-cat-item:is(:hover, :focus-visible) .part-pillow-2 { animation-delay: 0.2s; }
+.lw-cat-item:is(:hover, :focus-visible) .part-bunting-2 { animation-delay: 0.2s; }
+@media (prefers-reduced-motion: reduce) {
+  .lw-cat-box .lw-ico, .lw-cat-box .lw-ico * { animation: none !important; }
 }
 
 /* 4 SERVICE SHOWCASE PANELS (2x2) */
