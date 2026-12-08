@@ -85,10 +85,9 @@ export const activeGuidelines = (state) =>
 export const guidelinePhrases = (state) => {
   const doc = activeGuidelines(state)?.activeRules?.document || '';
   return doc
-    .split(/?
-/)
-    .filter((l) => /^s*blocked phrases?s*:/i.test(l))
-    .flatMap((l) => l.replace(/^s*blocked phrases?s*:/i, '').split(','))
+    .split(/\r?\n/)
+    .filter((l) => /^\s*blocked phrases?\s*:/i.test(l))
+    .flatMap((l) => l.replace(/^\s*blocked phrases?\s*:/i, '').split(','))
     .map((p) => p.trim().toLowerCase())
     .filter(Boolean);
 };

@@ -1,5 +1,6 @@
 import { isoAgo, isoAhead } from '../utils/time';
 import { CATALOG_VERSION, createCategories, createCategoryGroups } from './categoryCatalog';
+import { applyEnterpriseSeed } from './enterpriseSeed';
 
 // v3: trader account types (sole trader / limited company), company teams and job assignment
 export const LW_STORAGE_KEY = 'localworkman_uk_state_v4';
@@ -858,7 +859,7 @@ const UNREAD = {
 };
 
 export const createDefaultState = () => {
-  const s = seedState();
+  const s = applyEnterpriseSeed(seedState());
   s.jobs = s.jobs.map((j) => {
     const lastAt = j.messages[j.messages.length - 1]?.at || j.createdAt;
     const reads = { customer: lastAt, trader: lastAt };

@@ -4,13 +4,14 @@ import {
   LW_STORAGE_KEY,
 } from '../constants/defaultState';
 import { CATALOG_VERSION, slugify } from '../constants/categoryCatalog';
+import { applyEnterpriseSeed, ENTERPRISE_SCHEMA } from '../constants/enterpriseSeed';
 
 export const loadMarketplaceState = () => {
   const fresh = createDefaultState();
   try {
     const saved = JSON.parse(localStorage.getItem(LW_STORAGE_KEY) || 'null');
     if (saved && saved.version === 4 && Array.isArray(saved.jobs) && Array.isArray(saved.traders)) {
-      return migrateCatalog(
+      const merged = migrateCatalog(
         {
           ...fresh,
           ...saved,
@@ -21,6 +22,8 @@ export const loadMarketplaceState = () => {
         fresh,
         saved.catalogVersion || 1
       );
+      // v2.0 enterprise features: fill new fields and demo records into older saved data once
+      return saved.enterpriseSchema === ENTERPRISE_SCHEMA ? merged : applyEnterpriseSeed(merged);
     }
   } catch {
     // Fallback to fresh v2 state

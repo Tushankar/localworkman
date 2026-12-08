@@ -243,6 +243,7 @@ const MOD_REASON = {
   'Contact Leakage': 'phone numbers and email addresses are shared automatically once a booking is locked',
   'Anti-Circumvention': 'links, other apps and off-platform payment are not allowed, so you stay covered by Local Workman',
   'Profanity / Harassment': 'it contains abusive language',
+  'Guideline breach': 'it breaks the Local Workman content guidelines',
 };
 
 // ---------- auth ----------
