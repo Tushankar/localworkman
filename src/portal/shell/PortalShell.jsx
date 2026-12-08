@@ -1,47 +1,47 @@
+import {
+  BriefcaseBusiness,
+  CalendarDays,
+  ChevronDown,
+  ChevronRight,
+  ClipboardList,
+  CreditCard,
+  ExternalLink,
+  FileChartColumn,
+  Globe,
+  House,
+  Inbox,
+  LayoutDashboard,
+  LocateFixed,
+  LogOut,
+  MapPin,
+  Menu,
+  MessageCircle,
+  Mic,
+  Package,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Plus,
+  Scale,
+  Search,
+  Settings,
+  ShieldAlert,
+  Star,
+  Store,
+  Tag,
+  UsersRound,
+  X,
+} from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { searchPath } from '../../constants/routes';
 import CustomSelect from '../../components/CustomSelect';
-import { LocateFixedIcon } from '../../components/Icons';
 import { useClickOutside } from '../../hooks/useClickOutside';
 import logoDark from '../../assets/localworkman-logo-dark.svg';
 import { FadingOutlet } from '../../routes/RouteTransition';
-import {
-  BriefcaseIcon,
-  CalendarIcon,
-  CardIcon,
-  ChartIcon,
-  ChatIcon,
-  ChevronDownIcon,
-  ChevronRightIcon,
-  ExternalLinkIcon,
-  FileIcon,
-  FlagIcon,
-  GlobeIcon,
-  GridIcon,
-  HomeIcon,
-  InboxIcon,
-  ListIcon,
-  LogoutIcon,
-  MenuIcon,
-  PanelLeftIcon,
-  PinIcon,
-  PlusIcon,
-  ScaleIcon,
-  SearchIcon,
-  SettingsIcon,
-  SlidersIcon,
-  StarIcon,
-  StoreIcon,
-  TagIcon,
-  UsersIcon,
-  XIcon,
-} from '../../components/Icons';
 import { useMarketplace, portalPathFor } from '../../hooks/useMarketplace';
 import { effectiveSubscription, hasTraderPermission, unreadCountFor } from '../../services/marketplaceService';
-import { AccountMenu, LanguageSwitcher, NotificationsBell } from './TopbarControls';
-import ThemeToggle from '../../components/ThemeToggle';
+import { AccountMenu, LanguageSwitcher, NotificationsBell, PortalThemeToggle } from './TopbarControls';
 
 // ---------- navigation per role ----------
 
@@ -52,12 +52,12 @@ function useNav(role) {
     const unreadMsgs = myJobs.reduce((n, j) => n + unreadCountFor(j, party), 0);
     if (role === 'customer') {
       return [
-        { to: '/customer', key: 'nav.overview', icon: HomeIcon, end: true },
-        { to: '/customer/jobs', key: 'nav.jobs', icon: BriefcaseIcon },
-        { to: '/customer/messages', key: 'nav.messages', icon: ChatIcon, count: unreadMsgs },
-        { to: '/search', key: 'nav.findTrader', icon: SearchIcon },
-        { to: '/customer/payments', key: 'nav.payments', icon: CardIcon },
-        { to: '/customer/settings', key: 'nav.settings', icon: SettingsIcon },
+        { to: '/customer', key: 'nav.overview', icon: House, end: true },
+        { to: '/customer/jobs', key: 'nav.jobs', icon: BriefcaseBusiness },
+        { to: '/customer/messages', key: 'nav.messages', icon: MessageCircle, count: unreadMsgs },
+        { to: '/search', key: 'nav.findTrader', icon: Search },
+        { to: '/customer/payments', key: 'nav.payments', icon: CreditCard },
+        { to: '/customer/settings', key: 'nav.settings', icon: Settings },
       ];
     }
     if (role === 'trader') {
@@ -68,20 +68,20 @@ function useNav(role) {
       const canBilling = hasTraderPermission(currentUser, 'billing');
       const canTeam = hasTraderPermission(currentUser, 'team') && myTrader?.accountType === 'company';
       const businessLinks = [
-        ...(canStorefront ? [{ to: '/trader/storefront', key: 'nav.storefront', icon: StoreIcon }] : []),
-        ...(canReviews ? [{ to: '/trader/reviews', key: 'nav.reviews', icon: StarIcon }] : []),
-        ...(canBilling ? [{ to: '/trader/billing', key: 'nav.billing', icon: CardIcon }] : []),
-        ...(canTeam ? [{ to: '/trader/team', key: 'nav.team', icon: UsersIcon }] : []),
+        ...(canStorefront ? [{ to: '/trader/storefront', key: 'nav.storefront', icon: Store }] : []),
+        ...(canReviews ? [{ to: '/trader/reviews', key: 'nav.reviews', icon: Star }] : []),
+        ...(canBilling ? [{ to: '/trader/billing', key: 'nav.billing', icon: CreditCard }] : []),
+        ...(canTeam ? [{ to: '/trader/team', key: 'nav.team', icon: UsersRound }] : []),
       ];
       return [
         { group: 'Workspace' },
-        { to: '/trader', key: 'nav.dashboard', icon: GridIcon, end: true },
-        { to: '/trader/leads', key: canLeads ? 'nav.leads' : 'nav.myJobs', icon: InboxIcon, count: newLeads, hot: true, match: ['/trader/jobs'] },
-        { to: '/trader/messages', key: 'nav.messages', icon: ChatIcon, count: unreadMsgs },
-        { to: '/trader/schedule', key: 'nav.schedule', icon: CalendarIcon },
+        { to: '/trader', key: 'nav.dashboard', icon: LayoutDashboard, end: true },
+        { to: '/trader/leads', key: canLeads ? 'nav.leads' : 'nav.myJobs', icon: Inbox, count: newLeads, hot: true, match: ['/trader/jobs'] },
+        { to: '/trader/messages', key: 'nav.messages', icon: MessageCircle, count: unreadMsgs },
+        { to: '/trader/schedule', key: 'nav.schedule', icon: CalendarDays },
         ...(businessLinks.length > 0 ? [{ group: 'Business' }, ...businessLinks] : []),
         { group: 'Account' },
-        { to: '/trader/settings', key: 'nav.settings', icon: SlidersIcon },
+        { to: '/trader/settings', key: 'nav.settings', icon: Settings },
       ];
     }
     const openFlags = rawState.moderationQueue.filter((m) => m.status === 'Open').length;
@@ -89,21 +89,21 @@ function useNav(role) {
     const pendingKyc = rawState.traders.filter((t) => t.kyc === 'pending').length;
     return [
       { group: 'Overview' },
-      { to: '/admin', key: 'nav.dashboard', icon: ChartIcon, end: true },
-      { to: '/admin/reports', key: 'nav.reports', icon: FileIcon },
+      { to: '/admin', key: 'nav.dashboard', icon: LayoutDashboard, end: true },
+      { to: '/admin/reports', key: 'nav.reports', icon: FileChartColumn },
       { group: 'People' },
-      { to: '/admin/customers', key: 'nav.customers', icon: UsersIcon },
-      { to: '/admin/traders', key: 'nav.traders', icon: StoreIcon, count: pendingKyc },
+      { to: '/admin/customers', key: 'nav.customers', icon: UsersRound },
+      { to: '/admin/traders', key: 'nav.traders', icon: Store, count: pendingKyc },
       { group: 'Operations' },
-      { to: '/admin/jobs', key: 'nav.allJobs', icon: BriefcaseIcon },
-      { to: '/admin/moderation', key: 'nav.moderation', icon: FlagIcon, count: openFlags },
-      { to: '/admin/disputes', key: 'nav.disputes', icon: ScaleIcon, count: openDisputes, hot: true },
+      { to: '/admin/jobs', key: 'nav.allJobs', icon: Package },
+      { to: '/admin/moderation', key: 'nav.moderation', icon: ShieldAlert, count: openFlags },
+      { to: '/admin/disputes', key: 'nav.disputes', icon: Scale, count: openDisputes, hot: true },
       { group: 'Configuration' },
-      { to: '/admin/categories', key: 'nav.categories', icon: TagIcon },
-      { to: '/admin/locations', key: 'nav.locations', icon: PinIcon },
-      { to: '/admin/languages', key: 'nav.languages', icon: GlobeIcon },
-      { to: '/admin/settings', key: 'nav.platformSettings', icon: SlidersIcon },
-      { to: '/admin/audit', key: 'nav.audit', icon: ListIcon },
+      { to: '/admin/categories', key: 'nav.categories', icon: Tag },
+      { to: '/admin/locations', key: 'nav.locations', icon: MapPin },
+      { to: '/admin/languages', key: 'nav.languages', icon: Globe },
+      { to: '/admin/settings', key: 'nav.platformSettings', icon: Settings },
+      { to: '/admin/audit', key: 'nav.audit', icon: ClipboardList },
     ];
   }, [role, rawState, currentUser, myTrader, myJobs]);
 }
@@ -133,7 +133,7 @@ function NavItems({ items, rail, collapsedGroups, onToggleGroup, forceOpen }) {
           onClick={() => onToggleGroup(it.group)}
         >
           <span>{it.group}</span>
-          <ChevronDownIcon size={13} strokeWidth={1.9} />
+          <ChevronDown size={14} strokeWidth={1.9} />
         </button>
       );
     }
@@ -143,7 +143,7 @@ function NavItems({ items, rail, collapsedGroups, onToggleGroup, forceOpen }) {
     return (
       <NavLink key={it.to} to={it.to} end={it.end} className="pt-nav-link" title={rail ? t(it.key) : undefined}>
         <span className="pt-nav-ico">
-          <it.icon size={18} />
+          <it.icon size={18} strokeWidth={1.75} />
         </span>
         <span className="pt-nav-label">{t(it.key)}</span>
         {it.count > 0 && (
@@ -225,7 +225,7 @@ function TraderAccount() {
   return (
     <Link to="/trader/billing" className="pt-side-acct">
       {body}
-      <ChevronRightIcon size={16} strokeWidth={2} />
+      <ChevronRight size={16} strokeWidth={1.75} />
     </Link>
   );
 }
@@ -319,11 +319,11 @@ export default function PortalShell({ role }) {
               <CustomerSearch />
               <div className="pt-topbar-end">
                 <Link to="/request-quote" className="pt-topbar-cta pt-topbar-cta--primary pt-hide-sm">
-                  <PlusIcon size={15} />
+                  <Plus size={15} strokeWidth={2} />
                   <span>Request a quote</span>
                 </Link>
                 <LanguageSwitcher />
-                <ThemeToggle />
+                <PortalThemeToggle />
                 <NotificationsBell />
                 <AccountMenu />
               </div>
@@ -362,7 +362,7 @@ export default function PortalShell({ role }) {
               aria-expanded={drawer}
               onClick={() => setDrawer((d) => !d)}
             >
-              {drawer ? <XIcon size={20} /> : <MenuIcon size={20} />}
+              {drawer ? <X size={20} strokeWidth={1.75} /> : <Menu size={20} strokeWidth={1.75} />}
             </button>
             <Link to={portalPathFor(role)} className="pt-brand" aria-label="Local Workman dashboard">
               <img src={logoDark} alt="" width="172" height="36" />
@@ -376,11 +376,11 @@ export default function PortalShell({ role }) {
           </div>
           <div className="pt-topbar-end">
             <Link to="/" className="pt-topbar-cta pt-hide-sm">
-              <ExternalLinkIcon size={15} />
+              <ExternalLink size={15} strokeWidth={1.75} />
               <span>{t('nav.viewSite')}</span>
             </Link>
             <LanguageSwitcher />
-            <ThemeToggle />
+            <PortalThemeToggle />
             <NotificationsBell />
             <AccountMenu />
           </div>
@@ -403,7 +403,7 @@ export default function PortalShell({ role }) {
                 }
               }}
             >
-              <SearchIcon size={16} />
+              <Search size={16} strokeWidth={1.75} />
               <label htmlFor="pt-side-jump" className="visually-hidden">
                 {t('nav.jumpTo')}
               </label>
@@ -442,7 +442,7 @@ export default function PortalShell({ role }) {
           <div className="pt-side-foot">
             <Link to="/" className="pt-nav-link pt-side-site" title={rail ? t('nav.viewSite') : undefined}>
               <span className="pt-nav-ico">
-                <ExternalLinkIcon size={18} />
+                <ExternalLink size={18} strokeWidth={1.75} />
               </span>
               <span className="pt-nav-label">{t('nav.viewSite')}</span>
             </Link>
@@ -454,7 +454,7 @@ export default function PortalShell({ role }) {
               onClick={toggleRail}
             >
               <span className="pt-nav-ico">
-                <PanelLeftIcon size={18} open={!rail} />
+                {rail ? <PanelLeftOpen size={18} strokeWidth={1.75} /> : <PanelLeftClose size={18} strokeWidth={1.75} />}
               </span>
               <span className="pt-nav-label">{rail ? t('nav.expand') : t('nav.collapse')}</span>
             </button>
@@ -468,7 +468,7 @@ export default function PortalShell({ role }) {
                   <span className="pt-side-user-role">{roleLabel}</span>
                 </span>
                 <button type="button" className="pt-side-signout" aria-label={t('nav.signOut')} title={t('nav.signOut')} onClick={logout}>
-                  <LogoutIcon size={16} />
+                  <LogOut size={16} strokeWidth={1.75} />
                 </button>
               </div>
             )}
@@ -499,15 +499,6 @@ const RADIUS_OPTIONS = [
   { value: 50, label: 'Within 50 miles', tag: 'Regional' },
 ];
 const SpeechRec = typeof window !== 'undefined' ? window.SpeechRecognition || window.webkitSpeechRecognition : null;
-
-function MicIcon({ size = 18 }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-      <rect x="9" y="3" width="6" height="11" rx="3" />
-      <path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M9 21h6" />
-    </svg>
-  );
-}
 
 function CustomerSearch() {
   const { rawState, setCity, setRadius } = useMarketplace();
@@ -562,7 +553,7 @@ function CustomerSearch() {
     >
       <div className="lw-loc-wrap lw-dropdown-host" ref={cityRef}>
         <span className="lw-loc-pin" aria-hidden="true">
-          <PinIcon size={17} />
+          <MapPin size={17} strokeWidth={1.75} />
         </span>
         <input
           className="lw-loc-input"
@@ -601,7 +592,7 @@ function CustomerSearch() {
           id="cu-top-radius"
           name="radius"
           ariaLabel="Search radius"
-          leadingIcon={<LocateFixedIcon size={17} />}
+          leadingIcon={<LocateFixed size={17} strokeWidth={1.75} />}
           value={rawState.radius}
           onChange={(val) => setRadius(Number(val) || 10)}
           options={RADIUS_OPTIONS}
@@ -619,11 +610,11 @@ function CustomerSearch() {
         />
         {SpeechRec && (
           <button type="button" className="lw-voice-btn" aria-label={listening ? 'Listening' : 'Search by voice'} aria-pressed={listening} onClick={listen}>
-            <MicIcon size={19} />
+            <Mic size={18} strokeWidth={1.75} />
           </button>
         )}
         <button type="submit" className="lw-search-btn" aria-label="Search">
-          <SearchIcon size={17} />
+          <Search size={17} strokeWidth={1.75} />
         </button>
       </div>
     </form>

@@ -4,17 +4,19 @@
 import { CLOSED_STAGES, JOB_STAGES, QUOTABLE_STAGES } from '../constants/defaultState';
 import { formatGBP } from '../utils/formatters';
 import { daysBetween, isoAhead, nowIso } from '../utils/time';
-import { moderateText } from './moderationService';
+import { categoryForLink, channelsFor, defaultNotificationPrefs } from '../constants/notificationChannels';
+import { guidelinePhrases, moderateText } from './moderationService';
+import { adminDenied, moduleForPatch } from './rbacService';
 
-const rand = () => Math.random().toString(36).slice(2, 9);
+export const rand = () => Math.random().toString(36).slice(2, 9);
 
-const bump = (state, key) => {
+export const bump = (state, key) => {
   const n = (state.counters?.[key] || 1) + 0;
   return [n, { ...state, counters: { ...state.counters, [key]: n + 1 } }];
 };
 
-const ok = (state, result) => ({ ok: true, state, result });
-const fail = (state, error, extra = {}) => ({ ok: false, state, error, ...extra });
+export const ok = (state, result) => ({ ok: true, state, result });
+export const fail = (state, error, extra = {}) => ({ ok: false, state, error, ...extra });
 
 export const findUser = (state, id) => state.users.find((u) => u.id === id);
 export const findTrader = (state, id) => state.traders.find((t) => t.id === id);
@@ -118,8 +120,18 @@ export const graceDaysLeft = (trader, settings) => {
   return Math.max(0, Math.ceil((settings?.graceDays ?? 7) - daysBetween(sub.pastDueSince)));
 };
 
+/** Monthly plan price: Individual (Tier 1) or Company (Tier 2) */
+export const planKeyOf = (trader) => (trader?.accountType === 'company' ? 'company' : 'individual');
+export const planPrice = (state, trader) => {
+  const plans = state.settings?.plans || {};
+  return Number(plans[planKeyOf(trader)] ?? state.settings?.subscriptionPrice ?? 50);
+};
+
+// Spec 4.3: only accounts that passed both verification levels appear in public search.
+// Accounts a company provisioned for an external worker are never listed on their own.
 export const isTraderListed = (state, trader) => {
   if (!trader || trader.suspended) return false;
+  if (trader.kyc !== 'verified' || trader.provisionedBy) return false;
   const owner = findUser(state, trader.ownerId);
   if (owner && owner.status !== 'active') return false;
   return ['active', 'past_due'].includes(effectiveSubscription(trader, state.settings));
@@ -127,14 +139,17 @@ export const isTraderListed = (state, trader) => {
 
 // ---------- generic helpers ----------
 
-const notify = (state, userIds, text, link) => {
+// Each notification records the category and the channels it went out on
+// (dashboard, WhatsApp, email, SMS) from the recipient's preference matrix.
+export const notify = (state, userIds, text, link, category) => {
   const ids = (Array.isArray(userIds) ? userIds : [userIds]).filter(Boolean);
   if (!ids.length) return state;
   let s = state;
+  const cat = category || categoryForLink(link, text);
   const added = ids.map((userId) => {
     const [n, s2] = bump(s, 'notif');
     s = s2;
-    return { id: `n${n}`, userId, text, link, at: nowIso(), read: false };
+    return { id: `n${n}`, userId, text, link, at: nowIso(), read: false, category: cat, channels: channelsFor(findUser(s, userId), cat) };
   });
   return { ...s, notifications: [...added, ...s.notifications].slice(0, 300) };
 };
@@ -147,19 +162,19 @@ export const audit = (state, actor, action, target) => {
   };
 };
 
-const addFlag = (state, flag) => {
+export const addFlag = (state, flag) => {
   const [n, s] = bump(state, 'mod');
   const entry = { id: `MOD-${n}`, at: nowIso(), status: 'Open', ...flag };
   const s2 = { ...s, moderationQueue: [entry, ...s.moderationQueue] };
   return notify(s2, adminIds(s2), `AI flag ${entry.id}: ${entry.category} — ${entry.user}`, '/admin/moderation');
 };
 
-const patchJob = (state, jobId, fn) => ({
+export const patchJob = (state, jobId, fn) => ({
   ...state,
   jobs: state.jobs.map((j) => (j.id === jobId ? { ...fn(j), updatedAt: nowIso() } : j)),
 });
 
-const message = (sender, author, text, kind = 'text', extra = {}) => ({
+export const message = (sender, author, text, kind = 'text', extra = {}) => ({
   id: `m-${rand()}`,
   sender,
   author,
@@ -169,13 +184,13 @@ const message = (sender, author, text, kind = 'text', extra = {}) => ({
   ...extra,
 });
 
-const withEvent = (job, { msg, timeline }) => ({
+export const withEvent = (job, { msg, timeline }) => ({
   ...job,
   messages: msg ? [...job.messages, msg] : job.messages,
   timeline: timeline ? [...(job.timeline || []), { at: nowIso(), text: timeline }] : job.timeline,
 });
 
-const actorParty = (state, job, actor) => {
+export const actorParty = (state, job, actor) => {
   if (!actor) return null;
   if (actor.role === 'admin') return 'admin';
   if (actor.role === 'customer' && job.customerId === actor.id) return 'customer';
@@ -188,8 +203,8 @@ const contactAllowedFor = (state, job) =>
   ['SCHEDULED', 'WORK COMPLETED', 'PAID & CLOSED'].includes(job?.stage);
 
 // Moderate free text; on violation, log a flag and return a failure
-const moderateOrFlag = (state, actor, text, { jobId = null, context = 'chat', contactAllowed = false } = {}) => {
-  const res = moderateText(text, { rules: state.settings.moderation, contactAllowed });
+export const moderateOrFlag = (state, actor, text, { jobId = null, context = 'chat', contactAllowed = false } = {}) => {
+  const res = moderateText(text, { rules: state.settings.moderation, contactAllowed, blockedPhrases: guidelinePhrases(state) });
   if (res.allowed) return null;
   let s = addFlag(state, {
     jobId,
@@ -287,6 +302,7 @@ export const registerAccount = (state, data) => {
       ? [{ id: 'a1', label: 'Home', line: data.address?.trim() || '', postcode: data.postcode.trim().toUpperCase(), isDefault: true }]
       : [],
     notifyPrefs: { email: true, sms: true, push: true },
+    notificationPrefs: data.notificationPrefs || defaultNotificationPrefs(),
   };
 
   let s = { ...state, users: [...state.users, user] };
@@ -333,6 +349,8 @@ export const registerAccount = (state, data) => {
       bio: '',
       services: [],
       documents: [],
+      certifications: [],
+      boost: false,
       subscription: { status: 'incomplete', startedOn: null, renewsOn: null, pastDueSince: null, cancelAtPeriodEnd: false, card: null, invoices: [] },
       reviewReplies: {},
     };
@@ -352,6 +370,7 @@ export const updateUserProfile = (state, actor, fields) => {
             name: fields.name?.trim() || u.name,
             phone: fields.phone ?? u.phone,
             notifyPrefs: fields.notifyPrefs || u.notifyPrefs,
+            notificationPrefs: fields.notificationPrefs || u.notificationPrefs,
             ...(fields.password ? { password: fields.password } : {}),
           }
         : u
@@ -997,7 +1016,7 @@ export const startSubscription = (state, actor, cardInfo) => {
   if (digits === '4000000000000002') return fail(state, 'Your card was declined (Stripe test card). Try 4242 4242 4242 4242.');
   if (!/^\d{2}\/\d{2}$/.test(cardInfo.exp || '')) return fail(state, 'Expiry must be MM/YY.');
   if (!/^\d{3,4}$/.test(cardInfo.cvc || '')) return fail(state, 'Enter the 3-digit CVC.');
-  const price = state.settings.subscriptionPrice;
+  const price = planPrice(state, findTrader(state, actor.traderId));
   const inv = { id: `in_${rand()}`, date: nowIso(), amount: price, vat: Math.round((price / 6) * 100) / 100, status: 'paid' };
   let s = patchSub(state, trader.id, (sub) => ({
     ...sub,
@@ -1029,7 +1048,7 @@ export const setCancelAtPeriodEnd = (state, actor, cancel) => {
 export const retrySubscriptionPayment = (state, actor) => {
   if (!hasTraderPermission(actor, 'billing')) return fail(state, 'You do not have permission to manage billing.');
   const trader = findTrader(state, actor.traderId);
-  const price = state.settings.subscriptionPrice;
+  const price = planPrice(state, findTrader(state, actor.traderId));
   let s = patchSub(state, trader.id, (sub) => ({
     ...sub,
     status: 'active',
@@ -1047,7 +1066,7 @@ export const retrySubscriptionPayment = (state, actor) => {
 // Demo helper: simulate the Stripe `invoice.payment_failed` webhook
 export const simulateFailedRenewal = (state, actor) => {
   if (!hasTraderPermission(actor, 'billing')) return fail(state, 'You do not have permission to manage billing.');
-  const price = state.settings.subscriptionPrice;
+  const price = planPrice(state, findTrader(state, actor.traderId));
   let s = patchSub(state, actor.traderId, (sub) => ({
     ...sub,
     status: 'past_due',
@@ -1284,11 +1303,11 @@ export const assignJob = (state, actor, jobId, userId) => {
 // ---------- admin ----------
 // The real API must enforce this server-side too; the check here keeps the
 // mock honest and stops a non-admin session calling admin actions.
-const isAdmin = (user) => user?.role === 'admin' && user.status === 'active';
-const ADMIN_ONLY = 'Only Local Workman admins can do this.';
+// Each admin action checks the staff role's module permission (constants/rbac.js).
 
 export const adminSetUserStatus = (state, admin, userId, status) => {
-  if (!isAdmin(admin)) return fail(state, ADMIN_ONLY);
+  const denied = adminDenied(state, admin, findUser(state, userId)?.role === 'customer' ? 'customers' : 'traders', 'write');
+  if (denied) return fail(state, denied);
   const user = findUser(state, userId);
   if (!user || user.role === 'admin') return fail(state, 'Cannot change this account.');
   let s = { ...state, users: state.users.map((u) => (u.id === userId ? { ...u, status } : u)) };
@@ -1299,7 +1318,8 @@ export const adminSetUserStatus = (state, admin, userId, status) => {
 };
 
 export const adminWarnUser = (state, admin, userId, reason) => {
-  if (!isAdmin(admin)) return fail(state, ADMIN_ONLY);
+  const denied = adminDenied(state, admin, findUser(state, userId)?.role === 'customer' ? 'customers' : 'traders', 'write');
+  if (denied) return fail(state, denied);
   const user = findUser(state, userId);
   if (!user) return fail(state, 'User not found.');
   let s = { ...state, users: state.users.map((u) => (u.id === userId ? { ...u, warnings: (u.warnings || 0) + 1 } : u)) };
@@ -1308,7 +1328,8 @@ export const adminWarnUser = (state, admin, userId, reason) => {
 };
 
 export const adminSetKyc = (state, admin, traderId, kyc) => {
-  if (!isAdmin(admin)) return fail(state, ADMIN_ONLY);
+  const denied = adminDenied(state, admin, 'verification', 'approve');
+  if (denied) return fail(state, denied);
   const trader = findTrader(state, traderId);
   if (!trader) return fail(state, 'Trader not found.');
   let s = {
@@ -1329,7 +1350,8 @@ export const adminSetKyc = (state, admin, traderId, kyc) => {
 };
 
 export const adminReviewDocument = (state, admin, traderId, docId, status) => {
-  if (!isAdmin(admin)) return fail(state, ADMIN_ONLY);
+  const denied = adminDenied(state, admin, 'verification', 'approve');
+  if (denied) return fail(state, denied);
   const trader = findTrader(state, traderId);
   const s = {
     ...state,
@@ -1342,7 +1364,8 @@ export const adminReviewDocument = (state, admin, traderId, docId, status) => {
 };
 
 export const adminSetSubscription = (state, admin, traderId, status) => {
-  if (!isAdmin(admin)) return fail(state, ADMIN_ONLY);
+  const denied = adminDenied(state, admin, 'finance', 'write');
+  if (denied) return fail(state, denied);
   const trader = findTrader(state, traderId);
   let s = patchSub(state, traderId, (sub) => ({
     ...sub,
@@ -1356,7 +1379,8 @@ export const adminSetSubscription = (state, admin, traderId, status) => {
 };
 
 export const adminResolveFlag = (state, admin, flagId, action) => {
-  if (!isAdmin(admin)) return fail(state, ADMIN_ONLY);
+  const denied = adminDenied(state, admin, 'moderation', 'approve');
+  if (denied) return fail(state, denied);
   const flag = state.moderationQueue.find((m) => m.id === flagId);
   if (!flag) return fail(state, 'Flag not found.');
   const statusMap = { resolve: 'Resolved', dismiss: 'Dismissed', warn: 'Warned', suspend: 'Suspended' };
@@ -1372,7 +1396,8 @@ export const adminResolveFlag = (state, admin, flagId, action) => {
  * Partial: the payment stays PAID, the refund is recorded and the payout drops by that amount.
  */
 export const adminResolveDispute = (state, admin, jobId, { resolution, refund }) => {
-  if (!isAdmin(admin)) return fail(state, ADMIN_ONLY);
+  const denied = adminDenied(state, admin, 'disputes', 'approve');
+  if (denied) return fail(state, denied);
   const job = findJob(state, jobId);
   if (job?.dispute?.status !== 'open') return fail(state, 'No open dispute on this job.');
   if (!String(resolution || '').trim()) return fail(state, 'Write a resolution note for both parties.');
@@ -1410,7 +1435,8 @@ export const adminResolveDispute = (state, admin, jobId, { resolution, refund })
 };
 
 export const adminSetJobStage = (state, admin, jobId, stage) => {
-  if (!isAdmin(admin)) return fail(state, ADMIN_ONLY);
+  const denied = adminDenied(state, admin, 'jobs', 'write');
+  if (denied) return fail(state, denied);
   const job = findJob(state, jobId);
   if (!job) return fail(state, 'Job not found.');
   if (![...JOB_STAGES, ...CLOSED_STAGES].includes(stage)) return fail(state, `“${stage}” is not a job stage.`);
@@ -1420,7 +1446,8 @@ export const adminSetJobStage = (state, admin, jobId, stage) => {
 };
 
 export const adminMarkPayout = (state, admin, jobId) => {
-  if (!isAdmin(admin)) return fail(state, ADMIN_ONLY);
+  const denied = adminDenied(state, admin, 'finance', 'approve');
+  if (denied) return fail(state, denied);
   const job = findJob(state, jobId);
   if (!job) return fail(state, 'Job not found.');
   if (job.klarna?.status === 'REFUNDED') return fail(state, 'This payment was refunded in full, so there is no payout.');
@@ -1432,7 +1459,8 @@ export const adminMarkPayout = (state, admin, jobId) => {
 };
 
 export const adminAssignJob = (state, admin, jobId, userId) => {
-  if (!isAdmin(admin)) return fail(state, ADMIN_ONLY);
+  const denied = adminDenied(state, admin, 'jobs', 'write');
+  if (denied) return fail(state, denied);
   const job = findJob(state, jobId);
   if (!job) return fail(state, 'Job not found.');
   const trader = findTrader(state, job.traderId);
@@ -1452,7 +1480,8 @@ export const adminAssignJob = (state, admin, jobId, userId) => {
 };
 
 export const adminSetTeamRole = (state, admin, traderId, userId, teamRole) => {
-  if (!isAdmin(admin)) return fail(state, ADMIN_ONLY);
+  const denied = adminDenied(state, admin, 'traders', 'write');
+  if (denied) return fail(state, denied);
   const trader = findTrader(state, traderId);
   const member = findUser(state, userId);
   if (!trader || !member || member.traderId !== traderId) return fail(state, 'Team member not found.');
@@ -1467,7 +1496,8 @@ export const adminSetTeamRole = (state, admin, traderId, userId, teamRole) => {
 };
 
 export const adminSetMemberPermissions = (state, admin, traderId, userId, permissions) => {
-  if (!isAdmin(admin)) return fail(state, ADMIN_ONLY);
+  const denied = adminDenied(state, admin, 'traders', 'write');
+  if (denied) return fail(state, denied);
   const trader = findTrader(state, traderId);
   const member = findUser(state, userId);
   if (!trader || !member || member.traderId !== traderId) return fail(state, 'Team member not found.');
@@ -1478,5 +1508,7 @@ export const adminSetMemberPermissions = (state, admin, traderId, userId, permis
   return ok(audit(s, admin, 'Updated team access', `${member.name} (${trader.name})`));
 };
 
-export const adminUpdateCollections = (state, admin, patch, action, target) =>
-  isAdmin(admin) ? ok(audit({ ...state, ...patch }, admin, action, target)) : fail(state, ADMIN_ONLY);
+export const adminUpdateCollections = (state, admin, patch, action, target) => {
+  const denied = adminDenied(state, admin, moduleForPatch(patch, action), 'write');
+  return denied ? fail(state, denied) : ok(audit({ ...state, ...patch }, admin, action, target));
+};

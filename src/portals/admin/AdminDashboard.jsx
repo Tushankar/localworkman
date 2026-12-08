@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import { AlertIcon, ChevronRightIcon, FlagIcon, ScaleIcon, StoreIcon } from '../../components/Icons';
+import { ChevronRight, CircleAlert, Scale, ShieldAlert, Store } from 'lucide-react';
 import { JOB_STAGES } from '../../constants/defaultState';
 import { useMarketplace } from '../../hooks/useMarketplace';
 import { ACCOUNT_TYPES, effectiveSubscription, isTraderListed } from '../../services/marketplaceService';
@@ -60,10 +60,10 @@ export default function AdminDashboard() {
     const health = ['active', 'past_due', 'paused', 'incomplete', 'canceled'].map((k) => ({ k, n: subs.filter((x) => x.sub === k).length }));
 
     const attention = [
-      ...s.traders.filter((tr) => tr.kyc === 'pending').map((tr) => ({ icon: StoreIcon, text: `${tr.name} is waiting for KYC review`, to: `/admin/traders/${tr.id}`, tone: 'warn', tag: 'KYC' })),
-      ...openFlags.map((f) => ({ icon: FlagIcon, text: `${f.id}: ${f.category} by ${f.user}`, to: '/admin/moderation', tone: 'danger', tag: 'Flag' })),
-      ...openDisputes.map((j) => ({ icon: ScaleIcon, text: `${j.dispute.id} on ${j.id}, raised by the ${j.dispute.raisedBy}`, to: '/admin/disputes', tone: 'danger', tag: 'Dispute' })),
-      ...subs.filter((x) => x.sub === 'past_due' || x.sub === 'paused').map((x) => ({ icon: AlertIcon, text: `${x.tr.name} subscription is ${subLabel(x.sub).toLowerCase()}`, to: `/admin/traders/${x.tr.id}`, tone: 'warn', tag: 'Billing' })),
+      ...s.traders.filter((tr) => tr.kyc === 'pending').map((tr) => ({ icon: Store, text: `${tr.name} is waiting for KYC review`, to: `/admin/traders/${tr.id}`, tone: 'warn', tag: 'KYC' })),
+      ...openFlags.map((f) => ({ icon: ShieldAlert, text: `${f.id}: ${f.category} by ${f.user}`, to: '/admin/moderation', tone: 'danger', tag: 'Flag' })),
+      ...openDisputes.map((j) => ({ icon: Scale, text: `${j.dispute.id} on ${j.id}, raised by the ${j.dispute.raisedBy}`, to: '/admin/disputes', tone: 'danger', tag: 'Dispute' })),
+      ...subs.filter((x) => x.sub === 'past_due' || x.sub === 'paused').map((x) => ({ icon: CircleAlert, text: `${x.tr.name} subscription is ${subLabel(x.sub).toLowerCase()}`, to: `/admin/traders/${x.tr.id}`, tone: 'warn', tag: 'Billing' })),
     ];
 
     const byType = Object.keys(ACCOUNT_TYPES).map((k) => ({ k, n: s.traders.filter((tr) => (tr.accountType || 'sole_trader') === k).length }));
@@ -169,10 +169,10 @@ export default function AdminDashboard() {
                 {m.attention.map((a, i) => (
                   <li key={i}>
                     <Link to={a.to} className="ad-list-link">
-                      <a.icon size={16} />
+                      <a.icon size={16} strokeWidth={1.75} />
                       <span className="ad-list-text">{a.text}</span>
                       <Badge tone={a.tone}>{a.tag}</Badge>
-                      <ChevronRightIcon size={14} />
+                      <ChevronRight size={14} strokeWidth={1.75} />
                     </Link>
                   </li>
                 ))}
