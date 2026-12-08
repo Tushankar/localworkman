@@ -1,16 +1,17 @@
 /* Page-change motion (routes/RouteTransition.jsx): the same on every page.
    The current page's content fades out, the new page's content fades in.
-   The site header and top banner never move; in the portals the shell stays still and only
-   the page area (FadingOutlet) fades. Opacity only, so fixed modals and sticky columns are safe. */
+   The site header (.lw-header), the portal top bar (.pt-topbar) and the top banner never move;
+   in the portals only the page area (FadingOutlet) fades. A page's own title header fades with it.
+   Opacity only, so fixed modals and sticky columns are safe. */
 
-/* What fades: every part of the page except its header and top banner */
-.lw-route-fade > :not(header):not(.lw-strip-banner):not(.lw-home-page):not(.pt-auth),
-.lw-route-fade > :is(.lw-home-page, .pt-auth) > :not(header):not(.lw-strip-banner) {
+/* What fades: every part of the page except the site chrome */
+.lw-route-fade > :not(.lw-header):not(.pt-topbar):not(.lw-strip-banner):not(.lw-home-page):not(.pt-auth),
+.lw-route-fade > :is(.lw-home-page, .pt-auth) > :not(.lw-header):not(.lw-strip-banner) {
   animation: lwRouteIn 0.38s var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)) backwards;
 }
-.lw-route-fade.is-leaving > :not(header):not(.lw-strip-banner):not(.lw-home-page):not(.pt-auth),
-.lw-route-fade.is-leaving > :is(.lw-home-page, .pt-auth) > :not(header):not(.lw-strip-banner) {
-  animation: lwRouteOut 0.16s var(--ease-in, cubic-bezier(0.7, 0, 0.84, 0)) forwards;
+.lw-route-fade.is-leaving > :not(.lw-header):not(.pt-topbar):not(.lw-strip-banner):not(.lw-home-page):not(.pt-auth),
+.lw-route-fade.is-leaving > :is(.lw-home-page, .pt-auth) > :not(.lw-header):not(.lw-strip-banner) {
+  animation: lwRouteOut 0.16s cubic-bezier(0.2, 0, 0.4, 1) forwards;
 }
 @keyframes lwRouteIn {
   from { opacity: 0; }
@@ -23,8 +24,8 @@
 
 /* Reduced motion: no fade-out (the script skips it), a short fade-in only */
 @media (prefers-reduced-motion: reduce) {
-  .lw-route-fade > :not(header):not(.lw-strip-banner):not(.lw-home-page):not(.pt-auth),
-  .lw-route-fade > :is(.lw-home-page, .pt-auth) > :not(header):not(.lw-strip-banner) {
+  .lw-route-fade > :not(.lw-header):not(.pt-topbar):not(.lw-strip-banner):not(.lw-home-page):not(.pt-auth),
+  .lw-route-fade > :is(.lw-home-page, .pt-auth) > :not(.lw-header):not(.lw-strip-banner) {
     animation-duration: 0.2s;
   }
 }
