@@ -11,8 +11,19 @@ const GAP = 16;
 const PORTAL_TOPBAR = '.pt-app--top .pt-topbar';
 
 function topbarHeight(selector) {
+  if (!selector) return 0;
   const bar = document.querySelector(selector);
   return bar ? bar.getBoundingClientRect().height : 0;
+}
+
+function findScrollParent(el) {
+  let cur = el?.parentElement;
+  while (cur && cur !== document.documentElement) {
+    const oy = getComputedStyle(cur).overflowY;
+    if (oy === 'auto' || oy === 'scroll') return cur;
+    cur = cur.parentElement;
+  }
+  return null;
 }
 
 /**
@@ -28,7 +39,10 @@ export function useStickyColumns(ref, key, barSelector = PORTAL_TOPBAR) {
 
     const apply = () => {
       frame = 0;
-      const offset = topbarHeight(barSelector) + GAP;
+      const bar = barSelector ? document.querySelector(barSelector) : null;
+      const scroller = findScrollParent(container);
+      const barOutsideScroller = Boolean(scroller && bar && !scroller.contains(bar));
+      const offset = (barOutsideScroller ? 0 : topbarHeight(barSelector)) + GAP;
       root.style.setProperty('--cu-sticky-top', `${Math.round(offset)}px`);
       if (!container) return;
       const cols = [...container.children].filter((el) => el.offsetParent !== null);

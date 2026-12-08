@@ -4,8 +4,10 @@ import { Link, useNavigate } from 'react-router-dom';
 import {
   BellIcon,
   CheckIcon,
+  ChevronDownIcon,
   ChevronRightIcon,
   GlobeIcon,
+  LanguageIcon,
   LogoutIcon,
   PinIcon,
   SettingsIcon,
@@ -124,14 +126,15 @@ export function LanguageSwitcher({ compact = false }) {
     <div className="pt-pop-host" ref={pop.ref} onKeyDown={pop.onKeyDown}>
       <button
         type="button"
-        className={compact ? 'pt-iconbtn' : 'pt-chipbtn'}
+        className="pt-lang-btn"
         aria-expanded={pop.open}
         aria-haspopup="menu"
         aria-label={`${t('shell.language')}: ${current?.label}`}
         onClick={() => pop.setOpen((o) => !o)}
       >
-        <GlobeIcon size={16} />
+        <LanguageIcon size={18} />
         {!compact && <span>{langCode}</span>}
+        <ChevronDownIcon size={12} strokeWidth={2.2} />
       </button>
       {pop.open && (
         <div className="pt-pop" role="menu" style={{ width: 240 }}>
@@ -180,16 +183,19 @@ export function NotificationsBell() {
         {unread > 0 && <span className="pt-dot-count">{unread > 9 ? '9+' : unread}</span>}
       </button>
       {pop.open && (
-        <div className="pt-pop" role="dialog" aria-label={t('shell.notifications')}>
+        <div className="pt-pop pt-pop--notif" role="dialog" aria-label={t('shell.notifications')}>
           <div className="pt-pop-head">
-            <span>{t('shell.notifications')}</span>
+            <span className="pt-pop-title">
+              {t('shell.notifications')}
+              {unread > 0 && <span className="pt-pop-badge">{unread}</span>}
+            </span>
             {unread > 0 && (
               <button type="button" className="lw-btn pt-btn-ghost lw-btn-sm" onClick={() => markNotificationsRead()}>
                 {t('shell.markAllRead')}
               </button>
             )}
           </div>
-          {latest.length === 0 && <p className="pt-muted" style={{ margin: 0, padding: 'var(--space-md) var(--space-sm)' }}>{t('shell.noNotifications')}</p>}
+          {latest.length === 0 && <p className="pt-muted pt-pop-empty">{t('shell.noNotifications')}</p>}
           {latest.map((n) => (
             <button
               key={n.id}
@@ -224,6 +230,7 @@ export function AccountMenu() {
   const navigate = useNavigate();
   const pop = usePopover();
   const base = portalPathFor(currentUser.role);
+  const roleLabel = t(currentUser.role === 'customer' ? 'shell.portalCustomer' : currentUser.role === 'trader' ? 'shell.portalTrader' : 'shell.portalAdmin');
 
   return (
     <div className="pt-pop-host" ref={pop.ref} onKeyDown={pop.onKeyDown}>
@@ -236,13 +243,19 @@ export function AccountMenu() {
         onClick={() => pop.setOpen((o) => !o)}
       >
         <Avatar name={currentUser.name} />
+        <span className="pt-avatar-chev pt-hide-sm" aria-hidden="true">
+          <ChevronDownIcon size={15} />
+        </span>
       </button>
       {pop.open && (
-        <div className="pt-pop" role="menu" style={{ width: 280 }}>
-          <div style={{ padding: 'var(--space-xs) var(--space-sm)' }}>
-            <div className="pt-strong">{currentUser.name}</div>
-            <div className="pt-muted pt-small">{currentUser.email}</div>
-            {myTrader && <div className="pt-muted pt-small">{myTrader.name}</div>}
+        <div className="pt-pop pt-pop--acct" role="menu">
+          <div className="pt-pop-acct">
+            <Avatar name={currentUser.name} />
+            <div className="pt-pop-acct-info">
+              <div className="pt-strong">{currentUser.name}</div>
+              <div className="pt-muted pt-small">{currentUser.email}</div>
+              <div className="pt-pop-acct-role">{myTrader ? myTrader.name : roleLabel}</div>
+            </div>
           </div>
           <div className="pt-pop-sep" />
           {currentUser.role !== 'admin' && (
@@ -262,7 +275,7 @@ export function AccountMenu() {
           <button
             type="button"
             role="menuitem"
-            className="pt-pop-item"
+            className="pt-pop-item is-danger"
             onClick={() => {
               logout();
               navigate('/');

@@ -5,7 +5,7 @@ import { searchPath } from '../../constants/routes';
 import CustomSelect from '../../components/CustomSelect';
 import { LocateFixedIcon } from '../../components/Icons';
 import { useClickOutside } from '../../hooks/useClickOutside';
-import { useLogo } from '../../utils/theme';
+import logoDark from '../../assets/localworkman-logo-dark.svg';
 import { FadingOutlet } from '../../routes/RouteTransition';
 import {
   BriefcaseIcon,
@@ -35,6 +35,7 @@ import {
   StoreIcon,
   TagIcon,
   UsersIcon,
+  XIcon,
 } from '../../components/Icons';
 import { useMarketplace, portalPathFor } from '../../hooks/useMarketplace';
 import { effectiveSubscription, hasTraderPermission, unreadCountFor } from '../../services/marketplaceService';
@@ -207,7 +208,6 @@ function useActiveLabel(items) {
 }
 
 export default function PortalShell({ role }) {
-  const logoImg = useLogo();
   const { t } = useTranslation();
   const { logout, currentUser } = useMarketplace();
   const items = useNav(role);
@@ -260,22 +260,27 @@ export default function PortalShell({ role }) {
           <div className="pt-container">
             <div className="pt-topbar-row">
               <Link to="/" className="pt-brand cu-brand" aria-label="Local Workman home">
-                <img src={logoImg} alt="" width="191" height="40" />
+                <img src={logoDark} alt="" width="191" height="40" />
               </Link>
               <CustomerSearch />
               <div className="pt-topbar-end">
+                <Link to="/request-quote" className="pt-topbar-cta pt-topbar-cta--primary pt-hide-sm">
+                  <PlusIcon size={15} />
+                  <span>Request a quote</span>
+                </Link>
                 <LanguageSwitcher />
                 <ThemeToggle />
                 <NotificationsBell />
-                <Link to="/request-quote" className="lw-btn lw-btn-primary pt-hide-sm">
-                  <PlusIcon size={16} /> Request a quote
-                </Link>
                 <AccountMenu />
               </div>
             </div>
-            <nav className="pt-tabs-nav" aria-label={`${roleLabel} navigation`}>
-              <TabLinks items={items} />
-            </nav>
+          </div>
+          <div className="pt-tabs-bar">
+            <div className="pt-container">
+              <nav className="pt-tabs-nav" aria-label={`${roleLabel} navigation`}>
+                <TabLinks items={items} />
+              </nav>
+            </div>
           </div>
         </header>
         <main id="pt-main" className="pt-main">
@@ -290,118 +295,129 @@ export default function PortalShell({ role }) {
   return (
     <div className={`pt-app pt-app--side${rail ? ' pt-app--rail' : ''}${drawer ? ' is-drawer-open' : ''}`}>
       <a href="#pt-main" className="visually-hidden">Skip to content</a>
-      <aside className="pt-side" aria-label={`${roleLabel} navigation`}>
-        <div className="pt-side-head">
-          <Link to={portalPathFor(role)} className="pt-brand" aria-label="Local Workman dashboard">
-            <img src={logoImg} alt="" width="181" height="38" />
-          </Link>
+      <header className="pt-topbar">
+        <div className="pt-topbar-inner">
+          <div className="pt-topbar-start">
+            <button
+              type="button"
+              className="pt-iconbtn pt-menu-btn"
+              aria-label={t('nav.menu')}
+              aria-expanded={drawer}
+              onClick={() => setDrawer((d) => !d)}
+            >
+              {drawer ? <XIcon size={20} /> : <MenuIcon size={20} />}
+            </button>
+            <Link to={portalPathFor(role)} className="pt-brand" aria-label="Local Workman dashboard">
+              <img src={logoDark} alt="" width="172" height="36" />
+            </Link>
+            <span className="pt-topbar-sep pt-hide-sm" aria-hidden="true" />
+            <div className="pt-crumbs" aria-label="Current page">
+              <span className="pt-hide-sm">{roleLabel}</span>
+              {active && <span className="pt-crumbs-sep pt-hide-sm" aria-hidden="true">/</span>}
+              {active && <span aria-current="page">{active}</span>}
+            </div>
+          </div>
+          <div className="pt-topbar-end">
+            <Link to="/" className="pt-topbar-cta pt-hide-sm">
+              <ExternalLinkIcon size={15} />
+              <span>{t('nav.viewSite')}</span>
+            </Link>
+            <LanguageSwitcher />
+            <ThemeToggle />
+            <NotificationsBell />
+            <AccountMenu />
+          </div>
         </div>
-        {role === 'trader' && <TraderAccount />}
-        {role === 'admin' && (
-          <form
-            role="search"
-            className="pt-side-search"
-            onSubmit={(e) => {
-              e.preventDefault();
-              const first = shown.find((i) => i.to);
-              if (first) {
-                navigate(first.to);
-                setQuery('');
-              }
-            }}
-          >
-            <SearchIcon size={16} />
-            <label htmlFor="pt-side-jump" className="visually-hidden">
-              {t('nav.jumpTo')}
-            </label>
-            <input
-              ref={jumpRef}
-              id="pt-side-jump"
-              type="search"
-              value={query}
-              placeholder={t('nav.jumpTo')}
-              autoComplete="off"
-              aria-keyshortcuts="/"
-              onChange={(e) => setQuery(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key !== 'Escape') return;
-                setQuery('');
-                e.currentTarget.blur();
+      </header>
+      <div className="pt-shell">
+        <aside className="pt-side" aria-label={`${roleLabel} navigation`}>
+          {role === 'trader' && <TraderAccount />}
+          {role === 'admin' && (
+            <form
+              role="search"
+              className="pt-side-search"
+              onSubmit={(e) => {
+                e.preventDefault();
+                const first = shown.find((i) => i.to);
+                if (first) {
+                  navigate(first.to);
+                  setQuery('');
+                }
               }}
-            />
-            {!query && (
-              <kbd className="pt-side-kbd" aria-hidden="true">
-                /
-              </kbd>
-            )}
-          </form>
-        )}
-        <nav className="pt-nav">
-          <NavItems items={shown} rail={rail} />
-          {shown.length === 0 && <p className="pt-nav-empty">{t('nav.noMatch')}</p>}
-        </nav>
-        <div className="pt-side-foot">
-          <Link to="/" className="pt-nav-link" title={rail ? t('nav.viewSite') : undefined}>
-            <span className="pt-nav-ico">
-              <ExternalLinkIcon size={16} />
-            </span>
-            <span className="pt-nav-label">{t('nav.viewSite')}</span>
-          </Link>
-          <button
-            type="button"
-            className="pt-nav-link pt-rail-toggle"
-            title={rail ? t('nav.expand') : undefined}
-            aria-expanded={!rail}
-            onClick={toggleRail}
-          >
-            <span className="pt-nav-ico">
-              <PanelLeftIcon size={16} open={!rail} />
-            </span>
-            <span className="pt-nav-label">{rail ? t('nav.expand') : t('nav.collapse')}</span>
-          </button>
-          {currentUser && (
-            <div className="pt-side-user">
-              <span className="pt-side-avatar" aria-hidden="true" title={rail ? currentUser.name : undefined}>
-                {initialsOf(currentUser.name)}
-              </span>
-              <span className="pt-side-user-text">
-                <span className="pt-side-user-name">{currentUser.name}</span>
-                <span className="pt-side-user-role">{roleLabel}</span>
-              </span>
-              <button type="button" className="pt-side-signout" aria-label={t('nav.signOut')} title={t('nav.signOut')} onClick={logout}>
-                <LogoutIcon size={16} />
-              </button>
-            </div>
+            >
+              <SearchIcon size={16} />
+              <label htmlFor="pt-side-jump" className="visually-hidden">
+                {t('nav.jumpTo')}
+              </label>
+              <input
+                ref={jumpRef}
+                id="pt-side-jump"
+                type="search"
+                value={query}
+                placeholder={t('nav.jumpTo')}
+                autoComplete="off"
+                aria-keyshortcuts="/"
+                onChange={(e) => setQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key !== 'Escape') return;
+                  setQuery('');
+                  e.currentTarget.blur();
+                }}
+              />
+              {!query && (
+                <kbd className="pt-side-kbd" aria-hidden="true">
+                  /
+                </kbd>
+              )}
+            </form>
           )}
-        </div>
-      </aside>
-      <button type="button" className="pt-drawer-backdrop" aria-label={t('action.close')} tabIndex={-1} onClick={() => setDrawer(false)} />
-      <div className="pt-body">
-        <header className="pt-topbar">
-          <div className="pt-topbar-inner">
-            <div className="pt-topbar-start">
-              <button type="button" className="pt-iconbtn pt-menu-btn" aria-label={t('nav.menu')} aria-expanded={drawer} onClick={() => setDrawer(true)}>
-                <MenuIcon size={20} />
-              </button>
-              <div className="pt-crumbs">
-                <span className="pt-hide-sm">{roleLabel}</span>
-                {active && <span className="pt-hide-sm" aria-hidden="true">/</span>}
-                <span aria-current="page">{active}</span>
+          <nav className="pt-nav">
+            <NavItems items={shown} rail={rail} />
+            {shown.length === 0 && <p className="pt-nav-empty">{t('nav.noMatch')}</p>}
+          </nav>
+          <div className="pt-side-foot">
+            <Link to="/" className="pt-nav-link pt-side-site" title={rail ? t('nav.viewSite') : undefined}>
+              <span className="pt-nav-ico">
+                <ExternalLinkIcon size={16} />
+              </span>
+              <span className="pt-nav-label">{t('nav.viewSite')}</span>
+            </Link>
+            <button
+              type="button"
+              className="pt-nav-link pt-rail-toggle"
+              title={rail ? t('nav.expand') : undefined}
+              aria-expanded={!rail}
+              onClick={toggleRail}
+            >
+              <span className="pt-nav-ico">
+                <PanelLeftIcon size={16} open={!rail} />
+              </span>
+              <span className="pt-nav-label">{rail ? t('nav.expand') : t('nav.collapse')}</span>
+            </button>
+            {currentUser && (
+              <div className="pt-side-user">
+                <span className="pt-side-avatar" aria-hidden="true" title={rail ? currentUser.name : undefined}>
+                  {initialsOf(currentUser.name)}
+                </span>
+                <span className="pt-side-user-text">
+                  <span className="pt-side-user-name">{currentUser.name}</span>
+                  <span className="pt-side-user-role">{roleLabel}</span>
+                </span>
+                <button type="button" className="pt-side-signout" aria-label={t('nav.signOut')} title={t('nav.signOut')} onClick={logout}>
+                  <LogoutIcon size={16} />
+                </button>
               </div>
-            </div>
-            <div className="pt-topbar-end">
-              <LanguageSwitcher compact />
-              <ThemeToggle />
-              <NotificationsBell />
-              <AccountMenu />
-            </div>
+            )}
           </div>
-        </header>
-        <main id="pt-main" className="pt-main">
-          <div className="pt-container">
-            <FadingOutlet />
-          </div>
-        </main>
+        </aside>
+        <button type="button" className="pt-drawer-backdrop" aria-label={t('action.close')} tabIndex={-1} onClick={() => setDrawer(false)} />
+        <div className="pt-body">
+          <main id="pt-main" className="pt-main">
+            <div className="pt-container">
+              <FadingOutlet />
+            </div>
+          </main>
+        </div>
       </div>
     </div>
   );
