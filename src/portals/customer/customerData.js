@@ -37,6 +37,9 @@ export const needsAction = (j) => {
   if (j.stage === 'PAID & CLOSED' && j.klarna?.status === 'PAID' && !j.review) {
     return { tone: 'ok', text: `Paid. Tell others how ${j.traderName} did.`, action: 'Leave a review', to: `${base}#review` };
   }
+  if (j.review?.status === 'REVISION_ALLOWED' && j.review.disputeId) {
+    return { tone: 'neg', text: `The mediator has invited you to revise your review of ${j.traderName}.`, action: 'Revise review', to: `/customer/mediation/${j.review.disputeId}` };
+  }
   return null;
 };
 

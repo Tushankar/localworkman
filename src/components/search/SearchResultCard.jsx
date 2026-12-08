@@ -3,6 +3,7 @@ import { animateHeightFrom } from '../../motion';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { ROUTES } from '../../constants/routes';
+import { topGradeLabel } from '../../constants/qualifications';
 import { isCompany } from '../../services/marketplaceService';
 import {
   ClockIcon,
@@ -43,6 +44,8 @@ const SearchResultCard = memo(function SearchResultCard({ trader, index, isBestM
   const liability = formatLiability(trader.insurance);
   const fastReply = trader.avgReplyMins <= FAST_REPLY_MINS;
   const nameId = `result-${trader.id}`;
+  // Best grade our verification team approved, e.g. "Level 3 Certified"
+  const grade = topGradeLabel(trader);
 
   return (
     <article ref={cardRef} className={`lw-result ${expanded ? 'is-expanded' : ''}`} aria-labelledby={nameId}>
@@ -75,8 +78,13 @@ const SearchResultCard = memo(function SearchResultCard({ trader, index, isBestM
           {isBestMatch && <span className="lw-top-badge">Best match</span>}
         </div>
 
-        {(trader.cert || trader.accountType) && (
+        {(grade || trader.cert || trader.accountType) && (
           <div className="lw-result-tags">
+            {grade && (
+              <span className="lw-tag is-cert" title="Verified qualification grade">
+                {grade}
+              </span>
+            )}
             {trader.cert && <span className="lw-tag is-cert">{trader.cert}</span>}
             {trader.accountType && (
               <span className="lw-tag">

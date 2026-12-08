@@ -889,7 +889,7 @@ export const customerPayInvoice = (state, actor, jobId, option) => {
 
 // ---------- reviews: AI interception and three-party mediation (spec 4.7B) ----------
 
-const COMPLAINT_RE = /(refund|scam|rip ?off|never again|terrible|awful|dangerous|unsafe|complain|complaint|dispute|damaged|broke|unfinished|overcharg|cowboy|ignored)/i;
+const COMPLAINT_RE = /\b(refund\w*|scam\w*|rip ?off|never again|terrible|awful|dangerous|unsafe|complain\w*|dispute\w*|damag\w*|unfinished|overcharg\w*|cowboy\w*|ignored|no.?show)\b/i;
 
 /** AI sentiment triage: why a review should be held for mediation, or null to publish */
 export const reviewHoldReason = (rating, text) => {
@@ -952,6 +952,8 @@ export const submitReview = (state, actor, jobId, { rating, text, photos = [] })
     providerId: job.traderId,
     mediatorId: null,
     aiFlagReason: hold,
+    // Kept for the record: a revised review overwrites job.review
+    originalReview: { rating: r, text: text.trim(), at: review.at },
     status: 'open',
     openedAt: nowIso(),
     mediationTranscript: [
@@ -970,6 +972,7 @@ export const submitReview = (state, actor, jobId, { rating, text, photos = [] })
 export const traderReplyToReview = (state, actor, jobId, text) => {
   const job = findJob(state, jobId);
   if (actorParty(state, job, actor) !== 'trader') return fail(state, 'You do not have access to this job.');
+  if (!isReviewPublic(job.review)) return fail(state, 'You can reply once the review is published.');
   const blocked = moderateOrFlag(state, actor, text, { jobId, context: 'review reply' });
   if (blocked) return blocked;
   return ok({

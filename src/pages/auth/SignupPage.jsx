@@ -6,6 +6,8 @@ import { liveCategories } from '../../services/categoryService';
 import { CategoryOptions } from '../../portals/trader/common';
 import { COMPANY_NUMBER_RE, UK_POSTCODE, VAT_NUMBER_RE } from '../../utils/validators';
 import { Field, Spinner } from '../../portal/ui';
+import { NotifyChoice } from '../../portal/NotificationPrefsMatrix';
+import { allChannelsPrefs } from '../../constants/notificationChannels';
 import AuthLayout from './AuthLayout';
 
 
@@ -23,7 +25,8 @@ export default function SignupPage() {
 
   const [f, setF] = useState({
     name: '',
-    accountType: 'sole_trader',
+    // The pricing page's Company column links here with ?type=company
+    accountType: params.get('type') === 'company' ? 'company' : 'sole_trader',
     businessName: params.get('businessName') || '',
     legalName: '',
     companyNumber: '',
@@ -36,6 +39,8 @@ export default function SignupPage() {
     password: '',
     agree: false,
   });
+  // Omnichannel preferences (spec 4.6): every channel unless they choose per category
+  const [notificationPrefs, setNotificationPrefs] = useState(allChannelsPrefs);
   const isCompany = role === 'trader' && f.accountType === 'company';
   const [errors, setErrors] = useState({});
   const [busy, setBusy] = useState(false);
@@ -70,7 +75,7 @@ export default function SignupPage() {
       return;
     }
     setBusy(true);
-    const res = register({ ...f, role });
+    const res = register({ ...f, role, notificationPrefs });
     setBusy(false);
     if (!res.ok) {
       setErrors({ form: res.error });
@@ -188,6 +193,7 @@ export default function SignupPage() {
             </div>
           </>
         )}
+        <NotifyChoice role={role} value={notificationPrefs} onChange={setNotificationPrefs} name="su-notify" />
         <div className="pt-field">
           <label className="pt-check">
             <input id="su-agree" type="checkbox" checked={f.agree} onChange={set('agree')} aria-invalid={errors.agree ? 'true' : undefined} aria-describedby="su-agree-help" />

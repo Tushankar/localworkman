@@ -8,7 +8,7 @@ import { liveCategories } from '../../services/categoryService';
 import { CategoryOptions } from '../trader/common';
 import { Badge, EmptyState, Field, Panel, Spinner } from '../../portal/ui';
 import { useStickyColumns } from '../../portal/useStickyColumns';
-import { computeAIScore, matchReasons } from '../../services/aiMatchService';
+import { matchReasons, scoreWithPolicy } from '../../services/aiMatchService';
 import { AccountTypeBadge } from '../../portal/badges';
 import { UK_POSTCODE } from '../../utils/validators';
 import { normalisePostcode, readDraft, writeDraft } from './customerData';
@@ -96,12 +96,12 @@ export default function RequestQuotePage() {
 
   const ranked = useMemo(() => {
     if (!category) return [];
-    const weights = rawState.settings?.aiWeights;
+    // Ranked with the admin's live recommendation policy (weights + rules)
     return listedTraders
       .filter((tr) => (tr.categoryIds || []).includes(category.id) || tr.category === category.name || tr.id === paramTrader)
-      .map((tr) => ({ tr, ai: computeAIScore(tr, rawState.radius, category.name, weights) }))
+      .map((tr) => ({ tr, ai: scoreWithPolicy(rawState, tr, rawState.radius, category.name) }))
       .sort((a, b) => b.ai.pct - a.ai.pct);
-  }, [category, listedTraders, rawState.radius, rawState.settings?.aiWeights, paramTrader]);
+  }, [category, listedTraders, rawState, paramTrader]);
   const inRadius = ranked.filter((r) => r.tr.distance <= rawState.radius || r.tr.id === paramTrader);
   const shown = d.wider || inRadius.length === 0 ? ranked : inRadius;
   const trader = rawState.traders.find((x) => x.id === d.traderId);

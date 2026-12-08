@@ -1,7 +1,7 @@
 import { useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import { CalendarDays, CreditCard } from 'lucide-react';
+import { CalendarIcon, CardIcon } from '../../components/Icons';
 import { useMarketplace } from '../../hooks/useMarketplace';
 import { hasTraderPermission, isCompany } from '../../services/marketplaceService';
 import { formatGBP } from '../../utils/formatters';
@@ -194,7 +194,7 @@ export default function TraderDashboard() {
             {loading ? (
               <SkeletonRows rows={2} />
             ) : data.upcoming.length === 0 ? (
-              <EmptyState icon={CalendarDays} title="No jobs booked yet" text="When a customer locks your proposal, the job and its arrival window appear here." />
+              <EmptyState icon={CalendarIcon} title="No jobs booked yet" text="When a customer locks your proposal, the job and its arrival window appear here." />
             ) : (
               <ul className="tu-list">
                 {data.upcoming.map(({ j, when }) => (
@@ -244,7 +244,7 @@ export default function TraderDashboard() {
               {loading ? (
                 <SkeletonRows rows={3} />
               ) : data.payouts.length === 0 ? (
-                <EmptyState icon={CreditCard} title="No payouts yet" text="Paid invoices show here with their payout status." />
+                <EmptyState icon={CardIcon} title="No payouts yet" text="Paid invoices show here with their payout status." />
               ) : (
                 <ul className="tu-list">
                   {data.payouts.map((j) => (

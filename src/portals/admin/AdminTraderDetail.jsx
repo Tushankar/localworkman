@@ -3,14 +3,14 @@ import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router-dom';
 import { BriefcaseIcon, StoreIcon } from '../../components/Icons';
 import { useMarketplace } from '../../hooks/useMarketplace';
-import { ACCOUNT_TYPES, effectiveSubscription, graceDaysLeft, isTraderListed } from '../../services/marketplaceService';
+import { ACCOUNT_TYPES, effectiveSubscription, graceDaysLeft, isCompany, isTraderListed, planPrice } from '../../services/marketplaceService';
 import { formatGBP } from '../../utils/formatters';
 import { fmtDate } from '../../utils/time';
 import { Badge, Banner, ConfirmDialog, EmptyState, Field, PageHead, Panel, SkeletonRows, StatRow, useLoad } from '../../portal/ui';
 import { SUB_TONE } from '../../constants/statusTones';
 import { NotFound, useSubLabel } from './adminKit';
 import JobsTable from './JobsTable';
-import { BusinessPanel, kycChecklist, KycPanel, TeamPanel } from './TraderPanels';
+import { BusinessPanel, kycChecklist, KycPanel, PromotedPlacementPanel, TeamPanel, VerificationPacketPanel } from './TraderPanels';
 import UserActions from './UserActions';
 
 export default function AdminTraderDetail() {
@@ -68,6 +68,7 @@ export default function AdminTraderDetail() {
 
       <div className="pt-grid pt-grid--main">
         <div className="pt-stack">
+          <VerificationPacketPanel trader={tr} />
           <KycPanel trader={tr} />
 
           <Panel title="Storefront">
@@ -112,9 +113,10 @@ export default function AdminTraderDetail() {
 
         <div className="pt-stack">
           <BusinessPanel trader={tr} />
+          <PromotedPlacementPanel trader={tr} />
           <Panel
             title="Subscription"
-            description={`Stripe Billing, ${formatGBP(s.settings.subscriptionPrice)} a month`}
+            description={`Stripe Billing, ${isCompany(tr) ? 'Company plan' : 'Individual plan'} at ${formatGBP(planPrice(s, tr))} a month`}
             footer={
               <button
                 type="button"

@@ -8,6 +8,8 @@ import { Provider, useDispatch, useSelector } from 'react-redux';
 import { I18N_DICT } from '../constants/i18n';
 import i18n, { applyOverrides } from '../i18n';
 import * as svc from '../services/marketplaceService';
+import * as ent from '../services/enterpriseService';
+import { adminCan, isSuperAdmin, staffRoleOf } from '../services/rbacService';
 import {
   patchData,
   replaced,
@@ -230,6 +232,32 @@ export function useMarketplace() {
       adminSetMemberPermissions: bind(svc.adminSetMemberPermissions),
       // generic admin collection edit with audit trail: (patch, action, target)
       adminUpdate: bind(svc.adminUpdateCollections),
+      // ---- v2.0 enterprise layer (services/enterpriseService.js) ----
+      submitVerification: bind(ent.submitVerification),
+      reviewVerification: bind(ent.adminReviewVerification),
+      startCompanyUpgrade: bind(ent.startCompanyUpgrade),
+      resubmitCompanyUpgrade: bind(ent.resubmitCompanyUpgrade),
+      inviteToRoster: bind(ent.inviteToRoster),
+      respondRosterInvite: bind(ent.respondRosterInvite),
+      endRosterLink: bind(ent.endRosterLink),
+      onboardExternalWorker: bind(ent.onboardExternalWorker),
+      resubmitExternalWorker: bind(ent.resubmitExternalWorker),
+      dispatchWork: bind(ent.dispatchWork),
+      updateAssignmentStatus: bind(ent.updateAssignmentStatus),
+      createChannel: bind(ent.createChannel),
+      openDirectThread: bind(ent.openDirectThread),
+      postCommunityMessage: bind(ent.postCommunityMessage),
+      markChannelRead: bind(ent.markChannelRead),
+      postMediationMessage: bind(ent.postMediationMessage),
+      mediationVerdict: bind(ent.mediationVerdict),
+      reviseReview: bind(ent.reviseReview),
+      publishPolicy: bind(ent.publishPolicy),
+      rollbackPolicy: bind(ent.rollbackPolicy),
+      setTraderBoost: bind(ent.setTraderBoost),
+      createStaff: bind(ent.adminCreateStaff),
+      updateStaff: bind(ent.adminUpdateStaff),
+      saveStaffRole: bind(ent.adminSaveRole),
+      deleteStaffRole: bind(ent.adminDeleteRole),
     };
   }, [dispatch]);
 
@@ -269,6 +297,10 @@ export function useMarketplace() {
     // trader team context
     teamRole: svc.teamRoleOf(currentUser),
     canManageBusiness: svc.canManageBusiness(currentUser),
+    // platform staff RBAC (constants/rbac.js): can('jobs', 'write')
+    staffRole: staffRoleOf(data, currentUser),
+    isSuperAdmin: isSuperAdmin(data, currentUser),
+    can: (module, action = 'read') => adminCan(data, currentUser, module, action),
     listedTraders,
     acceptInvite,
     login,

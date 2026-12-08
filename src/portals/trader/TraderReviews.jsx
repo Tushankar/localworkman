@@ -3,6 +3,10 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { StarFilledIcon, StarIcon } from '../../components/Icons';
 import { useMarketplace } from '../../hooks/useMarketplace';
+import { isReviewPublic } from '../../services/marketplaceService';
+import { findReviewDispute } from '../../services/enterpriseService';
+import { isReviewHeld, ReviewStatusBadge } from '../../portal/mediation/reviewStatus';
+import '../../styles/v2-mediation.css';
 import { fmtDate, timeAgo } from '../../utils/time';
 import { Avatar, EmptyState, Field, PageHead, Panel, SkeletonRows, StatRow, Tabs, useLoad, useUrlState } from '../../portal/ui';
 import { useTraderJobs } from './common';
@@ -11,17 +15,25 @@ const sinceMonth = (iso) => new Date(iso).toLocaleDateString('en-GB', { month: '
 
 export default function TraderReviews() {
   const { t } = useTranslation();
-  const { myTrader } = useMarketplace();
+  const { myTrader, rawState } = useMarketplace();
   const jobs = useTraderJobs();
   const loading = useLoad('trader-reviews');
   const [show, setShow] = useUrlState('show', 'all');
   // One reply form open at a time, so the screen keeps a single primary action
   const [replyingId, setReplyingId] = useState(null);
 
+  // Only published reviews are public and count towards ratings (spec 4.7B.2)
   const reviews = useMemo(
     () =>
       jobs
-        .filter((j) => j.review)
+        .filter((j) => isReviewPublic(j.review))
+        .sort((a, b) => new Date(b.review.at) - new Date(a.review.at)),
+    [jobs]
+  );
+  const held = useMemo(
+    () =>
+      jobs
+        .filter((j) => isReviewHeld(j.review))
         .sort((a, b) => new Date(b.review.at) - new Date(a.review.at)),
     [jobs]
   );
@@ -44,6 +56,41 @@ export default function TraderReviews() {
           { label: 'Awaiting your reply', value: unanswered.length, sub: oldestUnanswered ? `oldest ${timeAgo(oldestUnanswered.review.at)}` : '' },
         ]}
       />
+
+      {!loading && held.length > 0 && (
+        <Panel
+          flush
+          title="Held for mediation"
+          description="Not public and not counted in your rating. A Local Workman mediator decides impartially after hearing both sides."
+          className="md-held"
+        >
+          <ul className="md-held-list">
+            {held.map((j) => {
+              const d = j.review.disputeId ? findReviewDispute(rawState, j.review.disputeId) : null;
+              return (
+                <li key={j.id}>
+                  <div className="md-held-main">
+                    <span className="md-held-line">
+                      <span className="tu-strong">{j.customer}</span>
+                      <ReviewStars value={j.review.rating} />
+                      <ReviewStatusBadge review={j.review} />
+                    </span>
+                    <span className="md-held-sub">
+                      {j.title}, {fmtDate(j.review.at)}
+                      {d?.aiFlagReason ? `. Held because: ${d.aiFlagReason}` : ''}
+                    </span>
+                  </div>
+                  {j.review.disputeId && (
+                    <Link className="lw-btn lw-btn-outline lw-btn-sm" to={`/trader/mediation/${j.review.disputeId}`}>
+                      Open room {j.review.disputeId}
+                    </Link>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </Panel>
+      )}
 
       <div className="tu-main">
         <section className="pt-panel" aria-label="Customer reviews">
@@ -168,6 +215,30 @@ function ReviewItem({ job, reply, open, onOpen, onClose }) {
         <ReviewStars value={job.review.rating} />
       </div>
       <p style={{ margin: 0, maxWidth: '72ch' }}>{job.review.text}</p>
+      {(job.review.technician || job.review.revised) && (
+        <p className="md-review-meta">
+          {job.review.technician && (
+            <>
+              Work by <b>{job.review.technician}</b>
+            </>
+          )}
+          {job.review.revised && (
+            <>
+              {job.review.technician ? ', revised' : 'Revised'} after mediation
+              {job.review.disputeId && (
+                <>
+                  {' '}
+                  (
+                  <Link className="tu-link" to={`/trader/mediation/${job.review.disputeId}`}>
+                    {job.review.disputeId}
+                  </Link>
+                  )
+                </>
+              )}
+            </>
+          )}
+        </p>
+      )}
       {reply ? (
         <div style={{ display: 'grid', gap: 2, maxWidth: '72ch', padding: '10px 12px', borderRadius: 8, background: 'var(--tu-well)' }}>
           <span className="tu-small tu-strong">

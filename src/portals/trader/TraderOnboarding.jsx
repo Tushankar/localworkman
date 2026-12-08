@@ -5,7 +5,8 @@ import { useLogo } from '../../utils/theme';
 import { CheckIcon, LockIcon, UploadIcon } from '../../components/Icons';
 import { useMarketplace } from '../../hooks/useMarketplace';
 import { liveCategories } from '../../services/categoryService';
-import { ACCOUNT_TYPES, effectiveSubscription, isCompany } from '../../services/marketplaceService';
+import { ACCOUNT_TYPES, effectiveSubscription, isCompany, planPrice } from '../../services/marketplaceService';
+import { latestPacketFor, packetStage } from '../../services/enterpriseService';
 import { UK_POSTCODE } from '../../utils/validators';
 import { formatGBP, vatOf } from '../../utils/formatters';
 import { Banner, Field, MoneyInput, PageHead, Panel, Spinner, useUrlState } from '../../portal/ui';
@@ -16,13 +17,12 @@ import {
   downscaleImage,
   emptyCompany,
   normaliseCompany,
-  RequiredDocsChecklist,
-  useRequiredDocs,
   validateCompany,
   formatCardNumber,
   formatExpiry,
   PostcodeChips,
 } from './common';
+import VerificationForm from './VerificationForm';
 
 const STEPS = ['business', 'trades', 'credentials', 'subscription'];
 
@@ -335,65 +335,95 @@ function TradesStep({ onNext, onBack }) {
 
 function CredentialsStep({ onNext, onBack }) {
   const { t } = useTranslation();
-  const { myTrader, updateStorefront, uploadDocument } = useMarketplace();
-  const { missing } = useRequiredDocs(myTrader);
-  const [cert, setCert] = useState(myTrader.cert || '');
-  const [insurance, setInsurance] = useState(myTrader.insurance || '');
-  const [errors, setErrors] = useState({});
+  const { myTrader, rawState, submitVerification, showToast } = useMarketplace();
+  const packet = latestPacketFor(rawState, myTrader.id);
+  const stage = packetStage(packet);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
+  const [round, setRound] = useState(0);
+  const flags = stage === 'ai_flagged' ? packet.aiScreeningResult?.flags || [] : [];
 
-  const submit = (e) => {
-    e.preventDefault();
-    const errs = {};
-    if (!cert.trim()) errs.cert = 'Enter your registration, like Gas Safe 594812 or NICEIC E74920.';
-    if (!insurance.trim()) errs.insurance = 'Enter your cover, like £2M public liability with your insurer.';
-    if (missing.length) errs.docs = `Still needed: ${missing.join(', ')}.`;
-    setErrors(errs);
-    if (Object.keys(errs).length) {
-      document.getElementById(errs.cert ? 'ob-cert' : errs.insurance ? 'ob-ins' : 'ob-docs')?.focus();
-      return;
-    }
-    const res = updateStorefront.silent({ cert: cert.trim(), insurance: insurance.trim() });
-    if (res.ok) onNext();
+  const submit = (fields) => {
+    setSubmitting(true);
+    setError('');
+    setTimeout(() => {
+      const res = submitVerification.silent(fields);
+      setSubmitting(false);
+      if (!res.ok) {
+        setError(res.error);
+        return;
+      }
+      if (res.result.status === 'AI_PASSED') {
+        showToast('AI screening passed. A verification officer will review your documents.');
+        onNext();
+      } else {
+        setRound((r) => r + 1);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    }, 600);
   };
 
+  // Already with the team (or approved): nothing to edit here
+  if (stage === 'queued' || stage === 'verified') {
+    return (
+      <Panel title={t('trader.step.credentials')} footer={<StepNav onBack={onBack} form="ob-creds-done" />}>
+        <form id="ob-creds-done" onSubmit={(e) => {
+            e.preventDefault();
+            onNext();
+          }}>
+          <Banner tone={stage === 'verified' ? 'ok' : 'info'} title={stage === 'verified' ? 'Your documents are verified' : `${packet.id} passed AI screening`}>
+            {stage === 'verified' ? 'Your Verified badge is live.' : 'A verification officer will review it, usually within 2 working days. You can carry on meanwhile.'}
+          </Banner>
+        </form>
+      </Panel>
+    );
+  }
+
   return (
-    <Panel
-      title={t('trader.step.credentials')}
-      description="Our team checks these before your Verified badge appears. You can start taking leads meanwhile."
-      footer={<StepNav form="ob-creds" onBack={onBack} />}
-    >
-      <form id="ob-creds" className="tu-form" onSubmit={submit} noValidate>
-        <div className="tu-form-2">
-          <Field label={t('trader.cert')} error={errors.cert} htmlFor="ob-cert">
-            {(a) => <input {...a} className="lw-input" placeholder="Gas Safe #594812" value={cert} onChange={(e) => setCert(e.target.value)} aria-required="true" />}
-          </Field>
-          <Field label={t('trader.insurance')} error={errors.insurance} htmlFor="ob-ins">
-            {(a) => <input {...a} className="lw-input" placeholder="£5M public liability (AXA UK)" value={insurance} onChange={(e) => setInsurance(e.target.value)} aria-required="true" />}
-          </Field>
-        </div>
-        <fieldset style={FIELDSET} id="ob-docs" tabIndex={-1} aria-describedby="ob-docs-help">
-          <legend className="pt-label">Documents for a {isCompany(myTrader) ? 'limited company' : 'sole trader'}</legend>
-          <RequiredDocsChecklist
-            trader={myTrader}
-            onUpload={(doc) => {
-              uploadDocument(doc);
-              setErrors((p) => ({ ...p, docs: '' }));
-            }}
-          />
-          <div id="ob-docs-help" className={`pt-help ${errors.docs ? 'is-error' : ''}`}>
-            {errors.docs || 'PDF or photo. Files go to our verification team only.'}
-          </div>
-        </fieldset>
-      </form>
-    </Panel>
+    <div className="tu-stack">
+      {flags.length > 0 && (
+        <Banner tone="warn" title={`AI screening flagged ${flags.length} issue${flags.length === 1 ? '' : 's'}`}>
+          Fix the marked sections and resubmit, or skip for now and finish this from Verification later.
+        </Banner>
+      )}
+      <Panel
+        flush
+        title={t('trader.step.credentials')}
+        description="AI screening checks your documents straight away, then a verification officer approves them. You appear in search once both levels pass."
+      >
+        <VerificationForm
+          key={`${packet?.id || 'new'}-${round}`}
+          idPrefix="ob-vf"
+          accountType={myTrader.accountType}
+          initial={packet}
+          company={myTrader.company}
+          flags={flags}
+          onSubmit={submit}
+          submitting={submitting}
+          error={error}
+          submitLabel={packet ? 'Resubmit for verification' : 'Submit for verification'}
+          leading={
+            <button type="button" className="lw-btn lw-btn-outline" onClick={onBack}>
+              {t('trader.backStep')}
+            </button>
+          }
+          trailing={
+            <button type="button" className="lw-btn pt-btn-ghost" onClick={onNext}>
+              Skip for now
+            </button>
+          }
+        />
+      </Panel>
+    </div>
   );
 }
 
 function SubscriptionStep({ onBack }) {
   const { t } = useTranslation();
-  const { rawState, currentUser, startSubscription } = useMarketplace();
+  const { rawState, currentUser, myTrader, startSubscription } = useMarketplace();
   const navigate = useNavigate();
-  const price = rawState.settings.subscriptionPrice;
+  const price = planPrice(rawState, myTrader);
+  const planName = isCompany(myTrader) ? 'Company plan' : 'Individual plan';
   const [c, setC] = useState({ number: '', exp: '', cvc: '', name: currentUser.name, postcode: '' });
   const [errors, setErrors] = useState({});
   const [busy, setBusy] = useState(false);
@@ -465,13 +495,13 @@ function SubscriptionStep({ onBack }) {
         <div className="pt-panel-head">
           <div style={{ minWidth: 0 }}>
             <h2 id="ob-sum">Order summary</h2>
-            <p>Local Workman Trader, billed monthly from today.</p>
+            <p>Local Workman {planName}, billed monthly from today.</p>
           </div>
         </div>
         <div className="pt-panel-body" style={{ display: 'grid', gap: 16 }}>
           <div className="tu-totals">
             <div>
-              <span>Monthly subscription</span>
+              <span>{planName}, monthly</span>
               <span>{formatGBP(price - vatOf(price))}</span>
             </div>
             <div>
@@ -484,7 +514,7 @@ function SubscriptionStep({ onBack }) {
             </div>
           </div>
           <ul className="tu-ticks">
-            {['Unlimited customer leads', 'No pay-per-lead fees or commission', 'Storefront, CRM pipeline and Klarna invoicing', 'A VAT receipt every month'].map((x) => (
+            {[...(isCompany(myTrader) ? ['Team seats, workforce dispatch and company chat'] : []), 'Unlimited customer leads', 'No pay-per-lead fees or commission', 'Storefront, CRM pipeline and Klarna invoicing', 'A VAT receipt every month'].map((x) => (
               <li key={x}>
                 <CheckIcon size={16} /> <span>{x}</span>
               </li>

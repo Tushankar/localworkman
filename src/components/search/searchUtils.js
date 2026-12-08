@@ -1,6 +1,7 @@
 import bannerCctv from '../../assets/uk_banner_cctv.jpg';
 import bannerInteriors from '../../assets/uk_banner_interiors.jpg';
 import bannerRemovals from '../../assets/uk_banner_removals.jpg';
+import { hasRegistration, MIN_CERT_OPTIONS, verifiedCerts } from '../../constants/qualifications';
 
 export const ACCOUNT_TYPE_OPTIONS = [
   { value: 'all', label: 'All' },
@@ -22,18 +23,24 @@ export const RATING_OPTIONS = [
   { value: 4.8, label: '4.8+' },
 ];
 
-export const ACCREDITATIONS = [
-  { id: 'gas-safe', label: 'Gas Safe Register', match: /gas\s*safe/i },
-  { id: 'niceic', label: 'NICEIC', match: /niceic/i },
-  { id: 'fmb', label: 'Federation of Master Builders', match: /\bfmb\b/i },
-  { id: 'mla', label: 'Master Locksmiths (MLA)', match: /\bmla\b/i },
-  { id: 'safecontractor', label: 'SafeContractor', match: /safecontractor/i },
-];
+// Trade registrations and minimum qualification grade (spec 4.1). Both test only
+// certifications our verification team approved, plus the legacy `cert` line.
+export { MIN_CERT_OPTIONS, REGISTRATIONS } from '../../constants/qualifications';
 
-export function matchesAccreditation(trader, ids) {
+/** Provider holds every selected registration */
+export function matchesRegistrations(trader, ids) {
   if (!ids.length) return true;
-  return ACCREDITATIONS.some((a) => ids.includes(a.id) && a.match.test(trader.cert || ''));
+  return ids.every((id) => hasRegistration(trader, id));
 }
+
+/** Provider meets the chosen minimum certification ('any' passes everyone) */
+export function meetsMinCert(trader, value) {
+  if (!value || value === 'any') return true;
+  const opt = MIN_CERT_OPTIONS.find((o) => o.value === value);
+  return opt ? opt.test(verifiedCerts(trader)) : true;
+}
+
+export const isMinCertValue = (value) => MIN_CERT_OPTIONS.some((o) => o.value === value);
 
 export function getTraderThumb(trader) {
   const cat = (trader?.category || '').toLowerCase();
@@ -74,7 +81,7 @@ export function nextRadiusPreset(rad) {
 }
 
 export const SORT_NOTES = {
-  recommended: 'Ranked by match, rating and reply time',
+  recommended: 'Ranked by AI match: grade, rating, reply time and distance',
   distance: 'Nearest first',
   rating: 'Highest rated first',
   callout: 'Lowest call-out fee first',

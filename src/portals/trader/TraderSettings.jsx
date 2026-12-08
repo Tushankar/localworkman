@@ -4,16 +4,16 @@ import { Link } from 'react-router-dom';
 import { I18N_DICT, LANGUAGE_OPTIONS } from '../../constants/i18n';
 import { useMarketplace } from '../../hooks/useMarketplace';
 import { ACCOUNT_TYPES, hasTraderPermission, TEAM_ROLES } from '../../services/marketplaceService';
-import { Field, PageHead, Panel, Switch } from '../../portal/ui';
+import { Field, PageHead, Panel } from '../../portal/ui';
+import NotificationPrefsMatrix, { prefsForUser } from '../../portal/NotificationPrefsMatrix';
 
-const DEFAULT_PREFS = { email: true, sms: true, push: true };
 // Clears the sticky top bar when a section is scrolled into view
 const SECTION_OFFSET = 72;
 
 export default function TraderSettings() {
   const { t } = useTranslation();
   const { currentUser, myTrader, teamRole, rawState, langCode, setLanguage, updateProfile, showToast } = useMarketplace();
-  const initialPrefs = () => ({ ...DEFAULT_PREFS, ...(currentUser.notifyPrefs || {}) });
+  const initialPrefs = () => prefsForUser(currentUser);
   const [name, setName] = useState(currentUser.name);
   const [phone, setPhone] = useState(currentUser.phone || '');
   const [prefs, setPrefs] = useState(initialPrefs);
@@ -62,7 +62,7 @@ export default function TraderSettings() {
       return;
     }
     setErrors({});
-    const res = updateProfile({ name, phone, notifyPrefs: prefs });
+    const res = updateProfile({ name, phone, notificationPrefs: prefs });
     if (res.ok) showToast('Account saved');
   };
 
@@ -91,11 +91,6 @@ export default function TraderSettings() {
     }
   };
 
-  const channels = [
-    { key: 'email', label: 'Email', note: 'Quotes, counter-offers and billing alerts.' },
-    { key: 'sms', label: 'Text message', note: 'Urgent new leads and booking confirmations.' },
-    { key: 'push', label: 'Mobile push', note: 'Live messages while signed in.' },
-  ];
 
   const scrollGap = { scrollMarginTop: SECTION_OFFSET };
 
@@ -180,17 +175,9 @@ export default function TraderSettings() {
 
                 <fieldset id="ts-sec-notifications" style={{ ...scrollGap, border: 0, padding: 0, margin: 0, minWidth: 0 }}>
                   <legend className="pt-label" style={{ padding: 0, marginBottom: 6 }}>
-                    Tell me about new leads and messages by
+                    Where each kind of update reaches you
                   </legend>
-                  {channels.map((c) => (
-                    <div key={c.key} className="tu-switch-row">
-                      <span style={{ display: 'grid' }}>
-                        <span>{c.label}</span>
-                        <span className="tu-small tu-faint">{c.note}</span>
-                      </span>
-                      <Switch label={<span className="visually-hidden">{c.label} notifications</span>} checked={prefs[c.key]} onChange={(v) => setPrefs({ ...prefs, [c.key]: v })} />
-                    </div>
-                  ))}
+                  <NotificationPrefsMatrix role="trader" value={prefs} onChange={setPrefs} />
                 </fieldset>
               </form>
             </Panel>

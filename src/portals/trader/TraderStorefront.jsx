@@ -12,6 +12,9 @@ import { useStickyColumns } from '../../portal/useStickyColumns';
 import { DOC_TONE, KYC_TONE } from '../../constants/statusTones';
 import { CategoryChecklist, CompanyFields, downscaleImage, emptyCompany, normaliseCompany, PostcodeChips, RequiredDocsChecklist, useRequiredDocs, validateCompany } from './common';
 import { ACCOUNT_TYPES, isCompany, REQUIRED_DOCS } from '../../services/marketplaceService';
+import { latestPacketFor, packetStage } from '../../services/enterpriseService';
+import { gradeLabel } from '../../constants/qualifications';
+import { CertStatusBadge, PacketStageBadge, STAGE_META } from './VerificationForm';
 import '../../styles/trader-storefront.css';
 
 const TABS = ['profile', 'business', 'services', 'trades', 'area', 'portfolio', 'credentials'];
@@ -674,9 +677,22 @@ function BusinessTab({ trader, onSave }) {
   );
 }
 
+const STAGE_HINT = {
+  not_started: 'Submit your ID, right-to-work, address and qualification documents to get the Verified badge and appear in search.',
+  draft: 'Finish and submit your documents to start AI screening.',
+  ai_flagged: 'AI screening flagged your documents. Fix the marked items and resubmit.',
+  queued: 'Passed AI screening. A verification officer is reviewing your documents.',
+  clarification: 'Our verification team asked for more information.',
+  rejected: 'Your verification was rejected. Correct your documents and submit again.',
+  verified: 'Identity, right to work and qualifications approved.',
+};
+
 function CredentialsTab({ trader }) {
   const { t } = useTranslation();
-  const { uploadDocument, updateStorefront, showToast } = useMarketplace();
+  const { rawState, uploadDocument, updateStorefront, showToast } = useMarketplace();
+  const packet = latestPacketFor(rawState, trader.id);
+  const stage = packetStage(packet);
+  const certs = trader.certifications || [];
   const { missing } = useRequiredDocs(trader);
   const [cert, setCert] = useState(trader.cert || '');
   const [insurance, setInsurance] = useState(trader.insurance || '');
@@ -702,6 +718,63 @@ function CredentialsTab({ trader }) {
       }
     >
       <div className="tu-form">
+        {stage === 'verified' ? (
+          <div className="tu-between" style={{ flexWrap: 'wrap', gap: 8 }}>
+            <span className="tu-row" style={{ gap: 8 }}>
+              <PacketStageBadge stage={stage} />
+              <span className="tu-small tu-muted">{STAGE_HINT.verified}</span>
+            </span>
+            <Link to="/trader/verification" className="tu-link tu-small">
+              View verification{packet ? ` ${packet.id}` : ''}
+            </Link>
+          </div>
+        ) : (
+          <Banner
+            tone={STAGE_META[stage]?.tone === 'danger' ? 'danger' : stage === 'queued' ? 'info' : 'warn'}
+            title={`Verification: ${STAGE_META[stage]?.label || 'Not submitted'}${packet ? ` (${packet.id})` : ''}`}
+            actions={
+              <Link to="/trader/verification" className="lw-btn lw-btn-outline lw-btn-sm">
+                {stage === 'not_started' ? 'Start verification' : stage === 'queued' ? 'View status' : 'Open verification'}
+              </Link>
+            }
+          >
+            {STAGE_HINT[stage]}
+          </Banner>
+        )}
+        <section className="sf-sub" aria-labelledby="cr-quals-h">
+          <h3 id="cr-quals-h">Qualifications and grades</h3>
+          {certs.length === 0 ? (
+            <p className="tu-small tu-faint">None yet. Add qualifications with their grade level in Verification. Approved grades show on your listing.</p>
+          ) : (
+            <div className="pt-table-wrap">
+              <table className="pt-table pt-table--stack">
+                <thead>
+                  <tr>
+                    <th scope="col">Qualification</th>
+                    <th scope="col">Grade</th>
+                    <th scope="col">Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {certs.map((c) => (
+                    <tr key={c.id}>
+                      <td data-label="">
+                        <div className="pt-cell-title">
+                          <strong>{c.title}</strong>
+                          {c.issuingCollege && <span>{c.issuingCollege}</span>}
+                        </div>
+                      </td>
+                      <td data-label="Grade">{gradeLabel(c.gradeLevel) || 'Not set'}</td>
+                      <td data-label="Status">
+                        <CertStatusBadge status={c.status} />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
         <div className="tu-form-2">
           <Field label={t('trader.cert')} htmlFor="cr-cert" help="Shown on your listing, like Gas Safe #123456.">
             {(a) => <input {...a} className="lw-input" value={cert} onChange={(e) => setCert(e.target.value)} />}

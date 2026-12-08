@@ -2,7 +2,9 @@ import { Link } from 'react-router-dom';
 import { ROUTES } from '../../constants/routes';
 import CheckBadge from '../CheckBadge';
 
-export default function PricingTiersGrid({ proPrice, proSubnote }) {
+// Three tiers (spec 2.2): customers free, Individual Service Provider, Company Account.
+// Prices arrive formatted from PricingPage, which reads them from settings.plans.
+export default function PricingTiersGrid({ individualPrice, companyPrice, subnote }) {
   return (
     <div className="lw-tiers-grid">
       <div className="lw-tier-card">
@@ -10,75 +12,82 @@ export default function PricingTiersGrid({ proPrice, proSubnote }) {
           <div className="lw-tier-top">
             <span className="lw-tier-label">For UK households</span>
           </div>
-          <h2 className="lw-tier-name">Homeowners</h2>
+          <h2 className="lw-tier-name">Customer</h2>
           <p className="lw-tier-desc">
-            Find local checked tradespeople and compare written GBP quotes.
+            Find verified local tradespeople and compare written GBP quotes.
           </p>
           <div className="lw-tier-price">
-            £0 <span>per search</span>
+            £0 <span>free forever</span>
           </div>
-          <div className="lw-tier-subnote">Free directory access across the UK</div>
+          <div className="lw-tier-subnote">No sign-up fee, no booking fee</div>
           <ul className="lw-check-list">
             <li><CheckBadge /><span>Postcode search within 1 to 50 miles</span></li>
-            <li><CheckBadge /><span>Verified Gas Safe, NICEIC, FMB, and MLA credentials</span></li>
-            <li><CheckBadge /><span>Fixed-price written GBP quotes before work starts</span></li>
-            <li><CheckBadge /><span>Klarna Pay Now, 30 Days, or 3 instalments (0% APR)</span></li>
+            <li><CheckBadge /><span>Filter by NVQ and City &amp; Guilds grade, Gas Safe, NICEIC and more</span></li>
+            <li><CheckBadge /><span>Every provider ID-checked and verified</span></li>
+            <li><CheckBadge /><span>Fixed-price written quotes before work starts</span></li>
+            <li><CheckBadge /><span>Klarna Pay Now, Pay in 30 days or Pay in 3 (0% APR)</span></li>
           </ul>
         </div>
         <Link to={ROUTES.SEARCH} className="lw-btn lw-btn-outline" style={{ width: '100%' }}>
-          Browse Local Trades
-        </Link>
-      </div>
-
-      <div className="lw-tier-card">
-        <div>
-          <div className="lw-tier-top">
-            <span className="lw-tier-label">Starter listing</span>
-          </div>
-          <h2 className="lw-tier-name">Basic Business Profile</h2>
-          <p className="lw-tier-desc">
-            Claim your directory listing and verify your company details.
-          </p>
-          <div className="lw-tier-price">
-            £0 <span>per month</span>
-          </div>
-          <div className="lw-tier-subnote">For sole traders and UK limited companies</div>
-          <ul className="lw-check-list">
-            <li><CheckBadge /><span>Company profile page with trading hours and bio</span></li>
-            <li><CheckBadge /><span>UK postcode coverage and listed trade services</span></li>
-            <li><CheckBadge /><span>Verified customer ratings from settled jobs</span></li>
-            <li><CheckBadge /><span>Upgrade to priority ranking anytime</span></li>
-          </ul>
-        </div>
-        <Link to={ROUTES.SIGNUP_TRADER} className="lw-btn lw-btn-outline" style={{ width: '100%' }}>
-          Claim Free Profile
+          Find a tradesperson
         </Link>
       </div>
 
       <div className="lw-tier-card is-featured">
         <div>
           <div className="lw-tier-top">
-            <span className="lw-tier-label">Recommended for active trades</span>
-            <span className="lw-badge paid">0% Commission</span>
+            <span className="lw-tier-label">Sole traders</span>
+            <span className="lw-badge paid">0% commission</span>
           </div>
-          <h2 className="lw-tier-name">Trade Pro Membership</h2>
+          <h2 className="lw-tier-name">Individual Service Provider</h2>
           <p className="lw-tier-desc">
-            Priority search ranking, unlimited enquiries, and Klarna invoicing.
+            Your verified storefront, local leads and invoicing in one place.
           </p>
           <div className="lw-tier-price">
-            {proPrice} <span>per month</span>
+            {individualPrice} <span>per month</span>
           </div>
-          <div className="lw-tier-subnote">{proSubnote}</div>
+          <div className="lw-tier-subnote">{subnote}</div>
           <ul className="lw-check-list">
-            <li><CheckBadge blurple /><span>Priority placement in local UK postcode searches</span></li>
-            <li><CheckBadge blurple /><span>Unlimited direct enquiries with £0 per-lead fees</span></li>
-            <li><CheckBadge blurple /><span>Register badges and £2M to £10M insurance proof</span></li>
-            <li><CheckBadge blurple /><span>Fixed-price GBP quotes and Klarna settlement</span></li>
-            <li><CheckBadge blurple /><span>Monthly HMRC-ready VAT statements and CSV export</span></li>
+            <li><CheckBadge blurple /><span>Digital storefront with photos, services and reviews</span></li>
+            <li><CheckBadge blurple /><span>Verified trade and college grade badges</span></li>
+            <li><CheckBadge blurple /><span>Geospatial lead visibility in your postcode radius</span></li>
+            <li><CheckBadge blurple /><span>CRM pipeline from enquiry to paid invoice</span></li>
+            <li><CheckBadge blurple /><span>Klarna invoicing, paid in full in GBP</span></li>
+            <li><CheckBadge blurple /><span>Eligible to be hired by companies on the platform</span></li>
+            <li><CheckBadge blurple /><span>1-click upgrade to Company, history kept</span></li>
           </ul>
         </div>
         <Link to={ROUTES.SIGNUP_TRADER} className="lw-btn lw-btn-primary" style={{ width: '100%' }}>
-          Start Trade Pro
+          Start as an individual
+        </Link>
+      </div>
+
+      <div className="lw-tier-card">
+        <div>
+          <div className="lw-tier-top">
+            <span className="lw-tier-label">Limited companies and teams</span>
+          </div>
+          <h2 className="lw-tier-name">Company Account</h2>
+          <p className="lw-tier-desc">
+            Everything in Individual, plus the tools to run a workforce.
+          </p>
+          <div className="lw-tier-price">
+            {companyPrice} <span>per month</span>
+          </div>
+          <div className="lw-tier-subnote">{subnote}</div>
+          <ul className="lw-check-list">
+            <li><CheckBadge /><span>Everything in Individual</span></li>
+            <li><CheckBadge /><span>Multi-worker job dispatch</span></li>
+            <li><CheckBadge /><span>Hire verified traders already on the platform</span></li>
+            <li><CheckBadge /><span>Onboard external staff, accounts created for them</span></li>
+            <li><CheckBadge /><span>Internal work pricing per worker</span></li>
+            <li><CheckBadge /><span>Private company community chat</span></li>
+            <li><CheckBadge /><span>Corporate analytics</span></li>
+            <li><CheckBadge /><span>HMRC VAT reporting</span></li>
+          </ul>
+        </div>
+        <Link to={`${ROUTES.SIGNUP_TRADER}&type=company`} className="lw-btn lw-btn-outline" style={{ width: '100%' }}>
+          Register a company
         </Link>
       </div>
     </div>

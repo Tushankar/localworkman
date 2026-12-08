@@ -97,6 +97,8 @@ export function NextStep({ job }) {
   }
   if (job.stage === 'SCHEDULED' && job.proposal?.arrival) return <span className="cu-next-text">Visit {job.proposal.arrival}</span>;
   if (job.stage === 'NEW INQUIRY') return <span className="cu-next-text">{job.traderName} is preparing a quote</span>;
+  if (job.review?.status === 'PENDING_MEDIATION') return <span className="cu-next-text">Review held for mediation</span>;
+  if (job.review?.status === 'removed') return <span className="cu-next-text">Review removed after mediation</span>;
   if (job.review) return <span className="cu-next-text">You rated {job.review.rating} stars</span>;
   if (job.stage === 'CANCELLED' || job.stage === 'DECLINED') return <span className="cu-next-text">Nothing to do</span>;
   return <span className="cu-next-text">Nothing to do yet</span>;

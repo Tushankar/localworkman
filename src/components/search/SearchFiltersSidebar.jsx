@@ -3,11 +3,12 @@ import CustomSelect from '../CustomSelect';
 import { PinIcon, SearchIcon, SlidersIcon, StarFilledIcon, XIcon } from '../Icons';
 import {
   ACCOUNT_TYPE_OPTIONS,
-  ACCREDITATIONS,
   FAST_REPLY_MINS,
+  MIN_CERT_OPTIONS,
   QUICK_TRADES,
   RADIUS_PRESETS,
   RATING_OPTIONS,
+  REGISTRATIONS,
 } from './searchUtils';
 
 const SHEET_QUERY = '(max-width: 1024px)';
@@ -32,11 +33,12 @@ export default function SearchFiltersSidebar({
   onAccountTypeChange,
   minRating,
   onMinRatingChange,
-  accreditations,
-  accreditationCounts,
-  onToggleAccreditation,
-  verifiedOnly,
-  onVerifiedOnlyChange,
+  minCert,
+  minCertCounts,
+  onMinCertChange,
+  registrations,
+  registrationCounts,
+  onToggleRegistration,
   fastReply,
   onFastReplyChange,
   resultCount,
@@ -210,24 +212,51 @@ export default function SearchFiltersSidebar({
             </div>
           </div>
 
-          <div className="filter-group" role="group" aria-labelledby="accLabel">
-            <span className="filter-title" id="accLabel">
-              Checks and accreditations
+          <div className="filter-group" role="radiogroup" aria-labelledby="minCertLabel">
+            <span className="filter-title" id="minCertLabel">
+              Minimum certification
             </span>
             <div className="lw-filter-options">
-              {ACCREDITATIONS.map((a) => {
-                const count = accreditationCounts[a.id] || 0;
+              {MIN_CERT_OPTIONS.map((o) => {
+                const count = minCertCounts[o.value] || 0;
                 return (
                   <label
-                    key={a.id}
+                    key={o.value}
+                    className={`lw-check-filter ${count === 0 ? 'is-empty' : ''}`}
+                  >
+                    <input
+                      type="radio"
+                      name="minCert"
+                      value={o.value}
+                      checked={minCert === o.value}
+                      onChange={() => onMinCertChange(o.value)}
+                    />
+                    <span className="lw-check-label">{o.label}</span>
+                    <span className="lw-check-count">{count}</span>
+                  </label>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="filter-group" role="group" aria-labelledby="regLabel">
+            <span className="filter-title" id="regLabel">
+              Trade registrations
+            </span>
+            <div className="lw-filter-options">
+              {REGISTRATIONS.map((r) => {
+                const count = registrationCounts[r.id] || 0;
+                return (
+                  <label
+                    key={r.id}
                     className={`lw-check-filter ${count === 0 ? 'is-empty' : ''}`}
                   >
                     <input
                       type="checkbox"
-                      checked={accreditations.includes(a.id)}
-                      onChange={() => onToggleAccreditation(a.id)}
+                      checked={registrations.includes(r.id)}
+                      onChange={() => onToggleRegistration(r.id)}
                     />
-                    <span className="lw-check-label">{a.label}</span>
+                    <span className="lw-check-label">{r.label}</span>
                     <span className="lw-check-count">{count}</span>
                   </label>
                 );
@@ -265,21 +294,9 @@ export default function SearchFiltersSidebar({
 
           <div className="filter-group" role="group" aria-labelledby="trustLabel">
             <span className="filter-title" id="trustLabel">
-              Trust and response
+              Response
             </span>
             <div className="lw-filter-options">
-              <label className="lw-switch-filter">
-                <span className="lw-check-label">
-                  <span>Verified businesses only</span>
-                  <small>ID, insurance and certificates checked</small>
-                </span>
-                <input
-                  type="checkbox"
-                  role="switch"
-                  checked={verifiedOnly}
-                  onChange={(e) => onVerifiedOnlyChange(e.target.checked)}
-                />
-              </label>
               <label className="lw-switch-filter">
                 <span className="lw-check-label">
                   <span>Fast responders</span>

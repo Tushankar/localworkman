@@ -2,11 +2,11 @@ import { useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
-import { BriefcaseBusiness, Plus, Search } from 'lucide-react';
+import { BriefcaseIcon, PlusIcon, SearchIcon } from '../../components/Icons';
 import { OPEN_STAGES } from '../../constants/defaultState';
 import { useMarketplace } from '../../hooks/useMarketplace';
 import { unreadCountFor } from '../../services/marketplaceService';
-import { EmptyState, SkeletonRows, useLoad } from '../../portal/ui';
+import { EmptyState, PageHead, Panel, SkeletonRows, StatRow, useLoad } from '../../portal/ui';
 import { selectMyJobs } from '../../store';
 import { formatGBP } from '../../utils/formatters';
 import { timeAgo } from '../../utils/time';
@@ -58,23 +58,22 @@ export default function CustomerOverview() {
   if (!loading && jobs.length === 0) {
     return (
       <>
-        <header className="pt-pagehead">
-          <div style={{ minWidth: 0 }}>
-            <h1>{t('customer.hello', { name: firstName })}</h1>
-          </div>
-        </header>
+        <PageHead
+          title={t('customer.hello', { name: firstName })}
+          description="Request quotes, track booked jobs and pay securely with Klarna."
+        />
         <div className="pt-panel">
           <EmptyState
-            icon={BriefcaseBusiness}
+            icon={BriefcaseIcon}
             title="No jobs yet"
             text="Describe what needs doing and get a fixed written price from a verified local trader. It is free."
             action={
               <div className="pt-actions" style={{ justifyContent: 'center' }}>
                 <Link to="/request-quote" className="lw-btn lw-btn-primary">
-                  <Plus size={16} strokeWidth={2} /> {t('customer.requestQuote')}
+                  <PlusIcon size={16} strokeWidth={1.85} /> {t('customer.requestQuote')}
                 </Link>
                 <Link to="/search" className="lw-btn lw-btn-outline">
-                  <Search size={16} strokeWidth={1.75} /> {t('customer.findTrader')}
+                  <SearchIcon size={16} strokeWidth={1.65} /> {t('customer.findTrader')}
                 </Link>
               </div>
             }
@@ -92,94 +91,77 @@ export default function CustomerOverview() {
 
   return (
     <>
-      <header className="cu-head">
-        <div style={{ minWidth: 0 }}>
-          <h1>{t('nav.overview')}</h1>
-          <p>{summary}</p>
-        </div>
-        {!loading && (
-          <dl className="cu-figures">
-            <div>
-              <dt>{t('customer.activeJobs')}</dt>
-              <dd>{view.active.length}</dd>
-            </div>
-            <div>
-              <dt>{t('customer.invoicesDue')}</dt>
-              <dd>{formatGBP(view.due)}</dd>
-            </div>
-            <div>
-              <dt>{t('customer.completed')}</dt>
-              <dd>{view.done}</dd>
-            </div>
-            <div>
-              <dt>{t('customer.paidKlarna')}</dt>
-              <dd>{formatGBP(view.paid)}</dd>
-            </div>
-          </dl>
-        )}
-      </header>
+      <PageHead
+        title={t('customer.hello', { name: firstName })}
+        description={summary}
+        actions={
+          <>
+            <Link to="/search" className="lw-btn lw-btn-outline">
+              <SearchIcon size={16} strokeWidth={1.65} /> {t('customer.findTrader')}
+            </Link>
+            <Link to="/request-quote" className="lw-btn lw-btn-primary">
+              <PlusIcon size={16} strokeWidth={1.85} /> {t('customer.requestQuote')}
+            </Link>
+          </>
+        }
+      />
+      {!loading && (
+        <StatRow
+          items={[
+            { label: t('customer.activeJobs'), value: view.active.length },
+            { label: t('customer.invoicesDue'), value: formatGBP(view.due) },
+            { label: t('customer.completed'), value: view.done },
+            { label: t('customer.paidKlarna'), value: formatGBP(view.paid) },
+          ]}
+        />
+      )}
 
-      <div className="cu-split" ref={splitRef}>
-        <div className="cu-split-main">
-          <section aria-labelledby="cu-jobs-h">
-            <div className="cu-section-head">
-              <h2 id="cu-jobs-h">Your jobs</h2>
+      <div className="pt-grid pt-grid--main" ref={splitRef}>
+        <div className="pt-stack">
+          <Panel
+            title="Your jobs"
+            actions={
               <Link to="/customer/jobs" className="pt-link">
                 All jobs and quotes
               </Link>
-            </div>
+            }
+            flush
+          >
             {loading ? (
               <SkeletonRows rows={4} />
             ) : (
-              <div className="pt-table-wrap">
-                <table className="cu-ledger">
-                  <thead>
-                    <tr>
-                      <th scope="col">{t('customer.col.job')}</th>
-                      <th scope="col">{t('customer.col.trader')}</th>
-                      <th scope="col">Progress</th>
-                      <th scope="col" className="num">Amount</th>
-                      <th scope="col" className="num">Next step</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {view.sorted.slice(0, 6).map((j) => (
-                      <tr key={j.id} className="is-clickable" onClick={() => navigate(`/customer/jobs/${j.id}`)}>
-                        <td>
-                          <Link to={`/customer/jobs/${j.id}`} className="cu-ledger-title" onClick={(e) => e.stopPropagation()}>
-                            {j.title}
-                          </Link>
-                          <span className="cu-ledger-sub">{j.id}</span>
-                        </td>
-                        <td>{j.traderName}</td>
-                        <td>
-                          <JobTrack job={j} />
-                        </td>
-                        <td className="num">
-                          <span className="cu-amount">
-                            <JobAmount job={j} />
-                          </span>
-                        </td>
-                        <td className="num">
-                          <NextStep job={j} />
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              <ul className="cu-joblist">
+                {view.sorted.slice(0, 6).map((j) => (
+                  <li key={j.id} onClick={() => navigate(`/customer/jobs/${j.id}`)}>
+                    <div className="cu-jobrow-main">
+                      <Link to={`/customer/jobs/${j.id}`} className="cu-ledger-title" onClick={(e) => e.stopPropagation()}>
+                        {j.title}
+                      </Link>
+                      <span className="cu-jobrow-meta">
+                        {j.id} · {j.traderName}
+                      </span>
+                      <JobTrack job={j} />
+                    </div>
+                    <div className="cu-jobrow-end" onClick={(e) => e.stopPropagation()}>
+                      <span className="cu-amount">
+                        <JobAmount job={j} />
+                      </span>
+                      <span className="cu-jobrow-act">
+                        <NextStep job={j} />
+                      </span>
+                    </div>
+                  </li>
+                ))}
+              </ul>
             )}
-            <p className="cu-footnote">Progress runs request, quote, agreed, work done, paid.</p>
-          </section>
+            <p className="cu-ledger-foot">Progress runs request, quote, agreed, work done, paid.</p>
+          </Panel>
 
-          <section aria-labelledby="cu-act-h">
-            <div className="cu-section-head">
-              <h2 id="cu-act-h">Recent activity</h2>
-            </div>
+          <Panel title="Recent activity">
             {loading ? (
               <SkeletonRows rows={4} />
             ) : view.activity.length === 0 ? (
-              <p className="cu-footnote">Updates from your traders will show here.</p>
+              <p className="cu-rail-empty">Updates from your traders will show here.</p>
             ) : (
               <ol className="cu-activity">
                 {view.activity.map((e) => (
@@ -191,12 +173,11 @@ export default function CustomerOverview() {
                 ))}
               </ol>
             )}
-          </section>
+          </Panel>
         </div>
 
-        <aside className="cu-rail" aria-label="At a glance">
-          <section aria-labelledby="cu-visit-h">
-            <h2 id="cu-visit-h">Next visit</h2>
+        <div className="pt-stack">
+          <Panel title="Next visit">
             {view.nextVisit ? (
               <>
                 <dl className="cu-rail-dl">
@@ -220,13 +201,16 @@ export default function CustomerOverview() {
             ) : (
               <p className="cu-rail-empty">No visit booked. Accept a quote and the date shows here.</p>
             )}
-          </section>
+          </Panel>
 
-          <section aria-labelledby="cu-msg-h">
-            <div className="cu-rail-head">
-              <h2 id="cu-msg-h">Unread messages</h2>
-              <Link to="/customer/messages">Inbox</Link>
-            </div>
+          <Panel
+            title="Unread messages"
+            actions={
+              <Link to="/customer/messages" className="pt-link">
+                Inbox
+              </Link>
+            }
+          >
             {view.unread.length === 0 ? (
               <p className="cu-rail-empty">You are up to date.</p>
             ) : (
@@ -244,11 +228,10 @@ export default function CustomerOverview() {
                 ))}
               </ul>
             )}
-          </section>
+          </Panel>
 
           {view.traders.length > 0 && (
-            <section aria-labelledby="cu-again-h">
-              <h2 id="cu-again-h">Book again</h2>
+            <Panel title="Book again">
               <ul className="cu-rail-list">
                 {view.traders.map((tr) => (
                   <li key={tr.id} className="cu-again">
@@ -267,9 +250,9 @@ export default function CustomerOverview() {
                 ))}
               </ul>
               <p className="cu-rail-note">Average rating, with review count in brackets.</p>
-            </section>
+            </Panel>
           )}
-        </aside>
+        </div>
       </div>
     </>
   );

@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { CheckIcon, FileIcon, UploadIcon, XIcon } from '../../components/Icons';
 import { useMarketplace } from '../../hooks/useMarketplace';
-import { activeTeamMembers, COMPANY_NUMBER_RE, effectiveSubscription, graceDaysLeft, REQUIRED_DOCS, VAT_NUMBER_RE } from '../../services/marketplaceService';
+import { activeTeamMembers, COMPANY_NUMBER_RE, effectiveSubscription, graceDaysLeft, planPrice, REQUIRED_DOCS, VAT_NUMBER_RE } from '../../services/marketplaceService';
 import { groupCategories } from '../../services/categoryService';
 import CategoryGlyph, { GroupGlyph } from '../../components/CategoryGlyph';
 import { fmtDate } from '../../utils/time';
@@ -255,7 +255,7 @@ export function TraderStatusBanners({ showBillingLinks = true }) {
       <Banner
         key="pd"
         tone="warn"
-        title={`Your £${rawState.settings.subscriptionPrice} renewal failed. ${days} day${days === 1 ? '' : 's'} left in your grace period.`}
+        title={`Your £${planPrice(rawState, myTrader)} renewal failed. ${days} day${days === 1 ? '' : 's'} left in your grace period.`}
         actions={showBillingLinks && <Link className="lw-btn lw-btn-outline lw-btn-sm" to="/trader/billing">{t('trader.updateCard')}</Link>}
       >
         You still appear in search until the grace period ends, then your profile is paused automatically.
@@ -287,9 +287,9 @@ export function TraderStatusBanners({ showBillingLinks = true }) {
         key="kp"
         tone="info"
         title="Your credentials are being checked."
-        actions={<Link className="lw-btn lw-btn-outline lw-btn-sm" to="/trader/storefront?tab=credentials">{t('trader.tab.credentials')}</Link>}
+        actions={<Link className="lw-btn lw-btn-outline lw-btn-sm" to="/trader/verification">{t('nav.verification')}</Link>}
       >
-        The Verified badge appears on your profile once our team approves your documents, usually within 2 working days.
+        The Verified badge appears and you show in search once AI screening and our verification team approve your documents, usually within 2 working days.
       </Banner>
     );
   }
@@ -299,9 +299,9 @@ export function TraderStatusBanners({ showBillingLinks = true }) {
         key="kr"
         tone="danger"
         title="Verification was rejected."
-        actions={<Link className="lw-btn lw-btn-outline lw-btn-sm" to="/trader/storefront?tab=credentials">{t('trader.upload')}</Link>}
+        actions={<Link className="lw-btn lw-btn-outline lw-btn-sm" to="/trader/verification">{t('nav.verification')}</Link>}
       >
-        Upload a valid trade certificate and insurance schedule to try again.
+        Read the reviewer's note, correct your documents and submit again.
       </Banner>
     );
   }

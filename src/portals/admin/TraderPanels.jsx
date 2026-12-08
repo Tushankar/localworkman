@@ -8,7 +8,11 @@ import { fmtDate, timeAgo } from '../../utils/time';
 import { DOC_TONE, KYC_TONE } from '../../constants/statusTones';
 import { AccountTypeBadge, RoleBadge } from '../../portal/badges';
 import PermissionsDialog from '../../portal/PermissionsDialog';
-import { Badge, ConfirmDialog, EmptyState, Panel } from '../../portal/ui';
+import { Badge, ConfirmDialog, EmptyState, Panel, Switch } from '../../portal/ui';
+import { Link } from 'react-router-dom';
+import { latestPacketFor, packetStage, VERIFICATION_SUBJECTS } from '../../services/enterpriseService';
+import { gradeLabel } from '../../constants/qualifications';
+import { agoText, AiResultBadge, CertStatusBadge, PacketStageBadge } from '../trader/VerificationForm';
 import Strikes from './Strikes';
 
 const COMPANIES_HOUSE = 'https://find-and-update.company-information.service.gov.uk/company/';
@@ -373,6 +377,117 @@ export function TeamPanel({ trader }) {
           setAccessTarget(null);
         }}
       />
+    </Panel>
+  );
+}
+
+/** Spec 4.3: the trader's latest verification packet and their graded certifications */
+export function VerificationPacketPanel({ trader }) {
+  const { rawState: s } = useMarketplace();
+  const packet = latestPacketFor(s, trader.id, ['provider', 'company', 'company_upgrade', 'external_worker']);
+  const stage = packetStage(packet);
+  const certs = trader.certifications || [];
+  return (
+    <Panel
+      title="Verification packet"
+      description={packet ? `${VERIFICATION_SUBJECTS[packet.subject] || packet.subject}, updated ${agoText(packet.updatedAt)}` : 'Two-stage check: AI screening, then manual review.'}
+      actions={<PacketStageBadge stage={stage} />}
+      flush
+      footer={
+        packet ? (
+          <Link to={`/admin/verification/${packet.id}`} className="lw-btn lw-btn-outline lw-btn-sm">
+            Open {packet.id}
+          </Link>
+        ) : null
+      }
+    >
+      {packet && (
+        <div className="pt-panel-body">
+          <dl className="pt-dl">
+            <dt>AI screening</dt>
+            <dd>
+              <AiResultBadge result={packet.aiScreeningResult} />
+            </dd>
+            <dt>Attempts</dt>
+            <dd className="pt-num">{packet.attempts || 1}</dd>
+            {packet.manualReview?.reviewedBy && (
+              <>
+                <dt>Reviewed by</dt>
+                <dd>{packet.manualReview.reviewedBy}</dd>
+              </>
+            )}
+          </dl>
+        </div>
+      )}
+      {!packet && certs.length === 0 ? (
+        <EmptyState icon={FileIcon} title="Nothing submitted yet" text="The provider has not sent verification documents or qualifications." />
+      ) : certs.length === 0 ? (
+        <p className="pt-muted pt-small" style={{ margin: 0, padding: '0 var(--space-lg) var(--space-md)' }}>
+          No certifications on the account.
+        </p>
+      ) : (
+        <div className="pt-table-wrap">
+          <table className="pt-table pt-table--stack">
+            <thead>
+              <tr>
+                <th scope="col">Certification</th>
+                <th scope="col">Grade</th>
+                <th scope="col">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {certs.map((c) => (
+                <tr key={c.id}>
+                  <td data-label="">
+                    <div className="pt-cell-title">
+                      <strong>{c.title}</strong>
+                      {c.issuingCollege && <span>{c.issuingCollege}</span>}
+                    </div>
+                  </td>
+                  <td data-label="Grade">{gradeLabel(c.gradeLevel) || 'Not set'}</td>
+                  <td data-label="Status">
+                    <CertStatusBadge status={c.status} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </Panel>
+  );
+}
+
+/** Admin-promoted placement: feeds the W5 boost in the AI recommendation score */
+export function PromotedPlacementPanel({ trader }) {
+  const { setTraderBoost, can, showToast } = useMarketplace();
+  const [error, setError] = useState('');
+  const allowed = can('ai_rules', 'write');
+  return (
+    <Panel title="Promoted placement">
+      <div className="pt-stack" style={{ gap: 8 }}>
+        <Switch
+          checked={!!trader.boost}
+          disabled={!allowed}
+          label={trader.boost ? 'Promoted in Recommended' : 'Not promoted'}
+          onChange={(on) => {
+            const res = setTraderBoost.silent(trader.id, on);
+            if (res.ok) {
+              setError('');
+              showToast(on ? `${trader.name} promoted` : `Promotion removed from ${trader.name}`);
+            } else setError(res.error);
+          }}
+        />
+        <p className="pt-muted pt-small" style={{ margin: 0 }}>
+          Adds the W5 boost to this provider's AI recommendation score, so they rank higher in the Recommended slot. Ratings, distance and grades still count.
+          {!allowed && ' Only roles that can edit AI rules can change this.'}
+        </p>
+        {error && (
+          <p className="pt-help is-error" role="alert" style={{ margin: 0 }}>
+            {error}
+          </p>
+        )}
+      </div>
     </Panel>
   );
 }

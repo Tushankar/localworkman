@@ -3,21 +3,33 @@ import PricingClaimForm from '../components/pricing/PricingClaimForm';
 import PricingDetailsSections from '../components/pricing/PricingDetailsSections';
 import PricingTiersGrid from '../components/pricing/PricingTiersGrid';
 import { ROUTES } from '../constants/routes';
+import { useMarketplace } from '../hooks/useMarketplace';
 import PublicInnerLayout from '../layouts/PublicInnerLayout';
+import { formatGBP } from '../utils/formatters';
+
+// Annual billing: 16% off the monthly plan price
+const ANNUAL_FACTOR = 0.84;
 
 export default function PricingPage() {
+  const { rawState } = useMarketplace();
   const [billing, setBilling] = useState('monthly');
 
-  const proPrice = billing === 'annual' ? '£42.00' : '£50.00';
-  const proSubnote =
-    billing === 'annual'
-      ? '£504.00 billed annually via Stripe (VAT invoice included)'
-      : 'Billed monthly via Stripe, cancel anytime (VAT invoice included)';
+  // Live plan prices set by the admin (settings.plans), spec 2.2
+  const plans = rawState.settings?.plans || {};
+  const individual = Number(plans.individual ?? rawState.settings?.subscriptionPrice ?? 50);
+  const company = Number(plans.company ?? 120);
+  const annual = billing === 'annual';
+  const shown = (p) => formatGBP(annual ? Math.round(p * ANNUAL_FACTOR * 100) / 100 : p);
+  // Whole-pound prices read better in running text: "£50", not "£50.00"
+  const short = (p) => (Number.isInteger(p) ? `£${p}` : formatGBP(p));
+  const subnote = annual
+    ? 'Billed annually via Stripe, VAT invoice included'
+    : 'Billed monthly via Stripe, cancel anytime, VAT invoice included';
 
   return (
     <PublicInnerLayout
       showStrip
-      stripText="Households search free forever; Trade Pro is £50 per month with 0% commission."
+      stripText={`Customers search free. Individual providers ${short(individual)} a month, companies ${short(company)}, with 0% commission.`}
       stripLinkText="Trust and Safety standards"
       stripLinkTo={ROUTES.TRUST_SAFETY}
     >
@@ -32,7 +44,8 @@ export default function PricingPage() {
           <div className="lw-page-hero-inner">
             <h1 className="lw-hero-h1">Flat monthly pricing for UK trades.</h1>
             <p className="lw-hero-lead">
-              Homeowners search free. Trade Pro is one flat monthly fee.
+              Customers search free. Providers pay one flat monthly fee: {short(individual)} as an
+              individual, {short(company)} as a company.
             </p>
 
             <div className="lw-billing-toggle" role="group" aria-label="Billing frequency">
@@ -58,11 +71,11 @@ export default function PricingPage() {
 
       <main className="lw-main-body has-hero-overlap">
         <div className="lw-container">
-          <PricingTiersGrid proPrice={proPrice} proSubnote={proSubnote} />
+          <PricingTiersGrid individualPrice={shown(individual)} companyPrice={shown(company)} subnote={subnote} />
         </div>
         <PricingClaimForm />
         <div className="lw-container">
-          <PricingDetailsSections />
+          <PricingDetailsSections individualPrice={short(individual)} companyPrice={short(company)} />
         </div>
       </main>
     </PublicInnerLayout>

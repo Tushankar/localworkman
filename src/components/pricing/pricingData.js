@@ -70,14 +70,23 @@ export const COMPARISON_ROWS = [
   },
 ];
 
-export const PRICING_FAQS = [
+/** FAQs with the live plan prices, e.g. pricingFaqs({ individual: '£50', company: '£120' }) */
+export const pricingFaqs = ({ individual, company }) => [
   {
-    q: 'Can I list my UK trade business for free before upgrading?',
-    a: 'Yes. Verified sole traders and limited companies can claim a Free Basic Profile with trading hours, postcode coverage, and reviews, and upgrade to Trade Pro anytime.',
+    q: 'What do the two provider plans include?',
+    a: `Individual Service Provider (${individual}/month) gives a sole trader a verified storefront, grade badges, local lead visibility, a CRM pipeline and Klarna invoicing. Company Account (${company}/month) adds multi-worker dispatch, hiring platform traders, onboarding external staff, internal pricing, a private community chat, corporate analytics and HMRC VAT reporting.`,
+  },
+  {
+    q: 'Can I upgrade from Individual to Company later?',
+    a: 'Yes, in one step from Billing. Stripe charges only the prorated difference for the days left in your current month, then you pay the Company price from your next renewal. Our team verifies your company documents, and your ratings, reviews and job history move across.',
   },
   {
     q: 'Are there per-lead charges or hidden commission fees?',
-    a: 'No. Homeowners search free of charge, and Trade Pro members pay one flat monthly subscription (£50/month rolling or £42/month billed annually) with 0% commission.',
+    a: `No. Customers search and request quotes free. Providers pay one flat monthly subscription (${individual} or ${company}) with 0% commission and no lead fees.`,
+  },
+  {
+    q: 'I work for a company on Local Workman. Do I need my own plan?',
+    a: 'No. When a company onboards you as external staff, your account is created and sponsored by them, so there is nothing to pay while you work through that company.',
   },
   {
     q: 'Do I receive HMRC-compliant VAT invoices?',
@@ -85,6 +94,6 @@ export const PRICING_FAQS = [
   },
   {
     q: 'How does Klarna settle customer invoices?',
-    a: 'When a homeowner accepts a fixed-price quote, they can pay via Klarna Pay Now, Pay in 30 Days, or Pay in 3 interest-free instalments while you are paid in full in GBP.',
+    a: 'When a customer accepts a fixed-price quote, they can pay via Klarna Pay Now, Pay in 30 Days, or Pay in 3 interest-free instalments while you are paid in full in GBP.',
   },
 ];

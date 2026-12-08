@@ -413,6 +413,7 @@ export const SEED_REVIEW_DISPUTES = () => [
     providerId: 't6',
     mediatorId: null,
     aiFlagReason: '2★ rating is at or below the 3★ mediation threshold',
+    originalReview: { rating: 2, text: 'Fence looks fine but they left the old panels and rubble in the garden, and I had to chase twice. Not what was agreed.', at: isoAgo({ days: 1 }) },
     status: 'open',
     openedAt: isoAgo({ days: 1 }),
     mediationTranscript: [

@@ -5,14 +5,18 @@ import { ListIcon, PinIcon, SlidersIcon, XIcon } from '../components/Icons';
 import SearchFiltersSidebar from '../components/search/SearchFiltersSidebar';
 import SearchMapRail from '../components/search/SearchMapRail';
 import SearchMapWorkspace from '../components/search/SearchMapWorkspace';
+import SearchRecommended, { pickRecommended } from '../components/search/SearchRecommended';
 import SearchResultCard from '../components/search/SearchResultCard';
 import {
-  ACCREDITATIONS,
   DEFAULT_RADIUS,
   FAST_REPLY_MINS,
+  MIN_CERT_OPTIONS,
   RADIUS_MAX,
+  REGISTRATIONS,
   SORT_NOTES,
-  matchesAccreditation,
+  isMinCertValue,
+  matchesRegistrations,
+  meetsMinCert,
   nextRadiusPreset,
   parseCalloutNumber,
 } from '../components/search/searchUtils';
@@ -20,9 +24,10 @@ import { ROUTES, searchPath } from '../constants/routes';
 import { useMarketplace } from '../hooks/useMarketplace';
 import PublicInnerLayout from '../layouts/PublicInnerLayout';
 import { useStickyColumns } from '../portal/useStickyColumns';
-import { computeAIScore } from '../services/aiMatchService';
+import { scoreWithPolicy } from '../services/aiMatchService';
 import { traderMatchesTerm } from '../services/categoryService';
 import { detectNearestUKHub } from '../utils/geolocation';
+import '../styles/v2-discovery.css';
 
 // The map column beside the list only fits when the page is wide enough
 const RAIL_QUERY = '(min-width: 1320px)';
@@ -45,7 +50,7 @@ const capitalise = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
 export default function SearchPage() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const { state, setCity, setRadius, showToast, t } = useMarketplace();
+  const { state, rawState, setCity, setRadius, showToast, t } = useMarketplace();
   const typeParam = searchParams.get('type');
   const accountType =
     typeParam === 'sole_trader' || typeParam === 'company' ? typeParam : 'all';
@@ -64,13 +69,39 @@ export default function SearchPage() {
     [setSearchParams]
   );
 
+  // Certification filters live in the URL so a filtered search can be shared:
+  // ?cert=nvq3&reg=gas-safe,niceic
+  const certParam = searchParams.get('cert');
+  const minCert = isMinCertValue(certParam) ? certParam : 'any';
+  const regParam = searchParams.get('reg') || '';
+  const registrations = useMemo(
+    () => regParam.split(',').filter((id) => REGISTRATIONS.some((r) => r.id === id)),
+    [regParam]
+  );
+  const setFilterParam = useCallback(
+    (key, value) =>
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          if (!value || value === 'any') next.delete(key);
+          else next.set(key, value);
+          return next;
+        },
+        { replace: true }
+      ),
+    [setSearchParams]
+  );
+  const setMinCert = useCallback((value) => setFilterParam('cert', value), [setFilterParam]);
+  const setRegistrations = useCallback(
+    (ids) => setFilterParam('reg', ids.join(',')),
+    [setFilterParam]
+  );
+
   const [queryTerm, setQueryTerm] = useState(searchParams.get('q') || '');
   const [viewMode, setViewMode] = useState(
     searchParams.get('view') === 'map' ? 'map' : 'list'
   );
   const [sortMode, setSortMode] = useState('recommended');
-  const [verifiedOnly, setVerifiedOnly] = useState(false);
-  const [accreditations, setAccreditations] = useState([]);
   const [minRating, setMinRating] = useState(0);
   const [fastReply, setFastReply] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -112,10 +143,18 @@ export default function SearchPage() {
     [state.traders, rad]
   );
 
-  const accreditationCounts = useMemo(() => {
+  const registrationCounts = useMemo(() => {
     const counts = {};
-    ACCREDITATIONS.forEach((a) => {
-      counts[a.id] = inRadius.filter((tr) => a.match.test(tr.cert || '')).length;
+    REGISTRATIONS.forEach((r) => {
+      counts[r.id] = inRadius.filter((tr) => matchesRegistrations(tr, [r.id])).length;
+    });
+    return counts;
+  }, [inRadius]);
+
+  const minCertCounts = useMemo(() => {
+    const counts = {};
+    MIN_CERT_OPTIONS.forEach((o) => {
+      counts[o.value] = inRadius.filter((tr) => meetsMinCert(tr, o.value)).length;
     });
     return counts;
   }, [inRadius]);
@@ -123,8 +162,8 @@ export default function SearchPage() {
   const { list, usedFallback } = useMemo(() => {
     const kw = queryTerm.trim().toLowerCase();
     const filtered = inRadius
-      .filter((tr) => !verifiedOnly || tr.verified)
-      .filter((tr) => matchesAccreditation(tr, accreditations))
+      .filter((tr) => meetsMinCert(tr, minCert))
+      .filter((tr) => matchesRegistrations(tr, registrations))
       .filter((tr) => !minRating || (tr.reviews > 0 && tr.rating >= minRating))
       .filter((tr) => !fastReply || tr.avgReplyMins <= FAST_REPLY_MINS)
       .filter((tr) => accountType === 'all' || tr.accountType === accountType);
@@ -136,10 +175,11 @@ export default function SearchPage() {
     const fallback = Boolean(kw) && exactList.length === 0 && filtered.length > 0;
     const baseList = fallback ? filtered : exactList;
 
-    const ranked = baseList.map((tr) => ({
-      ...tr,
-      rankScore: computeAIScore(tr, rad, queryTerm).pct,
-    }));
+    // Ranked with the admin's live recommendation policy (weights + rules)
+    const ranked = baseList.map((tr) => {
+      const ai = scoreWithPolicy(rawState, tr, rad, queryTerm);
+      return { ...tr, ai, rankScore: ai.pct };
+    });
 
     if (sortMode === 'recommended') ranked.sort((a, b) => b.rankScore - a.rankScore);
     else if (sortMode === 'distance') ranked.sort((a, b) => a.distance - b.distance);
@@ -150,7 +190,10 @@ export default function SearchPage() {
     }
 
     return { list: ranked, usedFallback: fallback };
-  }, [state, inRadius, rad, verifiedOnly, accreditations, minRating, fastReply, queryTerm, sortMode, accountType]);
+  }, [state, rawState, inRadius, rad, minCert, registrations, minRating, fastReply, queryTerm, sortMode, accountType]);
+
+  // Ad-style slots above the list: promoted providers first, then the AI's top picks
+  const recommended = useMemo(() => (list.length >= 2 ? pickRecommended(list) : []), [list]);
 
   const selectedTrader =
     selectedPin === null ? null : list.find((tr) => tr.id === selectedPin) || list[0] || null;
@@ -164,12 +207,12 @@ export default function SearchPage() {
   const showRail = wide && viewMode === 'list' && list.length > 0;
   useStickyColumns(layoutRef, `${viewMode}-${list.length}-${showRail}`, '.lw-header');
 
-  const toggleAccreditation = useCallback(
+  const toggleRegistration = useCallback(
     (id) =>
-      setAccreditations((prev) =>
-        prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+      setRegistrations(
+        registrations.includes(id) ? registrations.filter((x) => x !== id) : [...registrations, id]
       ),
-    []
+    [registrations, setRegistrations]
   );
 
   const activeFilters = useMemo(
@@ -180,20 +223,20 @@ export default function SearchPage() {
           label: `“${queryTerm.trim()}”`,
           clear: () => setQueryTerm(''),
         },
-        ...accreditations.map((id) => ({
-          key: `acc-${id}`,
-          label: ACCREDITATIONS.find((a) => a.id === id)?.label || id,
-          clear: () => toggleAccreditation(id),
+        minCert !== 'any' && {
+          key: `cert-${minCert}`,
+          label: MIN_CERT_OPTIONS.find((o) => o.value === minCert)?.label || minCert,
+          clear: () => setMinCert('any'),
+        },
+        ...registrations.map((id) => ({
+          key: `reg-${id}`,
+          label: REGISTRATIONS.find((r) => r.id === id)?.label || id,
+          clear: () => toggleRegistration(id),
         })),
         minRating > 0 && {
           key: 'rating',
           label: `${minRating}+ rating`,
           clear: () => setMinRating(0),
-        },
-        verifiedOnly && {
-          key: 'verified',
-          label: 'Verified only',
-          clear: () => setVerifiedOnly(false),
         },
         accountType !== 'all' && {
           key: 'type',
@@ -210,16 +253,22 @@ export default function SearchPage() {
           clear: () => setFastReply(false),
         },
       ].filter(Boolean),
-    [queryTerm, accreditations, minRating, verifiedOnly, accountType, fastReply, t, toggleAccreditation, setAccountType]
+    [queryTerm, minCert, registrations, minRating, accountType, fastReply, t, toggleRegistration, setMinCert, setAccountType]
   );
 
   const resetFilters = () => {
     setQueryTerm('');
-    setAccreditations([]);
     setMinRating(0);
-    setVerifiedOnly(false);
     setFastReply(false);
-    setAccountType('all');
+    // One URL update for every filter held in the URL
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        ['type', 'cert', 'reg'].forEach((k) => next.delete(k));
+        return next;
+      },
+      { replace: true }
+    );
     setRadius(DEFAULT_RADIUS);
   };
 
@@ -249,16 +298,16 @@ export default function SearchPage() {
       toggle: () => setMinRating(minRating === 4.5 ? 0 : 4.5),
     },
     {
-      key: 'acc-gas-safe',
+      key: 'reg-gas-safe',
       label: 'Gas Safe registered',
-      on: accreditations.includes('gas-safe'),
-      toggle: () => toggleAccreditation('gas-safe'),
+      on: registrations.includes('gas-safe'),
+      toggle: () => toggleRegistration('gas-safe'),
     },
     {
-      key: 'verified',
-      label: 'Verified only',
-      on: verifiedOnly,
-      toggle: () => setVerifiedOnly((v) => !v),
+      key: 'cert-nvq3',
+      label: 'NVQ Level 3 or higher',
+      on: minCert === 'nvq3',
+      toggle: () => setMinCert(minCert === 'nvq3' ? 'any' : 'nvq3'),
     },
     {
       key: 'reply',
@@ -444,11 +493,12 @@ export default function SearchPage() {
               onAccountTypeChange={setAccountType}
               minRating={minRating}
               onMinRatingChange={setMinRating}
-              accreditations={accreditations}
-              accreditationCounts={accreditationCounts}
-              onToggleAccreditation={toggleAccreditation}
-              verifiedOnly={verifiedOnly}
-              onVerifiedOnlyChange={setVerifiedOnly}
+              minCert={minCert}
+              minCertCounts={minCertCounts}
+              onMinCertChange={setMinCert}
+              registrations={registrations}
+              registrationCounts={registrationCounts}
+              onToggleRegistration={toggleRegistration}
               fastReply={fastReply}
               onFastReplyChange={setFastReply}
               resultCount={list.length}
@@ -497,10 +547,17 @@ export default function SearchPage() {
                   </div>
                 </div>
               ) : viewMode === 'list' ? (
+                <>
+                {recommended.length > 0 && (
+                  <SearchRecommended items={recommended} />
+                )}
                 <div className="lw-results">
                   <div className="lw-results-bar">
                     <span>
                       Showing <strong>1 to {list.length}</strong> of {list.length}
+                      <span className="dv-verified-note">
+                        <span aria-hidden="true"> · </span>All providers are ID-checked and verified
+                      </span>
                     </span>
                     <span>{SORT_NOTES[sortMode]}</span>
                   </div>
@@ -527,6 +584,7 @@ export default function SearchPage() {
                     )}
                   </div>
                 </div>
+                </>
               ) : (
                 <SearchMapWorkspace
                   city={state.city}

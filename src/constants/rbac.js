@@ -81,8 +81,10 @@ export const ADMIN_ROUTE_MODULE = [
   ['/admin/staff', 'staff'],
   ['/admin/hierarchy', 'staff'],
   ['/admin/audit', 'audit'],
-  ['/admin', 'dashboard'],
 ];
 
-export const moduleForAdminPath = (pathname) =>
-  ADMIN_ROUTE_MODULE.filter(([p]) => pathname === p || pathname.startsWith(`${p}/`)).sort((a, b) => b[0].length - a[0].length)[0]?.[1] || 'dashboard';
+/** Module guarding an admin path; null for pages every staff member can open (notifications, messages) */
+export const moduleForAdminPath = (pathname) => {
+  if (pathname === '/admin' || pathname === '/admin/') return 'dashboard';
+  return ADMIN_ROUTE_MODULE.filter(([p]) => pathname === p || pathname.startsWith(`${p}/`)).sort((a, b) => b[0].length - a[0].length)[0]?.[1] || null;
+};

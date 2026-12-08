@@ -275,7 +275,24 @@ function ActionPanel({ job, onAnswer }) {
               <PayoutBadge status={ps} />
             </dd>
             <dt>Review</dt>
-            <dd>{job.review ? `${job.review.rating} of 5` : 'Not yet reviewed'}</dd>
+            <dd>
+              {!job.review ? (
+                'Not yet reviewed'
+              ) : ['PENDING_MEDIATION', 'REVISION_ALLOWED'].includes(job.review.status) ? (
+                <span className="tu-row" style={{ gap: 6, flexWrap: 'wrap' }}>
+                  {job.review.rating} of 5, held for mediation
+                  {job.review.disputeId && (
+                    <Link className="tu-link" to={`/trader/mediation/${job.review.disputeId}`}>
+                      Open room {job.review.disputeId}
+                    </Link>
+                  )}
+                </span>
+              ) : job.review.status === 'removed' ? (
+                'Removed after mediation'
+              ) : (
+                `${job.review.rating} of 5${job.review.revised ? ', revised after mediation' : ''}`
+              )}
+            </dd>
           </dl>
           <div className="tj-actions">
             <button type="button" className="lw-btn lw-btn-outline tu-btn-block" onClick={() => downloadInvoicePDF(job, myTrader, rawState.settings.vatRate)}>

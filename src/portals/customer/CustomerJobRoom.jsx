@@ -13,6 +13,8 @@ import { fmtDate, fmtDateTime } from '../../utils/time';
 import KlarnaCheckout from './KlarnaCheckout';
 import { JobTrack } from './JobProgress';
 import { useStickyColumns } from '../../portal/useStickyColumns';
+import { reviewStatusOf, ReviewStatusBadge } from '../../portal/mediation/reviewStatus';
+import '../../styles/v2-mediation.css';
 
 // ---------- dialogs ----------
 
@@ -161,17 +163,56 @@ function ReviewPanel({ job, trader }) {
   const [rating, setRating] = useState(0);
   const [text, setText] = useState('');
   const [error, setError] = useState('');
+  const [justHeld, setJustHeld] = useState(false);
   const reply = trader?.reviewReplies?.[job.id];
 
   if (job.review) {
+    // Negative reviews are held for a three-party mediation before they publish (spec 4.7B.2)
+    const st = reviewStatusOf(job.review);
+    const room = job.review.disputeId ? `/customer/mediation/${job.review.disputeId}` : null;
+    const roomLink = (label) =>
+      room && (
+        <Link to={room} className="lw-btn lw-btn-outline lw-btn-sm">
+          {label}
+        </Link>
+      );
     return (
-      <Panel title="Your verified review" id="review">
+      <Panel
+        title={st === 'published' ? 'Your verified review' : st === 'removed' ? 'Your review (not published)' : 'Your review (not yet published)'}
+        actions={st !== 'published' && <ReviewStatusBadge review={job.review} />}
+        id="review"
+      >
         <div className="pt-stack pt-stack--tight">
+          {st === 'PENDING_MEDIATION' && (
+            <Banner title={`${justHeld ? 'Thanks. ' : ''}Your review is with a mediator before it is published`} actions={roomLink('Open mediation room')}>
+              Reviews of 3 stars or fewer, or that describe a complaint, get a short mediation with {job.traderName}. A Local Workman mediator reads the evidence and decides impartially.
+            </Banner>
+          )}
+          {st === 'REVISION_ALLOWED' && (
+            <Banner tone="warn" title="The mediator has invited you to revise your review" actions={roomLink('Revise review')}>
+              Change the rating or the wording in the mediation room. The revised review publishes straight away.
+            </Banner>
+          )}
+          {st === 'removed' && (
+            <Banner tone="warn" title="Your review was removed after mediation" actions={roomLink('See the decision')}>
+              It is not shown publicly and does not count towards {job.traderName}&rsquo;s rating.
+            </Banner>
+          )}
           <div className="pt-row">
             <Stars value={job.review.rating} />
-            <span className="pt-muted pt-small">{fmtDate(job.review.at)}</span>
+            <span className="pt-muted pt-small">{fmtDate(job.review.revisedAt || job.review.at)}</span>
           </div>
           <p style={{ margin: 0 }}>{job.review.text}</p>
+          {(job.review.technician || job.review.revised) && (
+            <p className="md-review-meta">
+              {job.review.technician && (
+                <>
+                  Work by <b>{job.review.technician}</b>
+                </>
+              )}
+              {job.review.revised && `${job.review.technician ? ', revised' : 'Revised'} after mediation`}
+            </p>
+          )}
           {reply && (
             <div className="cu-reply">
               <span className="pt-strong">Reply from {job.traderName}</span>
@@ -189,6 +230,8 @@ function ReviewPanel({ job, trader }) {
     if (text.trim().length < 10) return setError('Write a sentence or two about the work.');
     const res = submitReview.silent(job.id, { rating, text });
     if (!res.ok) setError(res.error);
+    else if (res.result?.status === 'PENDING_MEDIATION') setJustHeld(true);
+    // A held review re-renders this panel in its "with a mediator" state, with the room link
     return undefined;
   };
 
@@ -205,7 +248,12 @@ function ReviewPanel({ job, trader }) {
             ))}
           </div>
         </fieldset>
-        <Field label="Your review" error={error} htmlFor="cu-review">
+        <Field
+          label="Your review"
+          error={error}
+          help="Reviews of 3 stars or fewer, or that describe a complaint, go to a short mediation before they publish."
+          htmlFor="cu-review"
+        >
           {(a) => <textarea {...a} id="cu-review" className="lw-textarea" rows={4} value={text} onChange={(e) => setText(e.target.value)} />}
         </Field>
         <button type="submit" className="lw-btn lw-btn-primary" style={{ alignSelf: 'flex-start' }}>

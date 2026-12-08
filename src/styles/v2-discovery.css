@@ -1,0 +1,386 @@
+/* v2 discovery: certification search, Recommended slots, notification
+   preference matrix and the Individual → Company upgrade (spec 4.1, 4.2, 4.6).
+   Tokens only, so dark mode follows tokens.css. Prefix: dv- */
+
+/* ---------- Search: tags and the quiet verified note ---------- */
+.dv-verified-note {
+  color: var(--color-muted);
+}
+.dv-tag {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  padding: 0 6px;
+  border: var(--rule-hair) solid var(--color-rule-strong);
+  border-radius: var(--radius-tag);
+  background: transparent;
+  color: var(--color-ink-2);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 1.6;
+  white-space: nowrap;
+}
+.dv-tag.is-promoted {
+  border-color: color-mix(in oklch, var(--color-warn) 50%, transparent);
+  color: var(--color-warn);
+}
+.dv-tag.is-reco {
+  border-color: color-mix(in oklch, var(--color-accent) 45%, transparent);
+  color: var(--color-accent);
+}
+
+/* ---------- Search: Recommended slots (ad-style, above the list) ---------- */
+.dv-reco {
+  margin-bottom: var(--space-sm);
+  background: var(--color-paper);
+  border: var(--rule-hair) solid var(--color-rule);
+  border-radius: var(--radius-sm);
+}
+.dv-reco-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2xs) var(--space-sm);
+  padding: 8px var(--space-md);
+  border-bottom: var(--rule-hair) solid var(--color-rule);
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  background: var(--color-paper-2);
+}
+.dv-reco-head h2 {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  color: var(--color-ink);
+}
+.dv-reco-note {
+  font-size: 0.75rem;
+  color: var(--color-muted);
+}
+.dv-reco-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.dv-reco-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2xs) var(--space-md);
+  padding: 10px var(--space-md);
+}
+.dv-reco-item + .dv-reco-item {
+  border-top: var(--rule-hair) solid var(--color-rule);
+}
+.dv-reco-main {
+  min-width: 0;
+}
+.dv-reco-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+.dv-reco-name {
+  font-family: var(--font-display);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--color-ink);
+  text-decoration: none;
+}
+.dv-reco-name:hover {
+  color: var(--color-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.dv-reco-cat {
+  font-size: 0.75rem;
+  color: var(--color-muted);
+}
+.dv-reco-reason {
+  margin: 3px 0 0;
+  font-size: var(--text-xs);
+  color: var(--color-ink-2);
+  overflow-wrap: anywhere;
+}
+.dv-reco-side {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+.dv-reco-rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.dv-reco-reviews {
+  font-size: 0.75rem;
+  color: var(--color-muted);
+  white-space: nowrap;
+}
+@media (max-width: 640px) {
+  .dv-reco-item {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dv-reco-side {
+    justify-content: space-between;
+  }
+  .dv-verified-note {
+    display: block;
+  }
+  .dv-verified-note > [aria-hidden] {
+    display: none;
+  }
+}
+
+/* ---------- Notification preference matrix ---------- */
+.dv-np {
+  container-type: inline-size;
+  min-width: 0;
+}
+.dv-np-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-xs) var(--space-sm);
+  margin-bottom: var(--space-xs);
+}
+.dv-np-hint {
+  font-size: 0.75rem;
+  color: var(--color-muted);
+}
+.dv-np-bar .lw-btn[aria-pressed="true"] {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+.dv-np-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-xs);
+}
+.dv-np-table th,
+.dv-np-table td {
+  padding: 7px var(--space-xs);
+  border-top: var(--rule-hair) solid var(--color-rule);
+  text-align: start;
+  vertical-align: middle;
+}
+.dv-np-table thead th {
+  border-top: 0;
+  padding-block: 4px 6px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-muted);
+}
+.dv-np-table th.dv-np-ch,
+.dv-np-td {
+  width: 76px;
+  text-align: center;
+}
+.dv-np-td--all,
+.dv-np-table thead th:last-child {
+  border-inline-start: var(--rule-hair) solid var(--color-rule);
+}
+.dv-np-cat {
+  font-weight: 400;
+}
+.dv-np-cat-name {
+  display: block;
+  font-weight: 600;
+  color: var(--color-ink);
+}
+.dv-np-cat-help {
+  display: block;
+  margin-top: 1px;
+  font-size: 0.75rem;
+  color: var(--color-muted);
+  line-height: 1.35;
+}
+.dv-np-check {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 32px;
+  min-height: 28px;
+  cursor: pointer;
+}
+.dv-np-check input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--color-accent-fill);
+  cursor: pointer;
+}
+.dv-np-check input:disabled {
+  cursor: not-allowed;
+}
+.dv-np-check input:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+/* Channel name inside each cell: only shown once the rows stack */
+.dv-np-cell-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Narrow containers (phones, the sign-up modal): each category becomes a block */
+@container (max-width: 520px) {
+  .dv-np-table thead {
+    display: none;
+  }
+  .dv-np-table,
+  .dv-np-table tbody {
+    display: block;
+  }
+  .dv-np-table tr {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: var(--space-xs) 0;
+    border-top: var(--rule-hair) solid var(--color-rule);
+  }
+  .dv-np-table th,
+  .dv-np-table td {
+    padding: 0;
+    border: 0;
+  }
+  .dv-np-table th.dv-np-cat {
+    flex: 1 1 100%;
+    margin-bottom: 2px;
+  }
+  .dv-np-td,
+  .dv-np-td--all {
+    width: auto;
+    border: 0;
+  }
+  .dv-np-check {
+    min-height: 32px;
+    padding: 0 10px;
+    border: var(--rule-hair) solid var(--color-rule-strong);
+    border-radius: var(--radius-btn);
+    font-size: 0.8125rem;
+    color: var(--color-ink-2);
+  }
+  .dv-np-check:has(input:checked) {
+    border-color: var(--color-accent);
+    color: var(--color-ink);
+  }
+  .dv-np-check:has(input:disabled) {
+    opacity: 0.7;
+  }
+  .dv-np-cell-label {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+  }
+}
+
+/* Sign-up choice: "All channels" or "Choose per category" */
+.dv-nc .dv-np {
+  margin-top: var(--space-sm);
+}
+.dv-nc--modal {
+  margin-bottom: 14px;
+}
+.dv-nc--modal .pt-choices--row {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* ---------- Notifications page ---------- */
+.dv-notif-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs);
+}
+.dv-notif-cat {
+  width: auto;
+  min-width: 0;
+  max-width: 220px;
+  min-height: 32px;
+  height: 32px;
+  font-size: var(--text-xs);
+}
+.dv-notif-meta {
+  font-size: 0.75rem;
+  color: var(--color-muted);
+}
+
+/* ---------- Billing: plan price, upgrade offer, flags ---------- */
+.dv-price strong {
+  font-weight: 700;
+  color: var(--color-ink);
+}
+.dv-price small {
+  margin-inline-start: 2px;
+  font-size: 0.75rem;
+  color: var(--color-muted);
+}
+.dv-inv-desc {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--color-muted);
+}
+.dv-upg {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: var(--space-md) var(--space-lg);
+  align-items: start;
+}
+.dv-upg-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
+  gap: 6px var(--space-md);
+  font-size: var(--text-xs);
+  color: var(--color-ink-2);
+}
+.dv-upg-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+.dv-upg-list svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--color-success);
+}
+.dv-upg-quote {
+  font-size: var(--text-xs);
+}
+.dv-upg-text {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--color-ink-2);
+}
+.dv-flag-list {
+  margin: var(--space-xs) 0 0;
+  padding-inline-start: 1.1em;
+  font-size: var(--text-xs);
+  color: var(--color-warn);
+}
+.dv-flag-list li + li {
+  margin-top: 2px;
+}
+.dv-file {
+  padding-block: 5px;
+  font-size: var(--text-xs);
+}
+@media (max-width: 760px) {
+  .dv-upg {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

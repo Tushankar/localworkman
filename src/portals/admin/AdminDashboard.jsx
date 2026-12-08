@@ -1,10 +1,10 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import { ChevronRight, CircleAlert, Scale, ShieldAlert, Store } from 'lucide-react';
+import { AlertIcon, ChevronRightIcon, ModerationIcon, ScaleIcon, StoreIcon } from '../../components/Icons';
 import { JOB_STAGES } from '../../constants/defaultState';
 import { useMarketplace } from '../../hooks/useMarketplace';
-import { ACCOUNT_TYPES, effectiveSubscription, isTraderListed } from '../../services/marketplaceService';
+import { ACCOUNT_TYPES, effectiveSubscription, isTraderListed, planPrice } from '../../services/marketplaceService';
 import { formatGBP, formatNumberGB } from '../../utils/formatters';
 import { daysBetween } from '../../utils/time';
 import { Badge, EmptyState, PageHead, Panel, SkeletonRows, StatRow, useLoad } from '../../portal/ui';
@@ -33,6 +33,8 @@ export default function AdminDashboard() {
     const subs = s.traders.map((tr) => ({ tr, sub: effectiveSubscription(tr, s.settings) }));
     const billing = subs.filter((x) => ['active', 'past_due'].includes(x.sub));
     const subscribed = s.analytics.baseTraders + billing.length;
+    // Each subscriber pays their own plan (Tier 1 individual / Tier 2 company); the synthetic base is priced at Tier 1
+    const mrr = s.analytics.baseTraders * planPrice(s, null) + sum(billing, (x) => planPrice(s, x.tr));
     const customers = s.analytics.baseCustomers + s.users.filter((u) => u.role === 'customer' && u.status === 'active').length;
     const paid30 = s.jobs.filter((j) => j.klarna?.status === 'PAID' && j.klarna.paidAt && daysBetween(j.klarna.paidAt) <= 30);
     const gmv = s.analytics.baseKlarnaGMV + sum(paid30, (j) => j.invoice?.amount);
@@ -60,16 +62,16 @@ export default function AdminDashboard() {
     const health = ['active', 'past_due', 'paused', 'incomplete', 'canceled'].map((k) => ({ k, n: subs.filter((x) => x.sub === k).length }));
 
     const attention = [
-      ...s.traders.filter((tr) => tr.kyc === 'pending').map((tr) => ({ icon: Store, text: `${tr.name} is waiting for KYC review`, to: `/admin/traders/${tr.id}`, tone: 'warn', tag: 'KYC' })),
-      ...openFlags.map((f) => ({ icon: ShieldAlert, text: `${f.id}: ${f.category} by ${f.user}`, to: '/admin/moderation', tone: 'danger', tag: 'Flag' })),
-      ...openDisputes.map((j) => ({ icon: Scale, text: `${j.dispute.id} on ${j.id}, raised by the ${j.dispute.raisedBy}`, to: '/admin/disputes', tone: 'danger', tag: 'Dispute' })),
-      ...subs.filter((x) => x.sub === 'past_due' || x.sub === 'paused').map((x) => ({ icon: CircleAlert, text: `${x.tr.name} subscription is ${subLabel(x.sub).toLowerCase()}`, to: `/admin/traders/${x.tr.id}`, tone: 'warn', tag: 'Billing' })),
+      ...s.traders.filter((tr) => tr.kyc === 'pending').map((tr) => ({ icon: StoreIcon, text: `${tr.name} is waiting for KYC review`, to: `/admin/traders/${tr.id}`, tone: 'warn', tag: 'KYC' })),
+      ...openFlags.map((f) => ({ icon: ModerationIcon, text: `${f.id}: ${f.category} by ${f.user}`, to: '/admin/moderation', tone: 'danger', tag: 'Flag' })),
+      ...openDisputes.map((j) => ({ icon: ScaleIcon, text: `${j.dispute.id} on ${j.id}, raised by the ${j.dispute.raisedBy}`, to: '/admin/disputes', tone: 'danger', tag: 'Dispute' })),
+      ...subs.filter((x) => x.sub === 'past_due' || x.sub === 'paused').map((x) => ({ icon: AlertIcon, text: `${x.tr.name} subscription is ${subLabel(x.sub).toLowerCase()}`, to: `/admin/traders/${x.tr.id}`, tone: 'warn', tag: 'Billing' })),
     ];
 
     const byType = Object.keys(ACCOUNT_TYPES).map((k) => ({ k, n: s.traders.filter((tr) => (tr.accountType || 'sole_trader') === k).length }));
     const seats = s.users.filter((u) => u.role === 'trader' && u.status !== 'removed').length;
 
-    return { byType, seats, subscribed, inGrace: subs.filter((x) => x.sub === 'past_due').length, customers, gmv, openFlags, openDisputes, counts, regional, health, attention };
+    return { byType, seats, subscribed, mrr, inGrace: subs.filter((x) => x.sub === 'past_due').length, customers, gmv, openFlags, openDisputes, counts, regional, health, attention };
   }, [s, subLabel]);
 
   const maxArea = Math.max(1, ...m.regional.map((r) => r.jobs));
@@ -80,7 +82,7 @@ export default function AdminDashboard() {
       <StatRow
         items={[
           { label: t('admin.subscribedTraders'), value: formatNumberGB(m.subscribed), sub: m.inGrace ? `${m.inGrace} in grace` : null },
-          { label: t('admin.mrr'), value: formatGBP(m.subscribed * s.settings.subscriptionPrice).replace('.00', '') },
+          { label: t('admin.mrr'), value: formatGBP(m.mrr).replace('.00', '') },
           { label: t('admin.activeCustomers'), value: formatNumberGB(m.customers) },
           { label: t('admin.gmv'), value: formatGBP(m.gmv).replace('.00', '') },
           { label: t('admin.openFlags'), value: m.openFlags.length },
@@ -169,10 +171,10 @@ export default function AdminDashboard() {
                 {m.attention.map((a, i) => (
                   <li key={i}>
                     <Link to={a.to} className="ad-list-link">
-                      <a.icon size={16} strokeWidth={1.75} />
+                      <a.icon size={16} strokeWidth={1.65} />
                       <span className="ad-list-text">{a.text}</span>
                       <Badge tone={a.tone}>{a.tag}</Badge>
-                      <ChevronRight size={14} strokeWidth={1.75} />
+                      <ChevronRightIcon size={14} strokeWidth={1.75} />
                     </Link>
                   </li>
                 ))}

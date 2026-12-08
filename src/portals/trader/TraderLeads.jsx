@@ -221,7 +221,7 @@ export default function TraderLeads() {
                         const urgent = isEmergency(j.urgency) || isUrgentToday(j.urgency);
                         return (
                           <tr key={j.id} className="is-clickable" onClick={(e) => !['A', 'SELECT', 'OPTION'].includes(e.target.tagName) && navigate(`/trader/jobs/${j.id}`)}>
-                            <td data-label="" style={{ minWidth: 280 }}>
+                            <td data-label="" style={{ minWidth: 220, maxWidth: 340 }}>
                               <div className="pt-cell-title">
                                 <Link to={`/trader/jobs/${j.id}`}>{j.title}</Link>
                                 <span className="tu-row" style={{ flexWrap: 'wrap', gap: 6 }}>
@@ -231,9 +231,9 @@ export default function TraderLeads() {
                                 </span>
                               </div>
                             </td>
-                            <td data-label="Customer">
+                            <td data-label="Customer" style={{ minWidth: 140 }}>
                               <div className="pt-cell-title">
-                                <span className="tu-strong" style={{ fontWeight: 400, fontSize: 14 }}>
+                                <span className="tu-strong" style={{ fontWeight: 500, fontSize: 14, whiteSpace: 'nowrap' }}>
                                   {j.customer}
                                 </span>
                                 <span>{j.postcode}</span>
@@ -249,7 +249,7 @@ export default function TraderLeads() {
                               </div>
                             </td>
                             {showAssign && (
-                              <td data-label="Assigned to" className="tu-mid" style={{ minWidth: 168 }} onClick={(e) => e.stopPropagation()}>
+                              <td data-label="Assigned to" style={{ minWidth: 164 }} onClick={(e) => e.stopPropagation()}>
                                 <label htmlFor={`as-${j.id}`} className="visually-hidden">
                                   Assign {j.id}
                                 </label>
@@ -263,10 +263,10 @@ export default function TraderLeads() {
                                 </select>
                               </td>
                             )}
-                            <td data-label="Invoice" className="tu-nowrap">
+                            <td data-label="Invoice" className="tu-nowrap" style={{ minWidth: 120 }}>
                               {inv || <span className="tu-faint">None</span>}
                             </td>
-                            <td data-label="Last activity" className="num tu-faint">
+                            <td data-label="Last activity" className="num tu-faint tu-nowrap">
                               {timeAgo(j.updatedAt)}
                             </td>
                           </tr>

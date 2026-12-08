@@ -13,6 +13,7 @@ import { KlarnaBadge, PayoutBadge } from '../../portal/badges';
 import { Badge, Banner, ConfirmDialog, Field, Panel, StageProgress, Timeline } from '../../portal/ui';
 import '../../styles/trader-room.css';
 import { NotFound } from './adminKit';
+import { ReviewStatusBadge } from '../../portal/mediation/reviewStatus';
 import { assigneeName } from './JobsTable';
 
 const ALL_STAGES = [...JOB_STAGES, ...CLOSED_STAGES.filter((x) => !JOB_STAGES.includes(x))];
@@ -229,11 +230,23 @@ export default function AdminJobDetail() {
             <Timeline items={(job.timeline || []).map((e) => ({ text: e.text.replace(/ — /g, ', '), at: e.at, when: fmtDateTime(e.at) }))} />
           </Panel>
           {job.review && (
-            <Panel title="Verified review">
-              <p style={{ margin: 0 }}>
-                <Badge tone="ok">{job.review.rating} of 5</Badge>
+            <Panel
+              title="Verified review"
+              actions={
+                job.review.disputeId && (
+                  <Link className="pt-link" to={`/admin/mediation/${job.review.disputeId}`}>
+                    Mediation room {job.review.disputeId}
+                  </Link>
+                )
+              }
+            >
+              <p className="pt-row" style={{ margin: 0, flexWrap: 'wrap' }}>
+                <Badge tone="neutral">{job.review.rating} of 5</Badge>
+                <ReviewStatusBadge review={job.review} />
+                {job.review.revised && <span className="pt-muted pt-small">Revised after mediation</span>}
               </p>
               <p style={{ margin: 'var(--space-xs) 0 0' }}>{job.review.text}</p>
+              {job.review.technician && <p className="pt-muted pt-small" style={{ margin: 'var(--space-2xs) 0 0' }}>Work by {job.review.technician}</p>}
             </Panel>
           )}
         </div>

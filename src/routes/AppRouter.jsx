@@ -67,6 +67,18 @@ const AdminLanguages = lazy(() => import('../portals/admin/AdminLanguages'));
 const AdminSettings = lazy(() => import('../portals/admin/AdminSettings'));
 const AdminAudit = lazy(() => import('../portals/admin/AdminAudit'));
 
+// v2.0 enterprise screens (Kyptronix spec v2)
+const MediationRoom = lazy(() => import('../portal/mediation/MediationRoom'));
+const TraderVerification = lazy(() => import('../portals/trader/TraderVerification'));
+const TraderWorkforce = lazy(() => import('../portals/trader/TraderWorkforce'));
+const TraderCompanyWork = lazy(() => import('../portals/trader/TraderCompanyWork'));
+const TraderCommunity = lazy(() => import('../portals/trader/TraderCommunity'));
+const AdminVerification = lazy(() => import('../portals/admin/AdminVerification'));
+const AdminMediation = lazy(() => import('../portals/admin/AdminMediation'));
+const AdminAiRules = lazy(() => import('../portals/admin/AdminAiRules'));
+const AdminStaff = lazy(() => import('../portals/admin/AdminStaff'));
+const AdminHierarchy = lazy(() => import('../portals/admin/AdminHierarchy'));
+
 const guard = (role) => (
   <RequireRole role={role}>
     <PortalShell role={role} />
@@ -140,10 +152,11 @@ export default function AppRouter() {
             <Route path="/customer/payments" element={<CustomerPayments />} />
             <Route path="/customer/settings" element={<CustomerSettings />} />
             <Route path="/customer/notifications" element={<NotificationsPage />} />
+            <Route path="/customer/mediation/:id" element={<MediationRoom />} />
             <Route path={ROUTES.REQUEST_QUOTE} element={<RequestQuotePage />} />
           </Route>
 
-          {/* Trader portal (£50/month) */}
+          {/* Provider portal: Individual £50/month, Company £120/month */}
           <Route
             path="/trader/onboarding"
             element={
@@ -165,6 +178,11 @@ export default function AppRouter() {
             <Route path="/trader/team" element={<TraderTeam />} />
             <Route path="/trader/settings" element={<TraderSettings />} />
             <Route path="/trader/notifications" element={<NotificationsPage />} />
+            <Route path="/trader/verification" element={<TraderVerification />} />
+            <Route path="/trader/workforce" element={<TraderWorkforce />} />
+            <Route path="/trader/company-work" element={<TraderCompanyWork />} />
+            <Route path="/trader/community" element={<TraderCommunity />} />
+            <Route path="/trader/mediation/:id" element={<MediationRoom />} />
           </Route>
 
           {/* Super Admin */}
@@ -185,6 +203,13 @@ export default function AppRouter() {
             <Route path="/admin/settings" element={<AdminSettings />} />
             <Route path="/admin/audit" element={<AdminAudit />} />
             <Route path="/admin/notifications" element={<NotificationsPage />} />
+            <Route path="/admin/verification" element={<AdminVerification />} />
+            <Route path="/admin/verification/:id" element={<AdminVerification />} />
+            <Route path="/admin/mediation" element={<AdminMediation />} />
+            <Route path="/admin/mediation/:id" element={<MediationRoom />} />
+            <Route path="/admin/ai-rules" element={<AdminAiRules />} />
+            <Route path="/admin/staff" element={<AdminStaff />} />
+            <Route path="/admin/hierarchy" element={<AdminHierarchy />} />
           </Route>
 
           {/* Legacy static URLs */}

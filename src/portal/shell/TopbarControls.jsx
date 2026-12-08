@@ -1,22 +1,22 @@
-import {
-  Bell,
-  Check,
-  ChevronDown,
-  ChevronRight,
-  ExternalLink,
-  Globe,
-  LogOut,
-  MapPin,
-  Moon,
-  Settings,
-  Store,
-  Sun,
-  UserRound,
-} from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router-dom';
-import { LanguageIcon } from '../../components/Icons';
+import {
+  CheckIcon,
+  ChevronDownIcon,
+  ChevronRightIcon,
+  ExternalLinkIcon,
+  GlobeIcon,
+  LanguageIcon,
+  LogoutIcon,
+  PinIcon,
+  PortalBellIcon,
+  PortalMoonIcon,
+  PortalSunIcon,
+  SettingsIcon,
+  StoreIcon,
+  UserIcon,
+} from '../../components/Icons';
 import { LANGUAGE_OPTIONS } from '../../constants/i18n';
 import { useClickOutside } from '../../hooks/useClickOutside';
 import { portalLinkFor, portalPathFor, useMarketplace } from '../../hooks/useMarketplace';
@@ -102,7 +102,7 @@ export function LocationSwitcher() {
               );
             }}
           >
-            <MapPin size={16} strokeWidth={1.75} /> {detecting ? 'Detecting…' : t('shell.detectLocation')}
+            <PinIcon size={16} strokeWidth={1.65} /> {detecting ? 'Detecting…' : t('shell.detectLocation')}
           </button>
           <div className="pt-pop-sep" />
           {list.length === 0 && <p className="pt-muted" style={{ padding: 'var(--space-xs) var(--space-sm)', margin: 0 }}>No city matches “{q}”. Try a postcode area such as NW1.</p>}
@@ -139,7 +139,7 @@ export function LanguageSwitcher({ compact = false }) {
       >
         <LanguageIcon size={18} />
         {!compact && <span>{langCode}</span>}
-        <ChevronDown size={13} strokeWidth={2} />
+        <ChevronDownIcon size={13} strokeWidth={2} />
       </button>
       {pop.open && (
         <div className="pt-pop" role="menu" style={{ width: 240 }}>
@@ -156,7 +156,7 @@ export function LanguageSwitcher({ compact = false }) {
               }}
             >
               {o.label}
-              {o.code === langCode ? <Check size={14} strokeWidth={2} /> : <small>{o.tag}</small>}
+              {o.code === langCode ? <CheckIcon size={14} strokeWidth={2} /> : <small>{o.tag}</small>}
             </button>
           ))}
         </div>
@@ -173,7 +173,7 @@ export function PortalThemeToggle() {
   const label = t(dark ? 'shell.themeLight' : 'shell.themeDark');
   return (
     <button type="button" className="pt-iconbtn" aria-label={label} title={label} onClick={toggle}>
-      {dark ? <Sun size={18} strokeWidth={1.75} /> : <Moon size={18} strokeWidth={1.75} />}
+      {dark ? <PortalSunIcon size={18} strokeWidth={1.65} /> : <PortalMoonIcon size={18} strokeWidth={1.65} />}
     </button>
   );
 }
@@ -196,7 +196,7 @@ export function NotificationsBell() {
         aria-label={`${t('shell.notifications')}${unread ? `, ${unread} unread` : ''}`}
         onClick={() => pop.setOpen((o) => !o)}
       >
-        <Bell size={18} strokeWidth={1.75} />
+        <PortalBellIcon size={18} strokeWidth={1.65} />
         {unread > 0 && <span className="pt-dot-count">{unread > 9 ? '9+' : unread}</span>}
       </button>
       {pop.open && (
@@ -233,7 +233,7 @@ export function NotificationsBell() {
           ))}
           <div className="pt-pop-sep" />
           <Link to={`${portalPathFor(currentUser.role)}/notifications`} className="pt-pop-item" onClick={() => pop.setOpen(false)}>
-            {t('action.viewAll')} <ChevronRight size={14} strokeWidth={1.75} />
+            {t('action.viewAll')} <ChevronRightIcon size={14} strokeWidth={1.75} />
           </Link>
         </div>
       )}
@@ -262,7 +262,7 @@ export function AccountMenu() {
       >
         <Avatar name={currentUser.name} />
         <span className="pt-avatar-chev pt-hide-sm" aria-hidden="true">
-          <ChevronDown size={14} strokeWidth={2} />
+          <ChevronDownIcon size={14} strokeWidth={2} />
         </span>
       </button>
       {pop.open && (
@@ -278,24 +278,24 @@ export function AccountMenu() {
           <div className="pt-pop-sep" />
           {currentUser.role !== 'admin' && (
             <Link role="menuitem" to={`${base}/settings`} className="pt-pop-item" onClick={() => pop.setOpen(false)}>
-              <UserRound size={17} strokeWidth={1.75} /> {t('nav.settings')}
+              <UserIcon size={17} strokeWidth={1.65} /> {t('nav.settings')}
             </Link>
           )}
           {currentUser.role === 'admin' && (
             <Link role="menuitem" to="/admin/settings" className="pt-pop-item" onClick={() => pop.setOpen(false)}>
-              <Settings size={17} strokeWidth={1.75} /> {t('nav.platformSettings')}
+              <SettingsIcon size={17} strokeWidth={1.65} /> {t('nav.platformSettings')}
             </Link>
           )}
           {myTrader && (
             <Link role="menuitem" to={`/trader-profile?id=${myTrader.id}`} className="pt-pop-item" onClick={() => pop.setOpen(false)}>
-              <Store size={17} strokeWidth={1.75} /> View public profile
+              <StoreIcon size={17} strokeWidth={1.65} /> View public profile
             </Link>
           )}
           <Link role="menuitem" to="/" className="pt-pop-item" onClick={() => pop.setOpen(false)}>
-            <Globe size={17} strokeWidth={1.75} />
+            <GlobeIcon size={17} strokeWidth={1.65} />
             <span>{t('nav.viewSite')}</span>
             <small className="pt-pop-trail" aria-hidden="true">
-              <ExternalLink size={14} strokeWidth={1.75} />
+              <ExternalLinkIcon size={14} strokeWidth={1.65} />
             </small>
           </Link>
           <div className="pt-pop-sep" />
@@ -328,7 +328,7 @@ export function AccountMenu() {
               navigate('/');
             }}
           >
-            <LogOut size={17} strokeWidth={1.75} /> {t('nav.signOut')}
+            <LogoutIcon size={17} strokeWidth={1.65} /> {t('nav.signOut')}
           </button>
         </div>
       )}

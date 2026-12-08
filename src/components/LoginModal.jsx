@@ -6,6 +6,8 @@ import { portalPathFor, useMarketplace } from '../hooks/useMarketplace';
 import { detectPostcode } from '../utils/postcodeLookup';
 import { UK_POSTCODE } from '../utils/validators';
 import { PinIcon } from './Icons';
+import { allChannelsPrefs } from '../constants/notificationChannels';
+import { NotifyChoice } from '../portal/NotificationPrefsMatrix';
 
 const fieldStyle = {
   width: '100%',
@@ -59,6 +61,8 @@ export default function LoginModal({ isOpen, onClose, next, initialMethod }) {
   const [joinStep, setJoinStep] = useState(false);
   const [name, setName] = useState('');
   const [postcode, setPostcode] = useState('');
+  // Omnichannel preferences (spec 4.6): every channel unless they choose per category
+  const [notificationPrefs, setNotificationPrefs] = useState(allChannelsPrefs);
   // status: 'detecting' | 'found' | 'manual'
   const [loc, setLoc] = useState({ status: 'detecting', area: '', help: '' });
 
@@ -102,6 +106,7 @@ export default function LoginModal({ isOpen, onClose, next, initialMethod }) {
       name: name.trim(),
       phone: `+44 ${digits}`,
       postcode: postcode.trim().toUpperCase(),
+      notificationPrefs,
     });
     if (!res.ok) {
       setError(res.error);
@@ -474,6 +479,14 @@ export default function LoginModal({ isOpen, onClose, next, initialMethod }) {
                 </div>
               </div>
             )}
+
+            <NotifyChoice
+              role="customer"
+              value={notificationPrefs}
+              onChange={setNotificationPrefs}
+              name="join-notify"
+              className="dv-nc--modal"
+            />
 
             <button
               type="submit"

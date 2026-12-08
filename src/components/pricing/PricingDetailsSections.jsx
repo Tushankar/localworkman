@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { COMPARISON_ROWS, PRICING_FAQS, TRADER_STORIES } from './pricingData';
+import { COMPARISON_ROWS, pricingFaqs, TRADER_STORIES } from './pricingData';
 
-export default function PricingDetailsSections() {
+export default function PricingDetailsSections({ individualPrice = '£50', companyPrice = '£120' }) {
   const [openFaq, setOpenFaq] = useState(0);
+  const faqs = pricingFaqs({ individual: individualPrice, company: companyPrice });
 
   return (
     <>
@@ -16,7 +17,7 @@ export default function PricingDetailsSections() {
             <thead>
               <tr>
                 <th>Capability</th>
-                <th className="is-lw">Localworkman Pro</th>
+                <th className="is-lw">Local Workman</th>
                 <th>Pay-per-lead sites</th>
                 <th>Commission platforms</th>
               </tr>
@@ -56,10 +57,10 @@ export default function PricingDetailsSections() {
       <section className="lw-section-block">
         <div className="lw-section-header">
           <h2>Billing and VAT questions</h2>
-          <p>Clear answers for UK homeowners, sole traders, and limited companies.</p>
+          <p>Clear answers for customers, individual providers and companies.</p>
         </div>
         <div className="lw-faq-list">
-          {PRICING_FAQS.map((item, idx) => {
+          {faqs.map((item, idx) => {
             const isOpen = openFaq === idx;
             return (
               <div key={item.q} className="lw-faq-item">

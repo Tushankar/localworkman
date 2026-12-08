@@ -3,7 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { PlusIcon } from '../../components/Icons';
 import { LANGUAGE_OPTIONS } from '../../constants/i18n';
 import { useMarketplace } from '../../hooks/useMarketplace';
-import { Dialog, Field, Switch, useUrlState } from '../../portal/ui';
+import { Dialog, Field, useUrlState } from '../../portal/ui';
+import NotificationPrefsMatrix, { prefsForUser } from '../../portal/NotificationPrefsMatrix';
 import { UK_POSTCODE } from '../../utils/validators';
 import { normalisePostcode } from './customerData';
 
@@ -205,26 +206,17 @@ function AddressesSection() {
 
 function NotificationsSection() {
   const { currentUser, updateProfile } = useMarketplace();
-  const prefs = currentUser.notifyPrefs || { email: true, sms: true, push: true };
-  const set = (k) => (v) => updateProfile({ notifyPrefs: { ...prefs, [k]: v } });
-  const rows = [
-    { k: 'email', title: 'Email', text: 'Quotes, invoices, receipts and dispute updates.' },
-    { k: 'sms', title: 'Text message', text: 'Arrival reminders and urgent replies from your trader.' },
-    { k: 'push', title: 'Browser and app alerts', text: 'New chat messages while you are signed in.' },
-  ];
+  const [saved, setSaved] = useState(false);
+  const save = (notificationPrefs) => {
+    const res = updateProfile({ notificationPrefs });
+    setSaved(!!res?.ok);
+  };
   return (
-    <Section id="notifications" title="Notifications" description="Changes save as you switch them. Account and payment emails are always sent.">
-      <ul className="cu-pref-list cu-set-form">
-        {rows.map((r) => (
-          <li key={r.k}>
-            <div>
-              <span className="pt-strong">{r.title}</span>
-              <span className="pt-muted pt-small">{r.text}</span>
-            </div>
-            <Switch checked={prefs[r.k]} onChange={set(r.k)} label={<span className="visually-hidden">{r.title}</span>} />
-          </li>
-        ))}
-      </ul>
+    <Section id="notifications" title="Notifications" description="Choose where each kind of update reaches you. Changes save as you tick them.">
+      <NotificationPrefsMatrix role="customer" value={prefsForUser(currentUser)} onChange={save} />
+      <p className="pt-help" role="status" style={{ minHeight: '1lh' }}>
+        {saved ? 'Saved.' : ''}
+      </p>
     </Section>
   );
 }

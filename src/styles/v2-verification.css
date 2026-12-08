@@ -1,0 +1,125 @@
+/* Spec 4.3 two-stage verification: trader form + status, admin queue + review.
+ * Prefix vf-. Tokens only, so the pitch-black dark theme follows automatically.
+ * Badges and buttons come from portal.css; nothing here fills a status with colour. */
+
+/* ---------- form ---------- */
+.vf-form { display: flex; flex-direction: column; min-width: 0; }
+.vf-sec { display: grid; gap: var(--space-sm); padding: 16px 20px; border-top: var(--rule-hair) solid var(--color-rule); min-width: 0; }
+.vf-sec:first-child { border-top: 0; }
+.vf-sec.is-flagged { box-shadow: inset 3px 0 0 var(--color-warn); }
+.vf-sec-head { display: grid; gap: 2px; }
+.vf-sec-head h3 { display: flex; align-items: baseline; gap: var(--space-xs); margin: 0; font-size: 15px; font-weight: 600; letter-spacing: -0.01em; color: var(--color-ink); }
+.vf-sec-head p { margin: 0; font-size: 13px; color: var(--color-muted); }
+.vf-step {
+  display: inline-grid; place-items: center; flex-shrink: 0;
+  width: 20px; height: 20px; border: var(--rule-hair) solid var(--color-rule-strong); border-radius: var(--radius-tag);
+  font-size: 12px; font-weight: 600; color: var(--color-ink-2); font-variant-numeric: tabular-nums;
+}
+.vf-sub { display: grid; gap: var(--space-xs); margin: 0; padding: var(--space-sm) 0 0; border: 0; border-top: var(--rule-hair) dashed var(--color-rule); min-width: 0; }
+.vf-sub > legend { float: left; width: 100%; padding: 0; margin: 0 0 2px; font-size: 13px; font-weight: 600; color: var(--color-ink-2); }
+.vf-sub > legend + * { clear: both; }
+.vf-hint { margin: 0; font-size: 13px; color: var(--color-muted); }
+.vf-grid { gap: 10px 14px; }
+.vf-grid .pt-field, .vf-cert-grid .pt-field { margin: 0; min-width: 0; }
+
+.vf-flags { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.vf-flags li { display: flex; align-items: flex-start; gap: 6px; font-size: 13px; line-height: 1.4; color: var(--color-warn); font-weight: 500; }
+.vf-flags svg { flex-shrink: 0; margin-top: 2px; }
+.vf-flags--danger li { color: var(--color-error); }
+
+.vf-file {
+  display: flex; align-items: center; gap: var(--space-xs); min-width: 0; min-height: 36px;
+  padding: 3px 3px 3px 10px; border: var(--rule-hair) solid var(--color-field-edge); border-radius: var(--radius-sm);
+  background: var(--color-paper); color: var(--color-ink-2);
+}
+.vf-file.is-invalid { border-color: var(--color-error); }
+.vf-file > svg { flex-shrink: 0; color: var(--color-muted); }
+.vf-file-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: var(--color-ink); }
+.vf-file-name.is-empty { color: var(--color-muted); }
+.vf-file-size { color: var(--color-muted); font-variant-numeric: tabular-nums; }
+.vf-file-btn { flex-shrink: 0; cursor: pointer; border-radius: var(--radius-btn); }
+.vf-file-btn:focus-within { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.vf-warn-input { border-color: var(--color-warn); }
+
+.vf-certs { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+.vf-cert { display: grid; gap: var(--space-xs); padding: var(--space-sm) 0; border-top: var(--rule-hair) solid var(--color-rule); }
+.vf-cert:first-child { border-top: 0; padding-top: 0; }
+.vf-cert-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); }
+.vf-cert-num { font-size: 13px; font-weight: 600; color: var(--color-ink-2); }
+.vf-cert-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 10px 14px; }
+
+.vf-form-error { margin: 0; padding: 0 20px 12px; }
+.vf-actions {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs);
+  padding: 12px 20px; border-top: var(--rule-hair) solid var(--color-rule); background: var(--color-paper-2);
+  border-end-start-radius: inherit; border-end-end-radius: inherit;
+}
+
+.lw-btn.vf-danger, .vf-danger { color: var(--color-error); }
+.lw-btn.vf-danger:hover:not(:disabled) { background: var(--color-danger-bg); color: var(--color-error); }
+
+.vf-dl { font-size: 13px; }
+.vf-dl dd { font-weight: 500; }
+
+/* ---------- pipeline strip ---------- */
+.vf-pipe { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.vf-pipe li { display: grid; gap: 1px; min-width: 0; padding-top: var(--space-xs); border-top: 3px solid var(--color-rule-strong); }
+.vf-pipe-name { font-size: 13px; font-weight: 600; color: var(--color-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vf-pipe-sub { font-size: 12px; color: var(--color-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vf-pipe li.is-done { border-top-color: var(--color-verified); }
+.vf-pipe li.is-done .vf-pipe-name { color: var(--color-ink-2); }
+.vf-pipe li.is-now { border-top-color: var(--color-accent-fill); }
+.vf-pipe li.is-now .vf-pipe-name { color: var(--color-ink); }
+.vf-pipe li.is-warn { border-top-color: var(--color-warn); }
+.vf-pipe li.is-warn .vf-pipe-name, .vf-pipe li.is-warn .vf-pipe-sub { color: var(--color-warn); }
+.vf-pipe li.is-danger { border-top-color: var(--color-error); }
+.vf-pipe li.is-danger .vf-pipe-name, .vf-pipe li.is-danger .vf-pipe-sub { color: var(--color-error); }
+@media (max-width: 40rem) {
+  .vf-pipe { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: var(--space-sm); }
+}
+
+/* ---------- two columns: the shorter one is held by useStickyColumns ---------- */
+.vf-split { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: var(--space-md); align-items: start; }
+.vf-split > * { min-width: 0; display: flex; flex-direction: column; gap: var(--space-md); }
+.vf-split > * > .pt-panel { margin: 0; }
+@media (max-width: 60rem) {
+  .vf-split { grid-template-columns: minmax(0, 1fr); }
+  .vf-split--aside-first > :last-child { order: -1; }
+}
+
+/* ---------- compact panel content ---------- */
+.vf-meta { margin: 0; font-size: 12px; color: var(--color-muted); }
+.vf-panel-sec { display: grid; gap: var(--space-xs); }
+.vf-panel-sec + .vf-panel-sec { margin-top: var(--space-sm); padding-top: var(--space-sm); border-top: var(--rule-hair) solid var(--color-rule); }
+.vf-panel-sec h3 { margin: 0; font-size: 13px; font-weight: 600; color: var(--color-ink-2); }
+.vf-note { margin: 0; padding: var(--space-xs) var(--space-sm); border-inline-start: 2px solid var(--color-rule-strong); font-size: 13px; color: var(--color-ink); white-space: pre-wrap; }
+.vf-history { list-style: none; margin: 0; padding: 0; display: grid; }
+.vf-history li { display: grid; gap: 2px; padding: var(--space-xs) 0; border-top: var(--rule-hair) solid var(--color-rule); font-size: 13px; }
+.vf-history li:first-child { border-top: 0; padding-top: 0; }
+.vf-history-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.vf-history-head time { margin-inline-start: auto; font-size: 12px; color: var(--color-muted); white-space: nowrap; }
+.vf-history p { margin: 0; color: var(--color-ink-2); }
+
+/* ---------- admin queue + detail ---------- */
+.vf-queue tbody tr { cursor: pointer; }
+.vf-queue tbody tr:hover { background: color-mix(in oklab, var(--color-ink) 3%, transparent); }
+.vf-queue td { vertical-align: middle; }
+.vf-id { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
+.vf-decision { display: grid; gap: var(--space-sm); }
+.vf-decision-btns { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-xs); }
+.vf-decision-btns .lw-btn { width: 100%; justify-content: center; }
+.vf-decision-btns .vf-wide { grid-column: 1 / -1; }
+.vf-effect { margin: 0; font-size: 13px; color: var(--color-ink-2); }
+.vf-effect strong { color: var(--color-ink); }
+
+.vf-doc-preview {
+  display: grid; place-items: center; align-content: center; gap: var(--space-xs);
+  min-height: 260px; padding: var(--space-lg); text-align: center;
+  border: var(--rule-hair) dashed var(--color-rule-strong); border-radius: var(--radius-sm);
+  background: var(--color-paper-2); color: var(--color-muted);
+}
+.vf-doc-preview strong { color: var(--color-ink); font-size: 14px; overflow-wrap: anywhere; }
+.vf-doc-preview p { margin: 0; font-size: 13px; max-width: 42ch; }
+
+.vf-switch-row { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-sm); }
+.vf-switch-row p { margin: 4px 0 0; font-size: 13px; color: var(--color-muted); }
