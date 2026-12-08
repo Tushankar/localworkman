@@ -34,6 +34,10 @@
   --color-accent-fill: oklch(49.4% 0.158 254);
   --color-accent-fill-hover: oklch(43.1% 0.137 254);
   --color-accent-fill-ink: oklch(99% 0.003 250);
+  --grad-btn-primary: radial-gradient(88% 160% at 50% -12%, rgba(79, 155, 234, 0.52) 0%, rgba(0, 96, 184, 0.2) 52%, transparent 80%), #0c1f3f;
+  --grad-btn-primary-hover: radial-gradient(92% 170% at 50% -10%, rgba(96, 175, 250, 0.66) 0%, rgba(0, 112, 214, 0.3) 56%, transparent 82%), #112a54;
+  --grad-btn-ink: #f8fafc;
+  --grad-btn-border: #0c1f3f;
   --color-focus: oklch(49.4% 0.158 254);
 
   /* Light Stripe Hero Surface with Subtle Atmospheric Glow */
@@ -119,6 +123,10 @@
   --color-accent-fill: oklch(49.4% 0.158 254);
   --color-accent-fill-hover: oklch(55% 0.16 254);
   --color-accent-fill-ink: oklch(99% 0.003 250);
+  --grad-btn-primary: radial-gradient(88% 160% at 50% -12%, rgba(79, 155, 234, 0.44) 0%, rgba(0, 96, 184, 0.16) 52%, transparent 80%), #0e2447;
+  --grad-btn-primary-hover: radial-gradient(92% 170% at 50% -10%, rgba(96, 175, 250, 0.6) 0%, rgba(0, 112, 214, 0.28) 56%, transparent 82%), #153466;
+  --grad-btn-ink: #f8fafc;
+  --grad-btn-border: rgba(125, 178, 240, 0.28);
   --color-focus: oklch(80% 0.07 250);
 
   --color-hero-bg: oklch(0% 0 0);

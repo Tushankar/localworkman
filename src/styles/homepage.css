@@ -172,16 +172,16 @@
   padding: 0 15px;
   border: 0;
   border-radius: 6px;
-  background: var(--lw-navy-fill);
-  color: var(--c-homepage-2);
+  background: var(--grad-btn-primary);
+  color: var(--grad-btn-ink);
   font-size: 13px;
   font-weight: 500;
   letter-spacing: 0.14px;
   cursor: pointer;
   white-space: nowrap;
-  transition: background-color 0.15s ease;
+  transition: background 0.15s ease;
 }
-.lw-login-btn:hover { background: var(--lw-navy-fill-hover); }
+.lw-login-btn:hover { background: var(--grad-btn-primary-hover); }
 
 /* HERO SEARCH ROW */
 .lw-search-header {
@@ -331,14 +331,14 @@
   height: 36px;
   border: 0;
   border-radius: 6px;
-  background: var(--color-accent-fill);
-  color: var(--color-accent-fill-ink);
+  background: var(--grad-btn-primary);
+  color: var(--grad-btn-ink);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
 }
-.lw-search-btn:hover { background: var(--color-accent-fill-hover); }
+.lw-search-btn:hover { background: var(--grad-btn-primary-hover); }
 
 .lw-download-cta {
   position: relative;
@@ -504,8 +504,10 @@ button.lw-download-cta { font-family: inherit; cursor: pointer; }
   box-shadow: 0 2px 10px var(--c-homepage-5);
   cursor: pointer;
 }
-.lw-float-advertise { background: var(--color-accent-fill); color: var(--color-accent-fill-ink); }
-.lw-float-listing { background: var(--lw-navy-fill); }
+.lw-float-advertise { background: var(--grad-btn-primary); color: var(--grad-btn-ink); }
+.lw-float-advertise:hover { background: var(--grad-btn-primary-hover); }
+.lw-float-listing { background: var(--grad-btn-primary); color: var(--grad-btn-ink); }
+.lw-float-listing:hover { background: var(--grad-btn-primary-hover); }
 .lw-backtop {
   position: fixed;
   right: 22px;
@@ -515,8 +517,8 @@ button.lw-download-cta { font-family: inherit; cursor: pointer; }
   height: 42px;
   border-radius: 50%;
   border: 0;
-  background: var(--lw-navy-fill);
-  color: var(--c-homepage-2);
+  background: var(--grad-btn-primary);
+  color: var(--grad-btn-ink);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -527,7 +529,7 @@ button.lw-download-cta { font-family: inherit; cursor: pointer; }
   transition: opacity 0.2s ease, transform 0.2s ease;
 }
 .lw-backtop.is-visible { opacity: 1; pointer-events: auto; }
-.lw-backtop:hover { background: var(--lw-navy-fill-hover); transform: translateY(-2px); }
+.lw-backtop:hover { background: var(--grad-btn-primary-hover); transform: translateY(-2px); }
 
 /* HERO BANNER + 4 SIDE TILES */
 .lw-hero-row {
@@ -1574,25 +1576,25 @@ button.lw-store-badge { border: 0; font: inherit; cursor: pointer; text-align: l
 .lw-btn-navy {
   border: 0;
   border-radius: 6px;
-  background: var(--lw-navy-fill);
-  color: var(--c-homepage-2);
+  background: var(--grad-btn-primary);
+  color: var(--grad-btn-ink);
   font-size: 13px;
   font-weight: 600;
   padding: var(--space-xs) 14px;
   cursor: pointer;
 }
-.lw-btn-navy:hover { background: var(--lw-navy-fill-hover); }
+.lw-btn-navy:hover { background: var(--grad-btn-primary-hover); }
 .lw-btn-crimson {
   border: 0;
   border-radius: 6px;
-  background: var(--color-accent-fill);
-  color: var(--color-accent-fill-ink);
+  background: var(--grad-btn-primary);
+  color: var(--grad-btn-ink);
   font-size: 13px;
   font-weight: 600;
   padding: var(--space-xs) 14px;
   cursor: pointer;
 }
-.lw-btn-crimson:hover { background: var(--color-accent-fill-hover); }
+.lw-btn-crimson:hover { background: var(--grad-btn-primary-hover); }
 .lw-btn-outline-sm {
   border: 1px solid var(--color-rule-strong);
   border-radius: 6px;

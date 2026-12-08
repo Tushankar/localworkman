@@ -291,13 +291,13 @@
   height: 44px;
   padding: 0 18px;
   border-radius: var(--radius-btn);
-  background: var(--color-accent-fill);
-  color: var(--color-accent-fill-ink);
+  background: var(--grad-btn-primary);
+  color: var(--grad-btn-ink);
   font-size: 13.5px;
   font-weight: 600;
   text-decoration: none;
 }
-.lw-allcats-cta:hover { background: var(--color-accent-fill-hover); color: var(--color-accent-fill-ink); }
+.lw-allcats-cta:hover { background: var(--grad-btn-primary-hover); color: var(--grad-btn-ink); }
 
 /* Phones: search drops under the title, the rail becomes a sideways strip, grid goes to 2 columns */
 @media (max-width: 760px) {

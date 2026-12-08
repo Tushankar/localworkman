@@ -45,9 +45,10 @@
    exactly. The room takes the height that is left, chat and aside each scroll inside it. */
 @media (min-width: 62.01rem) {
   .pt-main:has(.tr-room) { display: flex; flex-direction: column; padding-bottom: var(--space-md); min-height: 0; }
-  .pt-main:has(.tr-room) > .pt-container { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; }
-  .pt-main:has(.tr-room) > .pt-container > * { flex-shrink: 0; }
-  .pt-main:has(.tr-room) > .pt-container > .tr-room { flex: 1 1 0; min-height: 380px; }
+  .pt-main:has(.tr-room) > .pt-container,
+  .pt-main:has(.tr-room) > .pt-container > .lw-route-fade { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; }
+  .pt-main:has(.tr-room) > .pt-container > .lw-route-fade > * { flex-shrink: 0; }
+  .pt-main:has(.tr-room) > .pt-container > .lw-route-fade > .tr-room { flex: 1 1 0; min-height: 440px; }
 }
 .pt-room.tr-room {
   grid-template-columns: minmax(0, 1fr) 360px;
@@ -167,7 +168,7 @@
   border-radius: 0 0 var(--radius-card) var(--radius-card);
 }
 .tp .tu-composer-form > .tu-composer { padding: 0; border-top: 0; }
-.tp .tu-composer textarea.lw-textarea { max-height: 160px; padding: var(--space-xs) 10px; font-size: 14px; line-height: 1.5; }
+.tp .tu-composer textarea.lw-textarea { min-height: 50px; max-height: 160px; padding: 11px 12px; font-size: 14px; line-height: 1.5; }
 .tp .tu-icon-btn {
   display: inline-grid;
   place-items: center;
@@ -243,11 +244,12 @@
 
 /* Full height on desktop: page head, any banners, then the room takes what is left */
 @media (min-width: 62.01rem) {
-  .pt-main:has(> .pt-container > .tj-page) { display: flex; flex-direction: column; min-height: 0; padding-bottom: var(--space-md); }
-  .pt-main:has(> .pt-container > .tj-page) > .pt-container { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; }
+  .pt-main:has(.tj-page) { display: flex; flex-direction: column; min-height: 0; padding-bottom: var(--space-md); }
+  .pt-main:has(.tj-page) > .pt-container,
+  .pt-main:has(.tj-page) > .pt-container > .lw-route-fade { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; }
   .tp.tj-page { flex: 1 1 auto; min-height: 0; }
   .tp.tj-page > * { flex-shrink: 0; }
-  .tp.tj-page > .tj-room { flex: 1 1 0; min-height: 260px; }
+  .tp.tj-page > .tj-room { flex: 1 1 0; min-height: 440px; }
 }
 
 /* Side column panels */
@@ -339,14 +341,15 @@
    and restyles it to the canvas.
    ===================================================================== */
 
-.pt-main:has(> .pt-container > .tm-page) { display: flex; flex-direction: column; min-height: 0; padding-bottom: var(--space-md); }
-.pt-main:has(> .pt-container > .tm-page) > .pt-container { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; }
+.pt-main:has(.tm-page) { display: flex; flex-direction: column; min-height: 0; padding-bottom: var(--space-md); }
+.pt-main:has(.tm-page) > .pt-container,
+.pt-main:has(.tm-page) > .pt-container > .lw-route-fade { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; }
 .tp.tm-page { flex: 1 1 auto; min-height: 0; }
 .tp.tm-page > * { flex-shrink: 0; }
 .tp.tm-page > .pt-inbox {
   flex: 1 1 0;
   height: auto;
-  min-height: 300px;
+  min-height: 480px;
   grid-template-columns: 320px minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
 }

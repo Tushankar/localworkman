@@ -1505,10 +1505,10 @@ html[dir="rtl"] .pt-switch input:checked::after { transform: translateX(-16px); 
 .pt-composer textarea {
   flex: 1;
   width: 100%;
-  min-height: 44px;
+  min-height: 52px;
   max-height: 160px;
-  height: 44px;
-  padding: var(--space-sm) var(--space-md) var(--space-2xs);
+  height: 52px;
+  padding: 12px var(--space-md) var(--space-2xs);
   resize: none;
   line-height: 1.45;
   background: transparent;
@@ -1879,7 +1879,7 @@ html[dir="rtl"] .pt-quick { -webkit-mask-image: linear-gradient(to left, var(--c
 }
 .pt-app--top .pt-main:has(.pt-inbox) { padding-top: var(--space-md); padding-bottom: var(--space-md); }
 .pt-app--top .pt-inbox { height: calc(100dvh - var(--cu-sticky-top, 136px) - var(--space-md)); }
-.pt-app--side .pt-inbox { height: calc(100dvh - 120px); }
+.pt-app--side .pt-inbox { height: calc(100dvh - 108px); min-height: 500px; }
 .pt-inbox-list { display: flex; flex-direction: column; min-height: 0; border-inline-end: var(--rule-hair) solid var(--color-rule); }
 .pt-inbox-head { display: flex; flex-direction: column; gap: var(--space-sm); padding: var(--space-sm) var(--space-md); border-bottom: var(--rule-hair) solid var(--color-rule); }
 .pt-inbox-title { display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); }

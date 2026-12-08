@@ -30,8 +30,8 @@
 .cu-topsearch .lw-loc-input, .cu-topsearch .lw-query-input { font-size: var(--text-xs); }
 .cu-topsearch .lw-query-input { padding-inline-end: 72px; }
 .cu-topsearch .lw-voice-btn { right: 36px; width: 28px; height: 28px; }
-.cu-topsearch .lw-search-btn { right: 4px; width: 30px; height: 30px; border-radius: 5px; background: var(--color-accent-fill); color: var(--color-accent-fill-ink); }
-.cu-topsearch .lw-search-btn:hover { background: var(--color-accent-fill-hover); }
+.cu-topsearch .lw-search-btn { right: 4px; width: 30px; height: 30px; border-radius: 5px; background: var(--grad-btn-primary); color: var(--grad-btn-ink); }
+.cu-topsearch .lw-search-btn:hover { background: var(--grad-btn-primary-hover); }
 .cu-topsearch .lw-search-btn:focus-visible, .cu-topsearch .lw-voice-btn:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 .cu-topsearch .lw-voice-btn { color: var(--color-ink-2); }
 .cu-topsearch .lw-voice-btn:hover, .cu-topsearch .lw-voice-btn[aria-pressed="true"] { color: var(--color-accent); }
