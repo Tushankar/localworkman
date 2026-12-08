@@ -149,11 +149,11 @@
 .tu-dl dt { color: var(--color-ink-2); }
 .tu-dl dd { margin: 0; min-width: 0; color: var(--color-ink); font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .tu-dl.is-light dd { font-weight: 400; }
-.tu-dl--ledger { grid-template-columns: minmax(112px, 56%) minmax(0, 1fr); gap: 0; align-items: baseline; }
+.tu-dl--ledger { grid-template-columns: minmax(0, 1fr) auto; gap: 0; align-items: baseline; }
 .tu-dl--ledger dt,
 .tu-dl--ledger dd { padding-block: 7px; border-top: var(--rule-hair) solid var(--color-rule); }
 .tu-dl--ledger dt { color: var(--color-muted); font-weight: 500; padding-inline-end: var(--space-sm); }
-.tu-dl--ledger dd { text-align: end; }
+.tu-dl--ledger dd { text-align: end; white-space: nowrap; }
 .tu-dl--ledger > dt:first-child,
 .tu-dl--ledger > dt:first-child + dd,
 .tu-dl--ledger > div:first-child > dt,

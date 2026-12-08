@@ -105,7 +105,10 @@ export default function AdminDashboard() {
                         <span className="pt-bar-fill" style={{ display: 'block', transform: `scaleX(${n / Math.max(1, m.counts[0])})` }} />
                       </span>
                       <b>
-                        {n} <span className="pt-muted">{i ? `${pct}%` : ''}</span>
+                        <span>{n}</span>
+                        <span className="pt-muted" aria-hidden={!i || undefined}>
+                          {i ? `${pct}%` : ''}
+                        </span>
                       </b>
                     </div>
                   );

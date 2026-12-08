@@ -276,6 +276,14 @@ export default function PortalShell({ role }) {
 
   useEffect(() => setDrawer(false), [pathname]);
   useEffect(() => {
+    const mq = window.matchMedia('(min-width: 60.0625rem)');
+    const onChange = (e) => {
+      if (e.matches) setDrawer(false);
+    };
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+  useEffect(() => {
     if (!drawer) return undefined;
     const onKey = (e) => e.key === 'Escape' && setDrawer(false);
     window.addEventListener('keydown', onKey);
@@ -321,11 +329,13 @@ export default function PortalShell({ role }) {
               </div>
             </div>
           </div>
-          <div className="pt-tabs-bar">
-            <div className="pt-container">
-              <nav className="pt-tabs-nav" aria-label={`${roleLabel} navigation`}>
-                <TabLinks items={items} />
-              </nav>
+          <div className="pt-tabs-bar-wrap">
+            <div className="pt-tabs-bar">
+              <div className="pt-container">
+                <nav className="pt-tabs-nav" aria-label={`${roleLabel} navigation`}>
+                  <TabLinks items={items} />
+                </nav>
+              </div>
             </div>
           </div>
         </header>
@@ -376,8 +386,9 @@ export default function PortalShell({ role }) {
           </div>
         </div>
       </header>
-      <div className="pt-shell">
-        <aside className="pt-side" aria-label={`${roleLabel} navigation`}>
+      <div className="pt-shell-frame">
+        <div className="pt-shell">
+          <aside className="pt-side" aria-label={`${roleLabel} navigation`}>
           {role === 'trader' && <TraderAccount />}
           {role === 'admin' && (
             <form
@@ -470,6 +481,7 @@ export default function PortalShell({ role }) {
               <FadingOutlet />
             </div>
           </main>
+        </div>
         </div>
       </div>
     </div>
