@@ -6,6 +6,7 @@ import CustomSelect from '../../components/CustomSelect';
 import { LocateFixedIcon } from '../../components/Icons';
 import { useClickOutside } from '../../hooks/useClickOutside';
 import { useLogo } from '../../utils/theme';
+import { FadingOutlet } from '../../routes/RouteTransition';
 import {
   BriefcaseIcon,
   CalendarIcon,
@@ -279,7 +280,7 @@ export default function PortalShell({ role }) {
         </header>
         <main id="pt-main" className="pt-main">
           <div className="pt-container">
-            <Outlet />
+            <FadingOutlet />
           </div>
         </main>
       </div>
@@ -398,7 +399,7 @@ export default function PortalShell({ role }) {
         </header>
         <main id="pt-main" className="pt-main">
           <div className="pt-container">
-            <Outlet />
+            <FadingOutlet />
           </div>
         </main>
       </div>

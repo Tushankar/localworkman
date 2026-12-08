@@ -115,6 +115,7 @@
 /* Rail and panel still scroll (wheel, touch, keyboard); the bars are hidden */
 .lw-allcats-rail,
 .lw-allcats-panel {
+  overscroll-behavior: contain; /* reaching the end does not hand the scroll to the page */
   scrollbar-width: none;
   -ms-overflow-style: none;
 }
@@ -207,7 +208,7 @@
   color: var(--color-ink);
 }
 .lw-allcats-panelhead p {
-  margin: 2px 0 0;
+  margin: var(--space-3xs) 0 0;
   font-size: 13px;
   line-height: 18px;
   color: var(--color-muted);

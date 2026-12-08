@@ -1,8 +1,9 @@
-import { Suspense, lazy } from 'react';
+import { Suspense, lazy, useEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { ROUTES } from '../constants/routes';
 import PortalShell, { RequireRole } from '../portal/shell/PortalShell';
 import ScrollManager from './ScrollManager';
+import { PageFade, RouteProgress, sectionKey, signalRouteStart } from './RouteTransition';
 
 // Public pages
 const HomePage = lazy(() => import('../pages/HomePage'));
@@ -81,30 +82,34 @@ function LoginRedirect() {
   return <Navigate to={`/?${params}`} replace />;
 }
 
+// Shown only on a cold load while the first page's code downloads (later navigations keep
+// the current page on screen). The top progress bar is the visible feedback.
 function RouteFallback() {
+  useEffect(() => {
+    signalRouteStart();
+  }, []);
   return (
-    <div
-      role="status"
-      aria-live="polite"
-      style={{
-        minHeight: '60vh',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        color: 'var(--color-muted, #425466)',
-        fontSize: '14px',
-      }}
-    >
-      Loading...
+    <div aria-busy="true" style={{ minHeight: '60vh' }}>
+      <span className="visually-hidden" role="status">
+        Loading page
+      </span>
     </div>
   );
+}
+
+// Each new page (or portal section) fades in; see RouteTransition.jsx
+function FadingRoutes({ children }) {
+  const { pathname } = useLocation();
+  return <PageFade key={sectionKey(pathname)}>{children}</PageFade>;
 }
 
 export default function AppRouter() {
   return (
     <BrowserRouter>
       <ScrollManager />
+      <RouteProgress />
       <Suspense fallback={<RouteFallback />}>
+        <FadingRoutes>
         <Routes>
           {/* Public */}
           <Route path={ROUTES.HOME} element={<HomePage />} />
@@ -202,6 +207,7 @@ export default function AppRouter() {
 
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
+        </FadingRoutes>
       </Suspense>
     </BrowserRouter>
   );
