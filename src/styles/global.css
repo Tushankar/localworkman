@@ -36,13 +36,10 @@
 }
 
 /* Public Header Chrome (Consistent with Homepage Header) */
-.lw-site-header {
-  position: sticky;
-  top: 0;
-  z-index: var(--z-sticky-nav);
-  background: var(--color-paper);
-  border-bottom: var(--rule-hair) solid var(--color-rule);
-}
+/* The one sticky header per layout: .lw-header on public pages, .pt-topbar in the portals
+   (inside the .pt-body scroller in the side layout). A page only ever renders one of them. */
+.lw-header,
+.pt-topbar { position: sticky; top: 0; }
 .lw-topbar-row {
   min-height: 70px;
   padding: var(--space-md) 0 var(--space-xs);
@@ -107,7 +104,7 @@
   gap: var(--space-xs);
   min-height: 38px;
   padding: 0 var(--space-md);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-btn);
   font-size: var(--text-sm);
   font-weight: 600;
   border: var(--rule-hair) solid transparent;
@@ -330,7 +327,7 @@
   gap: var(--space-xs);
   min-height: 30px;
   padding: 0 var(--space-sm);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-btn);
   background: var(--color-paper);
   border: var(--rule-hair) solid var(--color-rule-strong);
   font-size: var(--text-xs);
@@ -407,15 +404,17 @@
   display: inline-flex;
   align-items: center;
   padding: var(--space-3xs) var(--space-xs);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-tag);
+  border: var(--rule-hair) solid color-mix(in oklch, currentColor 38%, transparent);
   font-size: var(--text-xs);
   font-weight: 600;
   white-space: nowrap;
+  color: var(--color-ink-2);
 }
-.lw-badge.new { background: var(--color-info-bg); color: var(--color-seal); }
-.lw-badge.neg { background: var(--color-warn-bg); color: var(--color-warn); }
-.lw-badge.sch { background: var(--color-accent-tint); color: var(--color-accent); }
-.lw-badge.paid { background: var(--color-verified-bg); color: var(--color-verified); }
+.lw-badge.new { color: var(--color-seal); }
+.lw-badge.neg { color: var(--color-warn); }
+.lw-badge.sch { color: var(--color-accent); }
+.lw-badge.paid { color: var(--color-verified); }
 
 /* Form Inputs */
 .lw-input,
@@ -514,7 +513,6 @@ html[dir="rtl"] .lw-dd-opt { text-align: right; }
 }
 @media (max-width: 768px) {
   .lw-container { padding-inline: var(--space-md); }
-  .lw-site-header { position: static; }
   .lw-topbar-row { flex-direction: column; align-items: flex-start; padding: var(--space-sm) 0; min-height: auto; }
   .lw-pub-nav { width: 100%; gap: var(--space-xs); }
 }

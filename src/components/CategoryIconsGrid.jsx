@@ -52,7 +52,7 @@ const ART = {
 // Icon for a category added by admin without a drawing: its emoji, or its initial
 function FallbackArt({ cat }) {
   return (
-    <svg viewBox="0 0 64 64" fill="none" className="lw-ico">
+    <svg viewBox="0 0 64 64" fill="none" className="lw-ico" aria-hidden="true">
       <circle cx="32" cy="32" r="22" fill="#DCEBFB" stroke="#172033" strokeWidth="2" />
       {cat.icon && /\p{Extended_Pictographic}/u.test(cat.icon) ? (
         <text x="32" y="41" textAnchor="middle" fontSize="24">

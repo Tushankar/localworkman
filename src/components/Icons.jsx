@@ -248,9 +248,16 @@ export const EditIcon = (p) => (
 export const ScaleIcon = (p) => (
   <Svg {...p}><path d="M12 3v18M5 21h14M3 7h18M6 7l-3 7a3 3 0 0 0 6 0zM18 7l-3 7a3 3 0 0 0 6 0z" /></Svg>
 );
-export const SunIcon = (p) => (
-  <Svg {...p}><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" /></Svg>
+export const SunIcon = ({ size = 20, strokeWidth = 1.65 }) => (
+  <Svg size={size} strokeWidth={strokeWidth} viewBox="0 0 28 28">
+    <circle cx="14" cy="14" r="4.3" />
+    <path d="M14 4.8v2.1M14 21.1v2.1M4.8 14h2.1M21.1 14h2.1M7.5 7.5l1.5 1.5M19 19l1.5 1.5M20.5 7.5 19 9M9 19l-1.5 1.5" />
+  </Svg>
 );
-export const MoonIcon = (p) => (
-  <Svg {...p}><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" /></Svg>
+export const MoonIcon = ({ size = 20, strokeWidth = 1.65 }) => (
+  <Svg size={size} strokeWidth={strokeWidth} viewBox="0 0 28 28">
+    <path d="M20.4 16.5A7.6 7.6 0 0 1 11.5 7.6a7.6 7.6 0 1 0 8.9 8.9Z" />
+    <path d="M19.2 5.4v3.4M17.5 7.1h3.4" strokeWidth={Math.max(1.2, strokeWidth - 0.15)} />
+    <circle cx="22.1" cy="10.7" r="0.65" fill="currentColor" stroke="none" />
+  </Svg>
 );

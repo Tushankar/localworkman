@@ -13,6 +13,7 @@ import { SITE } from '../../constants/site';
 import { portalPathFor, useMarketplace } from '../../hooks/useMarketplace';
 import { useSearchPath } from '../../hooks/useSearchPath';
 import { groupCategories } from '../../services/categoryService';
+import { GroupGlyph } from '../CategoryGlyph';
 
 /** A row of pipe-separated links. items: [{ label, to }] */
 function PipeLinkRow({ title, items }) {
@@ -58,9 +59,10 @@ export default function FooterDirectoryLinks() {
               type="button"
               role="tab"
               aria-selected={active?.group.id === group.id}
-              className={`lw-tab-btn ${active?.group.id === group.id ? 'is-active' : ''}`}
+              className={`lw-tab-btn lw-has-glyph ${active?.group.id === group.id ? 'is-active' : ''}`}
               onClick={() => setActiveTab(group.id)}
             >
+              <GroupGlyph group={group} size={14} />
               {group.name}
             </button>
           ))}

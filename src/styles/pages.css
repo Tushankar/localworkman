@@ -96,7 +96,7 @@
   align-items: center;
   background: var(--color-hero-surface);
   border: var(--rule-hair) solid var(--color-hero-rule);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-sm);
   padding: var(--space-3xs);
   gap: var(--space-3xs);
 }
@@ -105,7 +105,7 @@
   background: transparent;
   min-height: 34px;
   padding: 0 var(--space-md);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-btn);
   font-size: var(--text-sm);
   font-weight: 600;
   color: var(--color-hero-muted);
@@ -119,18 +119,20 @@
 .lw-billing-btn:hover {
   color: var(--color-ink);
 }
+/* Selected segment: solid ink, like the List / Map switch on Search */
 .lw-billing-btn.is-active {
-  background: var(--color-accent-tint);
-  color: var(--color-accent);
+  background: var(--color-ink);
+  color: var(--color-paper);
 }
 .lw-billing-save {
   font-size: var(--text-xs);
   font-weight: 700;
-  padding: var(--space-3xs) var(--space-xs);
-  border-radius: var(--radius-sm);
-  background: var(--color-verified-bg);
+  padding: 0 var(--space-xs);
+  border: var(--rule-hair) solid currentColor;
+  border-radius: var(--radius-tag);
   color: var(--color-verified);
 }
+.lw-billing-btn.is-active .lw-billing-save { color: var(--color-paper); }
 
 /* Trust Page Section Anchor Nav */
 .lw-anchor-nav {

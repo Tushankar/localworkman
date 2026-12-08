@@ -89,7 +89,7 @@ export function HomeMidSliders() {
     <>
       <MiniCardSlider
         title="Trending Searches Near You"
-        badge="NEW"
+        badge="New"
         subtitle="Stay updated with the most requested UK trades and local services."
         ariaLabel="Trending Searches Near You"
         items={TRENDING_SEARCHES}
@@ -98,7 +98,7 @@ export function HomeMidSliders() {
 
       <MiniCardSlider
         title="Explore Top UK Cities"
-        badge="NEW"
+        badge="New"
         ariaLabel="Explore Top UK Cities"
         items={TOP_UK_CITIES}
         hrefFor={inCity}
@@ -129,7 +129,7 @@ export function HomeMidSliders() {
 
       <MiniCardSlider
         title="Winter Essentials"
-        badge="SEASONAL"
+        badge="Seasonal"
         subtitle="Browse local British suppliers for cold-weather comfort and outdoor kit."
         ariaLabel="Winter Essentials"
         items={WINTER_ESSENTIALS}

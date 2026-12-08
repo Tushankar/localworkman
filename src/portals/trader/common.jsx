@@ -7,6 +7,7 @@ import { CheckIcon, FileIcon, UploadIcon, XIcon } from '../../components/Icons';
 import { useMarketplace } from '../../hooks/useMarketplace';
 import { activeTeamMembers, COMPANY_NUMBER_RE, effectiveSubscription, graceDaysLeft, REQUIRED_DOCS, VAT_NUMBER_RE } from '../../services/marketplaceService';
 import { groupCategories } from '../../services/categoryService';
+import CategoryGlyph, { GroupGlyph } from '../../components/CategoryGlyph';
 import { fmtDate } from '../../utils/time';
 import { OUTWARD_CODE } from '../../utils/validators';
 import { DOC_TONE } from '../../constants/statusTones';
@@ -182,7 +183,8 @@ export function CategoryChecklist({ value = [], onChange, categories }) {
       {selected.length > 0 && (
         <div className="ad-chips" aria-label="Selected trades">
           {selected.map((c) => (
-            <span key={c.id} className="ad-chip">
+            <span key={c.id} className="ad-chip lw-has-glyph">
+              <CategoryGlyph name={c.name} size={13} />
               {c.name}
               <button type="button" className="ad-chip-x" aria-label={`Remove ${c.name}`} onClick={() => toggle(c.id, false)}>
                 <XIcon size={12} />
@@ -202,7 +204,8 @@ export function CategoryChecklist({ value = [], onChange, categories }) {
       {groups.length === 0 && <p className="pt-muted pt-small" style={{ margin: 0 }}>No trades match “{q}”.</p>}
       {groups.map(({ group, categories: cats }) => (
         <fieldset key={group.id} style={{ border: 0, margin: 0, padding: 0 }}>
-          <legend className="pt-small" style={{ fontWeight: 600, marginBottom: 'var(--space-2xs)', color: 'var(--color-ink-2)' }}>
+          <legend className="pt-small lw-cat-heading" style={{ fontWeight: 600, marginBottom: 'var(--space-2xs)', color: 'var(--color-ink-2)' }}>
+            <GroupGlyph group={group} size={15} />
             {group.name}
           </legend>
           <div className="pt-choices pt-choices--row">
@@ -210,7 +213,10 @@ export function CategoryChecklist({ value = [], onChange, categories }) {
               <label key={c.id} className="pt-choice">
                 <input type="checkbox" checked={value.includes(c.id)} onChange={(e) => toggle(c.id, e.target.checked)} />
                 <span className="pt-choice-body">
-                  <strong>{c.name}</strong>
+                  <strong className="lw-has-glyph">
+                    <CategoryGlyph name={c.name} groupIcon={group.icon} size={14} />
+                    {c.name}
+                  </strong>
                   <span>{(c.subServices || []).slice(0, 3).join(', ')}</span>
                 </span>
               </label>

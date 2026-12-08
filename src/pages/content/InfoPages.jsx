@@ -88,7 +88,7 @@ export function AboutPage() {
       }
     >
       <section className="ct-section">
-        <h2 className="ct-h2">How it works</h2>
+        <h2 className="ct-h2">How Local Workman works</h2>
         <div className="ct-split">
           <div className="ct-panel">
             <h3>For customers <span className="ct-tag">Free</span></h3>
@@ -327,6 +327,7 @@ export function CareersPage() {
   };
   return (
     <ContentShell
+      hero
       title="Careers"
       lede="We are building the most trusted way to hire local trades in the UK."
       aside={<SideNav title="Company" links={COMPANY_LINKS} />}

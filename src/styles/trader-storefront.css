@@ -5,7 +5,7 @@
    Only what trader-ui.css does not already carry lives here. */
 
 /* ---------- Section list ---------- */
-.tp .sf-navhead { display: grid; gap: 8px; padding: 14px 16px; border-bottom: 1px solid var(--color-rule); }
+.tp .sf-navhead { display: grid; gap: var(--space-xs); padding: 14px var(--space-md); border-bottom: 1px solid var(--color-rule); }
 .tp .sf-navhead h2 { margin: 0; font-family: var(--font-display); font-size: 16px; font-weight: var(--display-weight); line-height: 1.3; letter-spacing: -0.01em; color: var(--color-ink); }
 .tp .sf-secnav button { min-height: 48px; padding: 6px 10px; }
 .tp .sf-sec-text { display: grid; flex: 1; min-width: 0; line-height: 1.35; }
@@ -15,19 +15,19 @@
 /* ---------- Listing preview ---------- */
 .tp .sf-preview { display: grid; gap: 14px; }
 .tp .sf-verified { display: flex; gap: 6px; margin: 0; }
-.tp .sf-verified svg { flex-shrink: 0; margin-top: 2px; }
+.tp .sf-verified svg { flex-shrink: 0; margin-top: var(--space-3xs); }
 .tp .sf-hr { height: 1px; margin: 0; border: 0; background: var(--color-rule); }
-.tp .sf-preview-services { margin: -4px -16px -16px; }
+.tp .sf-preview-services { margin: calc(-1 * var(--space-2xs)) calc(-1 * var(--space-md)) calc(-1 * var(--space-md)); }
 
 /* ---------- Section forms ---------- */
-.tp .sf-sub { display: grid; gap: 4px; padding-top: 14px; border-top: 1px solid var(--color-rule); }
+.tp .sf-sub { display: grid; gap: var(--space-2xs); padding-top: 14px; border-top: 1px solid var(--color-rule); }
 .tp .sf-sub h3 { margin: 0; font-size: 14px; font-weight: 600; color: var(--color-ink); }
 .tp .sf-sub p { margin: 0; }
-.tp .sf-sub > .tr-doclist { margin-top: 4px; }
+.tp .sf-sub > .tr-doclist { margin-top: var(--space-2xs); }
 .tp .sf-sub > .tr-doclist li:last-child { border-bottom: 0; padding-bottom: 0; }
 
 /* Radius slider with its value beside it */
-.tp .sf-range { gap: 12px; min-height: 36px; }
+.tp .sf-range { gap: var(--space-sm); min-height: 36px; }
 .tp .sf-range input[type="range"] { flex: 1; min-width: 0; margin: 0; accent-color: var(--color-accent-fill); cursor: pointer; }
 .tp .sf-range input[type="range"]:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; border-radius: 4px; }
 .tp .sf-range output { min-width: 72px; text-align: end; }
@@ -38,15 +38,15 @@
 /* Services table: inputs sit flush in tidy columns */
 .tp .sf-services th.sf-col-price, .tp .sf-services td:nth-child(2) { width: 180px; }
 .tp .sf-services th.sf-col-x, .tp .sf-services td:last-child { width: 56px; }
-.tp .sf-services td { padding-block: 8px; vertical-align: middle; }
+.tp .sf-services td { padding-block: var(--space-xs); vertical-align: middle; }
 
 /* Portfolio: the drop zone is a label around the file input */
 .tp .sf-drop { color: var(--color-ink-2); cursor: pointer; transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out); }
 .tp .sf-drop:hover { border-color: var(--color-accent); background: var(--color-accent-tint); }
 .tp .sf-drop:focus-within { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 .tp .sf-drop > svg { flex-shrink: 0; }
-.tp .sf-gallery { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(180px, 100%), 1fr)); gap: 12px; }
-.tp .sf-gallery li { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.tp .sf-gallery { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(180px, 100%), 1fr)); gap: var(--space-sm); }
+.tp .sf-gallery li { display: flex; flex-direction: column; gap: var(--space-xs); min-width: 0; }
 .tp .sf-gallery-img { position: relative; aspect-ratio: 4 / 3; border-radius: var(--radius-sm); overflow: hidden; background: var(--color-paper-3); }
 .tp .sf-gallery-img img { width: 100%; height: 100%; object-fit: cover; }
 .tp .sf-gallery-img .pt-iconbtn { position: absolute; top: 6px; inset-inline-end: 6px; width: 30px; height: 30px; background: var(--color-paper); border: 1px solid var(--color-rule); }

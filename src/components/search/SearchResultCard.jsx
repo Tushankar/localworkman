@@ -59,11 +59,7 @@ const SearchResultCard = memo(function SearchResultCard({ trader, index, isBestM
       </Link>
 
       <div className="lw-result-main">
-        <div className="lw-result-eyebrow">
-          {trader.category && <span>{trader.category}</span>}
-          {isBestMatch && <span className="lw-top-badge">Best match</span>}
-        </div>
-
+        {/* The trader's name leads; trade and ranking sit under it */}
         <h3 className="lw-result-name" id={nameId}>
           <Link to={profileTo}>{trader.name}</Link>
           {trader.verified && (
@@ -73,6 +69,11 @@ const SearchResultCard = memo(function SearchResultCard({ trader, index, isBestM
             </span>
           )}
         </h3>
+
+        <div className="lw-result-eyebrow">
+          {trader.category && <span>{trader.category}</span>}
+          {isBestMatch && <span className="lw-top-badge">Best match</span>}
+        </div>
 
         {(trader.cert || trader.accountType) && (
           <div className="lw-result-tags">

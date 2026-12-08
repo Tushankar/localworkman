@@ -63,14 +63,14 @@
 .ad-inspect { display: flex; flex-direction: column; height: min(60dvh, 560px); border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-card); overflow: hidden; }
 
 /* Chips (sub-services) */
-.ad-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.ad-chips { display: flex; flex-wrap: wrap; gap: var(--space-2xs); }
 .ad-chip {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
+  gap: var(--space-3xs);
   min-height: 24px;
   padding: 0 var(--space-xs);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-btn);
   background: var(--color-paper-3);
   color: var(--color-ink-2);
   font-size: var(--text-xs);
@@ -105,11 +105,11 @@
 .ad-key { font-size: var(--text-xs); color: var(--color-muted); overflow-wrap: anywhere; max-width: 200px; }
 
 /* Settings */
-.ad-setting { display: flex; flex-direction: column; gap: 2px; padding-block: var(--space-xs); }
+.ad-setting { display: flex; flex-direction: column; gap: var(--space-3xs); padding-block: var(--space-xs); }
 .ad-setting:first-child { padding-top: 0; }
 .ad-setting + .ad-setting { border-top: var(--rule-hair) solid var(--color-rule); }
-.ad-setting .pt-muted { padding-inline-start: 48px; }
-.ad-weight { display: flex; flex-direction: column; gap: 4px; padding-block: var(--space-xs); }
+.ad-setting .pt-muted { padding-inline-start: var(--space-xl); }
+.ad-weight { display: flex; flex-direction: column; gap: var(--space-2xs); padding-block: var(--space-xs); }
 .ad-weight:first-child { padding-top: 0; }
 .ad-weight + .ad-weight { border-top: var(--rule-hair) solid var(--color-rule); }
 .ad-range {
@@ -123,7 +123,7 @@
 .ad-range:active { cursor: grabbing; }
 .ad-range:disabled { opacity: 0.55; cursor: not-allowed; }
 .ad-range:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
-.ad-subhead { margin: var(--space-lg) 0 4px; font-size: var(--text-md); color: var(--color-ink); letter-spacing: var(--tracking-tight); }
+.ad-subhead { margin: var(--space-lg) 0 var(--space-2xs); font-size: var(--text-md); color: var(--color-ink); letter-spacing: var(--tracking-tight); }
 
 @media (max-width: 60rem) {
   .ad-list-link { padding-inline: var(--space-md); }
@@ -141,5 +141,5 @@
 /* Jobs ledger: people share one two-line cell, payment badges share one cell; short values never wrap */
 .ad-people strong { font-size: var(--text-xs); font-weight: 600; color: var(--color-ink); white-space: nowrap; }
 .ad-people span { white-space: nowrap; }
-.ad-badges { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.ad-badges { display: inline-flex; flex-wrap: wrap; gap: var(--space-2xs); }
 .ad-nowrap { white-space: nowrap; }

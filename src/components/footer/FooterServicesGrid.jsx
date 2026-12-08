@@ -12,7 +12,7 @@ export default function FooterServicesGrid() {
       <div className="lw-ftr-services">
         <div className="lw-ftr-srv">
           <h3>
-            <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+            <svg aria-hidden="true" viewBox="0 0 28 28" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
               <path d="M3 14l4-4 5 2 4-4 6 4 3-2v7l-5 4-4-2-4 3-5-2-4-6z" />
               <path d="M11 15l3 3M14 13l3 3" />
             </svg>
@@ -22,7 +22,7 @@ export default function FooterServicesGrid() {
         </div>
         <div className="lw-ftr-srv">
           <h3>
-            <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+            <svg aria-hidden="true" viewBox="0 0 28 28" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
               <path d="M15 3l3 4-1 4 3 3-2 5 2 3-5 2-6 1 2-4-2-3 4-4-2-4 4-3V3z" />
               <path d="M7 9l3 1-1 4H6l1-5z" />
             </svg>
@@ -32,7 +32,7 @@ export default function FooterServicesGrid() {
         </div>
         <div className="lw-ftr-srv">
           <h3>
-            <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+            <svg aria-hidden="true" viewBox="0 0 28 28" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
               <path d="M14 4l9 4.5v11L14 24l-9-4.5v-11L14 4z" />
               <path d="M5 8.5L14 13l9-4.5M14 13v11M9.5 6.3l9 4.4" />
             </svg>
@@ -42,7 +42,7 @@ export default function FooterServicesGrid() {
         </div>
         <div className="lw-ftr-srv">
           <h3>
-            <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+            <svg aria-hidden="true" viewBox="0 0 28 28" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
               <circle cx="14" cy="14" r="6" />
               <circle cx="14" cy="14" r="3" />
               <path d="M5 5v6a2 2 0 0 0 4 0V5M7 5v18M23 5c-2 2-2 6 0 8v10" />
@@ -53,7 +53,7 @@ export default function FooterServicesGrid() {
         </div>
         <div className="lw-ftr-srv">
           <h3>
-            <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+            <svg aria-hidden="true" viewBox="0 0 28 28" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
               <rect x="4" y="4" width="16" height="20" rx="2" />
               <circle cx="12" cy="11" r="2.5" />
               <path d="M8.5 18a4 4 0 0 1 7 0" />
@@ -66,7 +66,7 @@ export default function FooterServicesGrid() {
         </div>
         <div className="lw-ftr-srv">
           <h3>
-            <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+            <svg aria-hidden="true" viewBox="0 0 28 28" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
               <ellipse cx="14" cy="19" rx="7" ry="3.5" />
               <ellipse cx="14" cy="14" rx="5.5" ry="3" />
               <ellipse cx="14" cy="9.5" rx="4" ry="2.2" />
@@ -78,7 +78,7 @@ export default function FooterServicesGrid() {
         </div>
         <div className="lw-ftr-srv">
           <h3>
-            <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+            <svg aria-hidden="true" viewBox="0 0 28 28" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
               <path d="M18 5a5 5 0 0 0-5 7l-7 7 3 3 7-7a5 5 0 0 0 7-7l-3 3-3-1-1-3z" />
               <path d="M6 6l16 16" />
             </svg>
@@ -88,7 +88,7 @@ export default function FooterServicesGrid() {
         </div>
         <div className="lw-ftr-srv">
           <h3>
-            <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+            <svg aria-hidden="true" viewBox="0 0 28 28" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
               <path d="M7 4v6a5 5 0 0 0 10 0V4" />
               <path d="M12 15v4a4 4 0 0 0 8 0v-3" />
               <circle cx="20" cy="13" r="2.2" />

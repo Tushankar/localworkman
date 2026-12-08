@@ -435,7 +435,7 @@ export default function RequestQuotePage() {
             <span>
               <strong>Also get quotes from up to 4 more verified traders</strong>
               <span className="pt-small pt-muted" style={{ display: 'block' }}>
-                Your job and area go on the Local Workman leads board. Only traders who unlock it see your name and address.
+                Your job and area go on the Local Workman leads board. Only traders who buy it see your name and address.
               </span>
             </span>
           </label>

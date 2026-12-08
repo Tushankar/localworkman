@@ -1,9 +1,12 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { ROUTES } from '../../constants/routes';
+import { SearchIcon } from '../Icons';
 import { useMarketplace } from '../../hooks/useMarketplace';
 import { useSearchPath } from '../../hooks/useSearchPath';
 import { groupCategories } from '../../services/categoryService';
 import Modal from '../Modal';
+import CategoryGlyph, { GroupGlyph } from '../CategoryGlyph';
 
 const modalInputStyle = {
   height: '42px',
@@ -46,6 +49,7 @@ export default function HomeModals({
             fill="none"
             stroke="currentColor"
             strokeWidth="2"
+            aria-hidden="true"
           >
             <rect x="9" y="3" width="6" height="11" rx="3" />
             <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
@@ -64,12 +68,13 @@ export default function HomeModals({
             <button
               key={q}
               type="button"
-              className="lw-btn-outline-sm"
+              className="lw-btn-outline-sm lw-has-glyph"
               onClick={() => {
                 onSelectVoiceTerm(q);
                 onSearch(q);
               }}
             >
+              <CategoryGlyph name={q} size={15} />
               {q}
             </button>
           ))}
@@ -182,14 +187,8 @@ export default function HomeModals({
 
   if (activeModal.type === 'allCategories') {
     return (
-      <Modal
-        isOpen
-        onClose={onClose}
-        title="All UK Categories"
-        subtitle={`Browse trusted trades & services in ${cityInput || 'London'}`}
-        size="wide"
-      >
-        <AllCategoriesList onPick={onClose} />
+      <Modal isOpen onClose={onClose} ariaLabel="All UK Categories" dialogStyle={ALLCATS_DIALOG}>
+        <AllCategoriesBrowser city={cityInput || 'London'} onPick={onClose} />
       </Modal>
     );
   }
@@ -197,20 +196,162 @@ export default function HomeModals({
   return null;
 }
 
-// Every live category from Admin > Categories, grouped, as real search links
-function AllCategoriesList({ onPick }) {
+// The dialog draws its own header (title + search), so it drops the default padding
+// and lets the rail and panel scroll on their own.
+const ALLCATS_DIALOG = {
+  width: '1040px',
+  height: 'min(780px, calc(100vh - 76px))',
+  padding: 0,
+  overflow: 'hidden',
+  display: 'flex',
+  flexDirection: 'column',
+};
+
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
+// Every live category from Admin > Categories: groups down the left, the chosen
+// group's categories on the right, and a search across names and sub-services.
+function AllCategoriesBrowser({ city, onPick }) {
   const { rawState } = useMarketplace();
   const toSearch = useSearchPath();
-  return groupCategories(rawState).map(({ group, categories }) => (
-    <div key={group.id} style={{ marginBottom: '14px' }}>
-      <h3 style={{ fontSize: '14px', fontWeight: 600, color: 'var(--lw-navy)', margin: '0 0 6px' }}>{group.name}</h3>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-        {categories.map((cat) => (
-          <Link key={cat.id} to={toSearch(cat.name)} className="lw-btn-outline-sm" style={{ padding: '4px 10px', fontSize: '12px' }} onClick={onPick}>
-            {cat.name}
-          </Link>
-        ))}
+  const groups = useMemo(() => groupCategories(rawState), [rawState]);
+  const total = groups.reduce((n, g) => n + g.categories.length, 0);
+  const [activeId, setActiveId] = useState(null);
+  const [q, setQ] = useState('');
+
+  const term = q.trim().toLowerCase();
+  const active = groups.find((g) => g.group.id === activeId) || groups[0];
+  const results = useMemo(() => {
+    if (!term) return [];
+    return groups.flatMap(({ group, categories }) => {
+      const groupHit = group.name.toLowerCase().includes(term);
+      return categories
+        .filter((c) => groupHit || [c.name, ...(c.subServices || [])].some((s) => s.toLowerCase().includes(term)))
+        .map((cat) => ({ cat, group }));
+    });
+  }, [groups, term]);
+  const groupsHit = new Set(results.map((r) => r.group.id)).size;
+
+  if (!active) return null;
+
+  return (
+    <div className="lw-allcats">
+      <div className="lw-allcats-top">
+        <div className="lw-allcats-titles">
+          <h2 className="lw-allcats-title">All UK Categories</h2>
+          <p className="lw-allcats-sub">
+            Browse {total} trusted trades &amp; services in {city}
+          </p>
+        </div>
+        <label className="lw-allcats-search">
+          <SearchIcon size={17} />
+          <span className="visually-hidden">Search categories</span>
+          <input
+            type="search"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder={`Search all ${total} categories`}
+            autoComplete="off"
+          />
+          {q && (
+            <button type="button" className="lw-allcats-clear" onClick={() => setQ('')}>
+              Clear
+            </button>
+          )}
+        </label>
+      </div>
+
+      <div className="lw-allcats-body">
+        <nav className="lw-allcats-rail" aria-label="Category groups">
+          {groups.map(({ group, categories }) => {
+            const on = !term && group.id === active.group.id;
+            return (
+              <button
+                key={group.id}
+                type="button"
+                className={`lw-allcats-railbtn ${on ? 'is-active' : ''}`}
+                aria-current={on ? 'true' : undefined}
+                onClick={() => {
+                  setActiveId(group.id);
+                  setQ('');
+                }}
+              >
+                <GroupGlyph group={group} size={16} />
+                <span className="lw-allcats-railname">{group.name}</span>
+                <span className="lw-allcats-count">{categories.length}</span>
+              </button>
+            );
+          })}
+        </nav>
+
+        <div className="lw-allcats-panel">
+          {term ? (
+            <>
+              <div className="lw-allcats-panelhead">
+                <div>
+                  <h3>Results for “{q.trim()}”</h3>
+                  <p aria-live="polite">
+                    {plural(results.length, 'match', 'matches')} across {plural(groupsHit, 'group', 'groups')}
+                  </p>
+                </div>
+              </div>
+              {results.length > 0 ? (
+                <ul className="lw-allcats-grid">
+                  {results.map(({ cat, group }) => (
+                    <li key={cat.id}>
+                      <Link to={toSearch(cat.name)} className="lw-allcats-item has-meta" title={cat.name} onClick={onPick}>
+                        <CategoryGlyph name={cat.name} groupIcon={group.icon} size={16} />
+                        <span className="lw-allcats-itemtext">
+                          <span>{cat.name}</span>
+                          <span className="lw-allcats-itemmeta">{group.name}</span>
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <div className="lw-allcats-empty">
+                  <strong>No categories match “{q.trim()}”</strong>
+                  <p>Try a shorter word, like “plumb” or “garden”.</p>
+                </div>
+              )}
+            </>
+          ) : (
+            <>
+              <div className="lw-allcats-panelhead">
+                <span className="lw-allcats-mark">
+                  <GroupGlyph group={active.group} size={20} />
+                </span>
+                <div>
+                  <h3>{active.group.name}</h3>
+                  <p>
+                    {plural(active.categories.length, 'category', 'categories')} near {city}
+                  </p>
+                </div>
+              </div>
+              <ul className="lw-allcats-grid">
+                {active.categories.map((cat) => (
+                  <li key={cat.id}>
+                    <Link to={toSearch(cat.name)} className="lw-allcats-item" title={cat.name} onClick={onPick}>
+                      <CategoryGlyph name={cat.name} groupIcon={active.group.icon} size={16} />
+                      <span className="lw-allcats-itemtext">
+                        <span>{cat.name}</span>
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+
+          <div className="lw-allcats-foot">
+            <p>Can’t find your trade? Describe the job and we’ll match you with local pros.</p>
+            <Link to={ROUTES.REQUEST_QUOTE} className="lw-allcats-cta" onClick={onPick}>
+              Request a quote
+            </Link>
+          </div>
+        </div>
       </div>
     </div>
-  ));
+  );
 }

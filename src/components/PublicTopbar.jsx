@@ -190,7 +190,7 @@ export default function PublicTopbar({ onOpenLogin }) {
           </NavLink>
           </div>
 
-          <ThemeToggle className="lw-notify-btn" size={19} />
+          <ThemeToggle className="lw-notify-btn lw-theme-btn" size={22} />
 
           <div className="lw-dropdown-host" ref={notifyRef}>
             <button

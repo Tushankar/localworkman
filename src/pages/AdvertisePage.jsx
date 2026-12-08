@@ -101,6 +101,12 @@ export default function AdvertisePage() {
       stripLinkTo={ROUTES.PRICING}
     >
       <section className="lw-page-hero lw-adv-hero">
+        <div className="lw-hero-grid-lines" aria-hidden="true">
+          <span />
+          <span />
+          <span />
+          <span />
+        </div>
         <div className="lw-container">
           <div className="lw-page-hero-inner">
             <h1 className="lw-hero-h1">Advertise with Local Workman</h1>

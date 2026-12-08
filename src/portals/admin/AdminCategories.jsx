@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { EditIcon, PlusIcon, TagIcon, XIcon } from '../../components/Icons';
 import { slugify } from '../../constants/categoryCatalog';
+import CategoryGlyph, { GroupGlyph } from '../../components/CategoryGlyph';
 import { useMarketplace } from '../../hooks/useMarketplace';
 import { isCategoryLive, sortedGroups } from '../../services/categoryService';
 import { downloadCSV } from '../../utils/exporters';
@@ -266,7 +267,10 @@ export default function AdminCategories() {
                     <tr key={c.id} className={isCategoryLive(s, c) ? '' : 'ad-row-off'}>
                       <td data-label="">
                         <div className="pt-cell-title">
-                          <strong>{c.name}</strong>
+                          <strong className="lw-has-glyph">
+                            <CategoryGlyph name={c.name} groupIcon={groups.find((g) => g.id === c.groupId)?.icon} size={15} />
+                            {c.name}
+                          </strong>
                           <span>/{c.slug || slugify(c.name)}</span>
                         </div>
                       </td>
@@ -340,7 +344,10 @@ export default function AdminCategories() {
                 return (
                   <tr key={g.id} className={g.active === false ? 'ad-row-off' : ''}>
                     <td data-label="">
-                      <strong>{g.name}</strong>
+                      <strong className="lw-has-glyph">
+                        <GroupGlyph group={g} size={15} />
+                        {g.name}
+                      </strong>
                     </td>
                     <td data-label="Order" className="num">
                       {g.sort}

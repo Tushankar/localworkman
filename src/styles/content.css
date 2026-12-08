@@ -151,9 +151,9 @@
 .ct-tag {
   font-size: var(--text-xs);
   font-weight: 700;
-  padding: 2px var(--space-xs);
-  border-radius: var(--radius-pill);
-  background: var(--color-verified-bg);
+  padding: var(--space-3xs) var(--space-xs);
+  border-radius: var(--radius-tag);
+  border: var(--rule-hair) solid color-mix(in oklch, currentColor 38%, transparent);
   color: var(--color-verified);
 }
 
@@ -212,7 +212,7 @@
 .ct-option p { margin: 0; font-size: var(--text-sm); line-height: 1.5; color: var(--color-ink-2); }
 .ct-option-points { list-style: none; margin: var(--space-2xs) 0 0; padding: 0; display: grid; gap: var(--space-3xs); font-size: var(--text-xs); color: var(--color-ink-2); }
 .ct-option-points li { display: flex; align-items: flex-start; gap: var(--space-2xs); line-height: 1.45; }
-.ct-option-points svg { flex: none; margin-top: 2px; color: var(--color-verified); }
+.ct-option-points svg { flex: none; margin-top: var(--space-3xs); color: var(--color-verified); }
 .ct-option-actions .pt-link { font-size: var(--text-sm); font-weight: 600; }
 .ct-option-actions { margin-top: auto; padding-top: var(--space-xs); display: flex; align-items: center; gap: var(--space-sm); flex-wrap: wrap; }
 
@@ -220,7 +220,7 @@
 .ct-form-foot { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-sm); font-size: var(--text-xs); color: var(--color-muted); }
 .ct-confirm { display: flex; flex-direction: column; gap: var(--space-sm); }
 .ct-confirm-head { display: flex; gap: var(--space-sm); align-items: flex-start; }
-.ct-confirm-head > svg { flex: none; margin-top: 4px; color: var(--color-verified); }
+.ct-confirm-head > svg { flex: none; margin-top: var(--space-2xs); color: var(--color-verified); }
 .ct-confirm-head p { margin: var(--space-3xs) 0 0; font-size: var(--text-sm); color: var(--color-ink-2); }
 .ct-summary {
   margin: 0;
@@ -410,3 +410,7 @@
 @media (prefers-reduced-motion: reduce) {
   .ct-card, .ct-faq summary::after { transition: none; }
 }
+
+/* Content pages that use the Pricing hero (Careers): same glow and grid lines, without the card-overlap space */
+.lw-page-hero.ct-hero { padding: var(--space-xl) 0; }
+.lw-page-hero.ct-hero .ct-crumbs { margin-bottom: var(--space-sm); }

@@ -20,6 +20,8 @@
         } catch (e) {}
         var dark = picked === 'dark' || picked === 'light' ? picked === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches
         document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+        // Lets CSS hide hover-only extras only when the page script is running
+        document.documentElement.classList.add('js')
         if (dark) document.querySelector('meta[name="theme-color"]').setAttribute('content', '#000000')
       })()
     </script>

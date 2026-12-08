@@ -48,6 +48,39 @@ export function PageBand({ title, lede, meta, crumbs = [] }) {
   );
 }
 
+/** The Pricing page hero (blue glow and grid lines), for content pages that want it */
+export function HeroBand({ title, lede, crumbs = [] }) {
+  return (
+    <section className="lw-page-hero ct-hero">
+      <div className="lw-hero-grid-lines" aria-hidden="true">
+        <span />
+        <span />
+        <span />
+        <span />
+      </div>
+      <div className="lw-container">
+        <div className="lw-page-hero-inner">
+          <nav className="ct-crumbs" aria-label="Breadcrumb">
+            <Link to={ROUTES.HOME}>Home</Link>
+            {crumbs.map((c) => (
+              <span key={c.to}>
+                <span aria-hidden="true">›</span>
+                <Link to={c.to}>{c.label}</Link>
+              </span>
+            ))}
+            <span>
+              <span aria-hidden="true">›</span>
+              <span aria-current="page">{title}</span>
+            </span>
+          </nav>
+          <h1 className="lw-hero-h1">{title}</h1>
+          {lede && <p className="lw-hero-lead">{lede}</p>}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export function SideCard({ title, children, tone }) {
   return (
     <section className={`ct-side-card ${tone ? `is-${tone}` : ''}`}>
@@ -74,11 +107,11 @@ export function SideNav({ title, links }) {
  * title/lede/meta/crumbs: header band.
  * aside: sidebar content. asidePosition 'left' suits document menus (legal).
  */
-export default function ContentShell({ title, lede, meta, crumbs, aside, asidePosition = 'right', children }) {
+export default function ContentShell({ title, lede, meta, crumbs, aside, asidePosition = 'right', hero = false, children }) {
   usePageTitle(title);
   return (
     <PublicInnerLayout>
-      <PageBand title={title} lede={lede} meta={meta} crumbs={crumbs} />
+      {hero ? <HeroBand title={title} lede={lede} crumbs={crumbs} /> : <PageBand title={title} lede={lede} meta={meta} crumbs={crumbs} />}
       <main className={`lw-container ct-body ${aside ? `has-aside aside-${asidePosition}` : ''}`}>
         <div className="ct-main">{children}</div>
         {aside && <aside className="ct-side">{aside}</aside>}

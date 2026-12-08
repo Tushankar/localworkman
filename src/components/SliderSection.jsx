@@ -47,7 +47,7 @@ export default function SliderSection({
         </div>
         {exploreLabel && exploreTo && (
           <Link to={exploreTo} className="lw-explore-link">
-            {exploreLabel} &rsaquo;
+            {exploreLabel}
           </Link>
         )}
       </div>

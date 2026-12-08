@@ -1,5 +1,6 @@
 // Public-site modal (homepage, footer). Portal screens use <Dialog> from portal/ui.
-export default function Modal({ isOpen, onClose, title, subtitle, size = 'sm', dialogStyle, children }) {
+// ariaLabel names the dialog when it draws its own header instead of passing `title`.
+export default function Modal({ isOpen, onClose, title, subtitle, ariaLabel, size = 'sm', dialogStyle, children }) {
   if (!isOpen) return null;
 
   const sizeClass = size === 'xl' ? 'is-xl' : size === 'wide' ? 'is-wide' : '';
@@ -9,7 +10,7 @@ export default function Modal({ isOpen, onClose, title, subtitle, size = 'sm', d
       className="lw-modal-backdrop is-open"
       role="dialog"
       aria-modal="true"
-      aria-label={typeof title === 'string' ? title : undefined}
+      aria-label={ariaLabel || (typeof title === 'string' ? title : undefined)}
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}

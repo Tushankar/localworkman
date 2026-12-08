@@ -26,8 +26,8 @@ export default function MaintenanceGate({ children }) {
         display: 'grid',
         placeItems: 'center',
         padding: '24px 16px',
-        background: 'var(--color-paper-2, #f6f7f9)',
-        color: 'var(--color-ink, #0a2540)',
+        background: 'var(--color-paper-2)',
+        color: 'var(--color-ink)',
       }}
     >
       <div
@@ -35,16 +35,16 @@ export default function MaintenanceGate({ children }) {
         style={{
           maxWidth: 460,
           width: '100%',
-          background: 'var(--color-paper, #fff)',
-          border: '1px solid var(--color-rule, #e3e8ee)',
-          borderRadius: 'var(--radius-md, 10px)',
+          background: 'var(--color-paper)',
+          border: '1px solid var(--color-rule)',
+          borderRadius: '10px',
           padding: '28px 24px',
           textAlign: 'center',
         }}
       >
         <img src={logoImg} alt={platformName} width="200" height="42" style={{ height: 'auto', marginBottom: 16 }} />
         <h1 style={{ fontSize: '1.25rem', margin: '0 0 8px' }}>We are making some improvements</h1>
-        <p style={{ margin: '0 0 16px', color: 'var(--color-muted, #425466)', lineHeight: 1.5 }}>
+        <p style={{ margin: '0 0 16px', color: 'var(--color-muted)', lineHeight: 1.5 }}>
           {platformName} is briefly down for maintenance. Your jobs, messages and payments are safe. Please check back shortly.
         </p>
         {supportEmail && (
@@ -53,9 +53,9 @@ export default function MaintenanceGate({ children }) {
           </p>
         )}
         {currentUser ? (
-          <p style={{ margin: 0, fontSize: '0.8125rem', color: 'var(--color-muted, #425466)' }}>Signed in as {currentUser.name}.</p>
+          <p style={{ margin: 0, fontSize: '0.8125rem', color: 'var(--color-muted)' }}>Signed in as {currentUser.name}.</p>
         ) : (
-          <a href="/?signin=1&next=%2Fadmin" style={{ fontSize: '0.8125rem', color: 'var(--color-muted, #425466)' }}>
+          <a href="/?signin=1&next=%2Fadmin" style={{ fontSize: '0.8125rem', color: 'var(--color-muted)' }}>
             Staff sign in
           </a>
         )}

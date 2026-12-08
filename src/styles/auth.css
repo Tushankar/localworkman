@@ -73,7 +73,7 @@
 .pt-auth-trust svg { color: var(--color-verified); }
 
 .pt-auth-form { padding: 28px 32px 32px; min-width: 0; }
-.pt-auth-form h1 { margin: 0 0 2px; font-size: var(--text-xl); line-height: 1.2; letter-spacing: var(--tracking-tight); }
+.pt-auth-form h1 { margin: 0 0 var(--space-3xs); font-size: var(--text-xl); line-height: 1.2; letter-spacing: var(--tracking-tight); }
 .pt-auth-legal { margin: calc(var(--space-xs) * -1) 0 0; font-size: 0.75rem; color: var(--color-muted); }
 .pt-auth-form-in > p { margin: 0 0 var(--space-md); font-size: var(--text-xs); color: var(--color-muted); }
 /* "Back to sign in" sits above the heading, not as a stray link under the button. */
@@ -133,7 +133,7 @@ html[dir="rtl"] .pt-auth-backlink svg { transform: scaleX(-1); }
 .pt-auth .pt-demo { margin-top: var(--space-md); padding-top: var(--space-sm); }
 @media (max-width: 36rem) {
   .pt-auth-body { padding: var(--space-sm) var(--space-sm) var(--space-md); }
-  .pt-auth-form { padding: 20px var(--space-md) 24px; }
+  .pt-auth-form { padding: 20px var(--space-md) var(--space-lg); }
 }
 @media (max-width: 60rem) {
   .pt-auth-card { grid-template-columns: minmax(0, 1fr); max-width: 560px; }

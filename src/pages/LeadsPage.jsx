@@ -55,19 +55,8 @@ const postedLabel = (iso) => {
   const ago = timeAgo(iso);
   return ago === 'Just now' || ago === 'Yesterday' ? ago.toLowerCase() : ago;
 };
-// Masks keep the shape of the hidden text (word lengths, the public area and district) and hide the letters
-const maskName = (name = '') =>
-  name
-    .split(' ')
-    .map((w) => `${w[0] || ''}${'•'.repeat(Math.max(3, w.length - 1))}`)
-    .join(' ');
-const maskAddress = (lead) => {
-  const parts = String(lead.address || '').split(',');
-  const area = parts.length > 1 ? parts.pop().trim() : lead.area;
-  const street = parts.join(',').replace(/[A-Za-z0-9]/g, '•');
-  const pc = String(lead.postcode || '').split(' ');
-  return `${street ? `${street}, ` : ''}${area}, ${pc[0] || lead.district} •••`;
-};
+// Columns stick this far below the top of the window (under the sticky site header)
+const STICK_TOP = 80;
 
 // ---------- pieces ----------
 
@@ -75,7 +64,7 @@ function LockGlyph() {
   return (
     <svg className="ld-lockglyph" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path className="ld-lockglyph-shackle" d="M7 11V7a5 5 0 0 1 10 0v4" />
-      <rect x="4" y="11" width="16" height="10" rx="2" />
+      <rect className="ld-lockglyph-body" x="4" y="11" width="16" height="10" rx="2" />
     </svg>
   );
 }
@@ -96,59 +85,35 @@ function Spots({ lead }) {
 }
 
 /**
- * What the price buys, shown on every card. Locked: masked values that keep the shape of the
- * real text. Unlocking: the masks fade out as the real values sharpen in, one row after another.
+ * The customer's contact, frosted until the lead is bought. The frosted lines are stand-in text,
+ * never the real name blurred, so nothing private is in the page before purchase.
+ * Unlocking: the chip's lock opens and fades, the frost clears, the real details sharpen in.
  */
-function Vault({ lead, state, jobId }) {
+function ContactFrost({ lead, state }) {
   const unlocked = state !== 'locked';
-  const rows = [
-    { key: 'name', label: 'Customer', masked: maskName(lead.customer), real: lead.customer },
-    { key: 'addr', label: 'Address', masked: maskAddress(lead), real: [lead.address, lead.postcode].filter(Boolean).join(', ') },
-    {
-      key: 'room',
-      label: 'Job room',
-      masked: 'Private chat and quote',
-      real: jobId ? (
-        <Link to={`/trader/jobs/${jobId}`} className="ld-vault-link">
-          Open job room
-        </Link>
-      ) : (
-        'Ready in your CRM'
-      ),
-    },
-  ];
+  const frosted = state !== 'unlocked';
   return (
-    <div className={`ld-vault is-${state}`} role="group" aria-label={unlocked ? 'Customer details' : 'Locked until you buy this lead'}>
-      <div className="ld-vault-head">
-        <span className="ld-vault-lock" aria-hidden="true">
+    <div className={`ld-frost is-${state}`}>
+      {frosted && (
+        <div className="ld-frost-decoy" aria-hidden="true">
+          <span className="ld-frost-name">Firstname Surname</span>
+          <span>00 Street Name, {lead.district} 0XX</span>
+        </div>
+      )}
+      {unlocked && (
+        <div className="ld-frost-real">
+          <strong>{lead.customer}</strong>
+          {/* Keep the postcode on one line */}
+          <span>{[lead.address, String(lead.postcode || '').replace(' ', ' ')].filter(Boolean).join(', ')}</span>
+        </div>
+      )}
+      {frosted && (
+        <span className="ld-frost-chip" aria-hidden={unlocked || undefined}>
           <LockGlyph />
+          Buy to view
         </span>
-        <span className="ld-vault-title">{unlocked ? 'Unlocked' : 'Unlocks when you buy'}</span>
-      </div>
-      <dl className="ld-vault-rows">
-        {rows.map((r, i) => (
-          <div key={r.key} className="ld-vault-row" style={{ '--n': i }}>
-            <dt>{r.label}</dt>
-            <dd>
-              {unlocked ? (
-                <>
-                  <span className="ld-vault-real">{r.real}</span>
-                  {state === 'unlocking' && (
-                    <span className="ld-vault-mask is-leaving" aria-hidden="true">
-                      {r.masked}
-                    </span>
-                  )}
-                </>
-              ) : (
-                <span className="ld-vault-mask">
-                  {r.masked}
-                  <span className="visually-hidden"> (hidden until you buy)</span>
-                </span>
-              )}
-            </dd>
-          </div>
-        ))}
-      </dl>
+      )}
+      {!unlocked && <span className="visually-hidden">Customer name and address are shown after you buy this lead.</span>}
     </div>
   );
 }
@@ -160,8 +125,8 @@ function LeadCard({ lead, ctx, s, unlocking }) {
   let action = null;
   if (ctx.role === 'trader' && s.owned) {
     action = (
-      <Link to={s.jobId ? `/trader/jobs/${s.jobId}` : '/trader/leads'} className="lw-btn ld-btn-owned">
-        <CheckIcon size={15} /> Bought, open job
+      <Link to={s.jobId ? `/trader/jobs/${s.jobId}` : '/trader/leads'} className="lw-btn lw-btn-outline">
+        Open job room
       </Link>
     );
   } else if (!s.open) {
@@ -198,7 +163,14 @@ function LeadCard({ lead, ctx, s, unlocking }) {
     >
       <div className="ld-card-top">
         <span>{lead.category}</span>
-        <span className={`ld-card-price ${s.owned ? 'is-paid' : ''}`}>{s.owned ? 'Bought' : gbp(s.price)}</span>
+        {s.owned ? (
+          <span className="ld-card-price is-paid">Bought</span>
+        ) : (
+          <span className="ld-card-price">
+            <strong>{gbp(s.price)}</strong>
+            <small>per lead</small>
+          </span>
+        )}
       </div>
       <h3 className="ld-card-title" id={id}>
         {lead.title}
@@ -217,7 +189,7 @@ function LeadCard({ lead, ctx, s, unlocking }) {
         </dd>
       </dl>
       <p className="ld-card-desc">{lead.description}</p>
-      {!s.isMine && <Vault lead={lead} state={vaultState} jobId={s.jobId} />}
+      {!s.isMine && <ContactFrost lead={lead} state={vaultState} />}
       <Spots lead={lead} />
       {action}
     </article>
@@ -329,6 +301,29 @@ export default function LeadsPage() {
   const [unlockingId, setUnlockingId] = useState(null);
   const unlockTimer = useRef(0);
   useEffect(() => () => clearTimeout(unlockTimer.current), []);
+
+  // Each column sticks as you scroll: a short one right under the header, a tall one once its
+  // last card is in view. Columns of different heights then glide at different speeds instead
+  // of leaving empty space below the short ones.
+  const boardRef = useRef(null);
+  useEffect(() => {
+    const boardEl = boardRef.current;
+    if (!boardEl) return undefined;
+    const place = () => {
+      const vh = window.innerHeight;
+      boardEl.querySelectorAll('.ld-col').forEach((col) => {
+        col.style.setProperty('--ld-stick', `${Math.min(STICK_TOP, vh - col.offsetHeight - 16)}px`);
+      });
+    };
+    place();
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(place) : null;
+    boardEl.querySelectorAll('.ld-col').forEach((col) => ro?.observe(col));
+    window.addEventListener('resize', place);
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener('resize', place);
+    };
+  });
 
   const ownedJob = useMemo(() => {
     const map = {};
@@ -514,7 +509,7 @@ export default function LeadsPage() {
 
         <main className="lw-container ld-main">
           {list.length ? (
-            <div className="ld-board">
+            <div className="ld-board" ref={boardRef}>
               {columns.map((c) => (
                 <section key={c.key} className="ld-col" aria-labelledby={`ld-col-${c.key}`}>
                   <header className="ld-col-head">
@@ -551,16 +546,22 @@ export default function LeadsPage() {
           )}
 
           <section className="ld-prices" id="ld-prices" aria-labelledby="ld-prices-h">
-            <h2 id="ld-prices-h">Lead prices</h2>
-            <dl>
+            <div className="ld-prices-head">
+              <h2 id="ld-prices-h">Lead prices</h2>
+              <p>Priced by the size of the job. Phone numbers are verified on every lead.</p>
+            </div>
+            <dl className="ld-prices-grid">
               {LEAD_PRICE_BANDS.map(([cap, price, label]) => (
                 <div key={cap}>
-                  <dt>{label.replace('Small jobs up to', 'Up to').replace(/^(Jobs|Projects) /, '')}</dt>
+                  <dt>{label.replace('Small jobs up to', 'Jobs up to')}</dt>
                   <dd>{gbp(price)}</dd>
                 </div>
               ))}
+              <div className="is-extra">
+                <dt>Same day or emergency</dt>
+                <dd>+£2 to £3</dd>
+              </div>
             </dl>
-            <p>Same day or emergency adds £2 to £3. Phone numbers are verified on every lead.</p>
           </section>
         </main>
       </div>

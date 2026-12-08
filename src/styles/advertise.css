@@ -9,10 +9,6 @@
   background: var(--color-hero-bg);
   padding: var(--space-xl) 0;
 }
-.lw-page-hero.lw-adv-hero::before,
-.lw-page-hero.lw-adv-hero::after {
-  display: none;
-}
 
 /* ---- Advertise page layout ---- */
 .lw-adv-main {
