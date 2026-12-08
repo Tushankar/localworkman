@@ -118,50 +118,6 @@ body:has(.pt-app)::-webkit-scrollbar {
 .pt-brand img { height: 30px; width: auto; max-width: none; object-fit: contain; display: block; }
 .pt-brand:focus-visible { outline: 2px solid rgba(255, 255, 255, 0.85); outline-offset: 2px; }
 
-/* Trader: business name and subscription state at top of sidebar */
-.pt-side-acct {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 42px;
-  box-sizing: border-box;
-  padding: 5px 8px;
-  border: var(--rule-hair) solid var(--color-rule);
-  border-radius: 8px;
-  background: var(--pt-side-active);
-  color: var(--color-ink);
-  text-decoration: none;
-  transition: border-color var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out);
-}
-a.pt-side-acct:hover { border-color: var(--color-rule-strong); color: var(--color-ink); }
-.pt-side-mark {
-  flex: 0 0 30px;
-  height: 30px;
-  display: grid;
-  place-items: center;
-  border-radius: 6px;
-  background: var(--pt-side-bg);
-  border: var(--rule-hair) solid var(--color-rule);
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--color-ink);
-}
-.pt-side-acct:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
-.pt-side-acct > svg { flex-shrink: 0; color: var(--color-muted); }
-html[dir="rtl"] .pt-side-acct > svg { transform: scaleX(-1); }
-.pt-side-acct-text { display: flex; flex-direction: column; gap: var(--space-3xs); flex: 1; min-width: 0; }
-.pt-side-acct-name {
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.25;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.pt-side-acct-sub { font-size: 12px; line-height: 1.25; color: var(--color-muted); }
-.pt-side-acct-sub.is-ok { color: var(--color-success); }
-.pt-side-acct-sub.is-warn { color: var(--color-warn); }
-
 /* Admin: filter the long menu by name; Enter opens the first match, "/" focuses it */
 .pt-side-search {
   display: flex;
@@ -387,7 +343,6 @@ html[dir="rtl"] .pt-side-signout svg { transform: scaleX(-1); }
 /* Collapsed rail (desktop only; the phone drawer always opens full width) */
 @media (min-width: 60.0625rem) {
   .pt-app--rail .pt-side { flex-basis: 68px; width: 68px; padding-inline: 10px; }
-  .pt-app--rail .pt-side-acct,
   .pt-app--rail .pt-side-search,
   .pt-app--rail .pt-side-user-text,
   .pt-app--rail .pt-side-signout { display: none; }
@@ -1838,7 +1793,7 @@ html[dir="rtl"] .pt-bar-fill { transform-origin: right center; }
 @media (prefers-reduced-motion: reduce) {
   .pt-skel { animation: none; }
   .pt-spinner { animation-duration: 2s; }
-  .pt-app--side, .pt-side, .pt-side-acct, .pt-switch input::after, .pt-lead, .pt-nav-link { transition: none; }
+  .pt-app--side, .pt-side, .pt-switch input::after, .pt-lead, .pt-nav-link { transition: none; }
 }
 
 /* Homepage dropdown additions (header notifications and account menu) */

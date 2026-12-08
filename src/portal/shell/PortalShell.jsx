@@ -5,7 +5,6 @@ import {
   ChartIcon,
   ChatIcon,
   ChevronDownIcon,
-  ChevronRightIcon,
   CommunityIcon,
   ExternalLinkIcon,
   GlobeIcon,
@@ -245,34 +244,6 @@ function initialsOf(name = '') {
   return ((words[0]?.[0] || '') + (words[1]?.[0] || '')).toUpperCase() || '?';
 }
 
-// Trader: business name and subscription state, linking to Billing when allowed
-const SUB_LABEL = { active: 'shell.subActive', past_due: 'shell.subPastDue', paused: 'shell.subPaused' };
-function TraderAccount() {
-  const { t } = useTranslation();
-  const { rawState, currentUser, myTrader } = useMarketplace();
-  if (!myTrader) return null;
-  const status = effectiveSubscription(myTrader, rawState.settings);
-  const subKey = SUB_LABEL[status];
-  const body = (
-    <>
-      <span className="pt-side-mark" aria-hidden="true">
-        {initialsOf(myTrader.name)}
-      </span>
-      <span className="pt-side-acct-text">
-        <span className="pt-side-acct-name">{myTrader.name}</span>
-        {subKey && <span className={`pt-side-acct-sub${status === 'active' ? ' is-ok' : ' is-warn'}`}>{t(subKey)}</span>}
-      </span>
-    </>
-  );
-  if (!hasTraderPermission(currentUser, 'billing')) return <div className="pt-side-acct">{body}</div>;
-  return (
-    <Link to="/trader/billing" className="pt-side-acct">
-      {body}
-      <ChevronRightIcon size={16} strokeWidth={1.75} />
-    </Link>
-  );
-}
-
 // NavLink sets aria-current on the <a>; mirror it for styling
 function useActiveLabel(items) {
   const { pathname } = useLocation();
@@ -385,7 +356,6 @@ export default function PortalShell({ role }) {
       <div className="pt-shell-frame">
         <div className="pt-shell">
           <aside className="pt-side" aria-label={`${roleLabel} navigation`}>
-          {role === 'trader' && <TraderAccount />}
           {role === 'admin' && (
             <form
               role="search"
