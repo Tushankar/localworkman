@@ -51,7 +51,7 @@ export function PageBand({ title, lede, meta, crumbs = [] }) {
 /** The Pricing page hero (blue glow and grid lines), for content pages that want it */
 export function HeroBand({ title, lede, crumbs = [] }) {
   return (
-    <section className="lw-page-hero ct-hero">
+    <section className="lw-page-hero ct-page-hero">
       <div className="lw-hero-grid-lines" aria-hidden="true">
         <span />
         <span />

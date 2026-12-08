@@ -412,5 +412,5 @@
 }
 
 /* Content pages that use the Pricing hero (Careers): same glow and grid lines, without the card-overlap space */
-.lw-page-hero.ct-hero { padding: var(--space-xl) 0; }
-.lw-page-hero.ct-hero .ct-crumbs { margin-bottom: var(--space-sm); }
+.lw-page-hero.ct-page-hero { padding: var(--space-xl) 0; }
+.lw-page-hero.ct-page-hero .ct-crumbs { margin-bottom: var(--space-sm); }
