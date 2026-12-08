@@ -22,11 +22,11 @@
 .pt-app--top .pt-main { padding-top: var(--space-md); padding-bottom: var(--space-lg); }
 
 /* Top-bar search: the homepage's town, radius and trade fields, sized for the dark header */
-.cu-topsearch.lw-search-form { flex: 1 1 560px; min-width: 0; max-width: 720px; gap: var(--space-xs); flex-wrap: nowrap; }
-.cu-topsearch .lw-loc-wrap { width: 144px; flex: 0 1 144px; min-width: 112px; height: 38px; border-radius: var(--radius-sm); box-shadow: none; border-color: rgba(255, 255, 255, 0.22); }
-.cu-topsearch .lw-radius-wrap { width: 164px; flex: 0 0 164px; height: 38px; }
+.cu-topsearch.lw-search-form { flex: 1 1 420px; min-width: 0; max-width: 640px; gap: var(--space-xs); flex-wrap: nowrap; }
+.cu-topsearch .lw-loc-wrap { width: 132px; flex: 0 1 132px; min-width: 108px; height: 38px; border-radius: var(--radius-sm); box-shadow: none; border-color: rgba(255, 255, 255, 0.22); }
+.cu-topsearch .lw-radius-wrap { width: 152px; flex: 0 0 152px; height: 38px; }
 .cu-topsearch .lw-radius-wrap .lw-cselect-trigger { height: 38px; padding-inline: var(--space-sm) var(--space-xs); gap: var(--space-xs); border-radius: var(--radius-sm); box-shadow: none; border-color: rgba(255, 255, 255, 0.22); font-size: var(--text-xs); white-space: nowrap; }
-.cu-topsearch .lw-query-wrap { flex: 1 1 220px; width: auto; min-width: 0; height: 38px; border-radius: var(--radius-sm); box-shadow: none; border-color: rgba(255, 255, 255, 0.22); }
+.cu-topsearch .lw-query-wrap { flex: 1 1 180px; width: auto; min-width: 0; height: 38px; border-radius: var(--radius-sm); box-shadow: none; border-color: rgba(255, 255, 255, 0.22); }
 .cu-topsearch .lw-loc-input, .cu-topsearch .lw-query-input { font-size: var(--text-xs); }
 .cu-topsearch .lw-query-input { padding-inline-end: 72px; }
 .cu-topsearch .lw-voice-btn { right: 36px; width: 28px; height: 28px; }
@@ -38,7 +38,7 @@
 .cu-topsearch .lw-dropdown-menu { width: 260px; }
 .cu-topsearch .cu-no-voice .lw-query-input { padding-inline-end: var(--space-xl); }
 /* Too narrow for one line: the search takes its own row under the logo */
-@media (max-width: 78rem) {
+@media (max-width: 68rem) {
   .cu-topsearch.lw-search-form { order: 3; flex-basis: 100%; max-width: none; }
   .pt-app--top .pt-topbar-row { padding-bottom: 12px; }
 }
