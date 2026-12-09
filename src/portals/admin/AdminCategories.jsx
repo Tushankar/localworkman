@@ -6,7 +6,7 @@ import CategoryGlyph, { GroupGlyph } from '../../components/CategoryGlyph';
 import { useMarketplace } from '../../hooks/useMarketplace';
 import { isCategoryLive, sortedGroups } from '../../services/categoryService';
 import { downloadCSV } from '../../utils/exporters';
-import { Banner, ConfirmDialog, Dialog, EmptyState, Field, PageHead, Panel, Segmented, SkeletonRows, Switch, useLoad, useUrlState } from '../../portal/ui';
+import { Banner, ConfirmDialog, Dialog, EmptyState, Field, PageHead, Panel, SkeletonRows, Switch, Tabs, useLoad, useUrlState } from '../../portal/ui';
 import { ExportButtons, Pager, SearchBox, usePaged } from './adminKit';
 
 const blankCat = (groupId) => ({ id: null, name: '', slug: '', slugTouched: false, groupId, icon: '', sort: '', featured: false, homeLabel: '', homeSort: '', subServices: [] });
@@ -202,7 +202,7 @@ export default function AdminCategories() {
 
       <Panel flush>
         <div className="pt-toolbar">
-          <SearchBox label="Search categories" placeholder="Category, web address or sub-service" value={q} onChange={setQ} />
+          <SearchBox label="Search categories" placeholder="Search name, slug or sub-service" value={q} onChange={setQ} />
           <label className="visually-hidden" htmlFor="cat-group-filter">
             Group
           </label>
@@ -215,19 +215,22 @@ export default function AdminCategories() {
             ))}
           </select>
           <div className="pt-spacer" />
-          <Segmented
-            label="Filter categories"
-            value={filter}
-            onChange={setFilter}
-            options={[
-              { value: 'all', label: 'All', count: inGroup.length },
-              { value: 'live', label: 'Live', count: inGroup.filter(tests.live).length },
-              { value: 'home', label: 'On homepage', count: inGroup.filter(tests.home).length },
-              { value: 'empty', label: 'No traders', count: inGroup.filter(tests.empty).length },
-              { value: 'hidden', label: 'Hidden', count: inGroup.filter(tests.hidden).length },
-            ]}
-          />
+          <span className="ad-head-count pt-num">
+            {list.length} {list.length === 1 ? 'category' : 'categories'}
+          </span>
         </div>
+        <Tabs
+          label="Filter categories"
+          value={filter}
+          onChange={setFilter}
+          tabs={[
+            { value: 'all', label: 'All', count: inGroup.length },
+            { value: 'live', label: 'Live', count: inGroup.filter(tests.live).length },
+            { value: 'home', label: 'Homepage', count: inGroup.filter(tests.home).length },
+            { value: 'empty', label: 'No traders', count: inGroup.filter(tests.empty).length },
+            { value: 'hidden', label: 'Hidden', count: inGroup.filter(tests.hidden).length },
+          ]}
+        />
         {loading ? (
           <SkeletonRows rows={6} />
         ) : list.length === 0 ? (
@@ -245,16 +248,16 @@ export default function AdminCategories() {
           />
         ) : (
           <div className="pt-table-wrap">
-            <table className="pt-table pt-table--stack">
+            <table className="pt-table pt-table--stack ad-table-compact">
               <thead>
                 <tr>
                   <th>Category</th>
                   <th>Group</th>
                   <th>Sub-services</th>
                   <th className="num">Traders</th>
-                  <th>Homepage</th>
-                  <th>Active</th>
-                  <th>
+                  <th className="ad-col-switch">Homepage</th>
+                  <th className="ad-col-switch">Active</th>
+                  <th className="num">
                     <span className="visually-hidden">Edit</span>
                   </th>
                 </tr>
@@ -263,43 +266,40 @@ export default function AdminCategories() {
                 {paged.rows.map((c) => {
                   const groupOff = groups.find((g) => g.id === c.groupId)?.active === false;
                   const subs = c.subServices || [];
+                  const count = traderCount(c.id);
                   return (
                     <tr key={c.id} className={isCategoryLive(s, c) ? '' : 'ad-row-off'}>
                       <td data-label="">
                         <div className="pt-cell-title">
-                          <strong className="lw-has-glyph">
+                          <button type="button" className="ad-row-link lw-has-glyph" onClick={() => openEdit(c)}>
                             <CategoryGlyph name={c.name} groupIcon={groups.find((g) => g.id === c.groupId)?.icon} size={15} />
                             {c.name}
-                          </strong>
+                          </button>
                           <span>/{c.slug || slugify(c.name)}</span>
                         </div>
                       </td>
-                      <td data-label="Group">
+                      <td data-label="Group" className="ad-cell-group">
                         {groupName(c.groupId)}
-                        {groupOff && <span className="pt-muted pt-small"> (group hidden)</span>}
+                        {groupOff && <span className="pt-muted pt-small"> (hidden)</span>}
                       </td>
                       <td data-label="Sub-services">
-                        <div className="ad-chips">
-                          {subs.slice(0, 4).map((x) => (
-                            <span key={x} className="ad-chip">
-                              {x}
-                            </span>
-                          ))}
-                          {subs.length > 4 && <span className="ad-chip">+{subs.length - 4}</span>}
-                        </div>
+                        <span className="ad-sublist" title={subs.join(', ')}>
+                          {subs.slice(0, 3).join(' · ')}
+                          {subs.length > 3 && <span className="pt-muted"> +{subs.length - 3}</span>}
+                        </span>
                       </td>
-                      <td data-label="Traders" className="num">
-                        {traderCount(c.id)}
+                      <td data-label="Traders" className={`num ${count === 0 ? 'pt-muted' : 'pt-strong'}`}>
+                        {count}
                       </td>
-                      <td data-label="Homepage">
+                      <td data-label="Homepage" className="ad-col-switch">
                         <Switch checked={!!c.featured} onChange={(v) => setFeatured(c, v)} label={<span className="visually-hidden">Show {c.name} on the homepage</span>} />
                       </td>
-                      <td data-label="Active">
+                      <td data-label="Active" className="ad-col-switch">
                         <Switch checked={c.active !== false} onChange={(v) => setActive(c, v)} label={<span className="visually-hidden">Active: {c.name}</span>} />
                       </td>
-                      <td data-label="">
-                        <button type="button" className="lw-btn lw-btn-outline lw-btn-sm" onClick={() => openEdit(c)}>
-                          <EditIcon size={14} /> Edit
+                      <td data-label="" className="num">
+                        <button type="button" className="ad-row-action" onClick={() => openEdit(c)}>
+                          <EditIcon size={13} /> Edit
                         </button>
                       </td>
                     </tr>
@@ -323,15 +323,15 @@ export default function AdminCategories() {
         flush
       >
         <div className="pt-table-wrap">
-          <table className="pt-table pt-table--stack">
+          <table className="pt-table pt-table--stack ad-table-compact">
             <thead>
               <tr>
                 <th>Group</th>
                 <th className="num">Order</th>
                 <th className="num">Categories</th>
                 <th className="num">Traders</th>
-                <th>Active</th>
-                <th>
+                <th className="ad-col-switch">Active</th>
+                <th className="num">
                   <span className="visually-hidden">Edit</span>
                 </th>
               </tr>
@@ -344,12 +344,12 @@ export default function AdminCategories() {
                 return (
                   <tr key={g.id} className={g.active === false ? 'ad-row-off' : ''}>
                     <td data-label="">
-                      <strong className="lw-has-glyph">
+                      <button type="button" className="ad-row-link lw-has-glyph" onClick={() => { setErrors({}); setEditGroup({ id: g.id, name: g.name, sort: g.sort ?? '' }); }}>
                         <GroupGlyph group={g} size={15} />
                         {g.name}
-                      </strong>
+                      </button>
                     </td>
-                    <td data-label="Order" className="num">
+                    <td data-label="Order" className="num pt-muted">
                       {g.sort}
                     </td>
                     <td data-label="Categories" className="num">
@@ -357,15 +357,15 @@ export default function AdminCategories() {
                         {cats.length}
                       </button>
                     </td>
-                    <td data-label="Traders" className="num">
+                    <td data-label="Traders" className={`num ${traders === 0 ? 'pt-muted' : 'pt-strong'}`}>
                       {traders}
                     </td>
-                    <td data-label="Active">
+                    <td data-label="Active" className="ad-col-switch">
                       <Switch checked={g.active !== false} onChange={(v) => setGroupActive(g, v)} label={<span className="visually-hidden">Active: {g.name}</span>} />
                     </td>
-                    <td data-label="">
-                      <button type="button" className="lw-btn lw-btn-outline lw-btn-sm" onClick={() => { setErrors({}); setEditGroup({ id: g.id, name: g.name, sort: g.sort ?? '' }); }}>
-                        <EditIcon size={14} /> Edit
+                    <td data-label="" className="num">
+                      <button type="button" className="ad-row-action" onClick={() => { setErrors({}); setEditGroup({ id: g.id, name: g.name, sort: g.sort ?? '' }); }}>
+                        <EditIcon size={13} /> Edit
                       </button>
                     </td>
                   </tr>

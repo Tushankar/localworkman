@@ -875,7 +875,7 @@ html:has(.pt-app--side), body:has(.pt-app--side) { height: 100%; overflow: hidde
 .pt-grid + .pt-panel, .pt-grid + .pt-stack, .pt-panel + .pt-grid, .pt-grid + .pt-grid { margin-top: var(--space-md); }
 .pt-grid--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
 .pt-grid--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; }
-.pt-grid--main { grid-template-columns: minmax(0, 1fr) 320px; align-items: start; }
+.pt-grid--main { grid-template-columns: minmax(0, 1fr) clamp(340px, 31%, 380px); align-items: start; }
 .pt-panel-body .pt-table th:first-child,
 .pt-panel-body .pt-table td:first-child { padding-inline-start: 0; }
 .pt-panel-body .pt-table th:last-child,

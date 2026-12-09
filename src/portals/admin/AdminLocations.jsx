@@ -96,16 +96,16 @@ export default function AdminLocations() {
           <EmptyState icon={PinIcon} title="No cities yet" text="Add the first operational city so customers can pick a location." />
         ) : (
           <div className="pt-table-wrap">
-            <table className="pt-table pt-table--stack">
+            <table className="pt-table pt-table--stack ad-table-compact">
               <thead>
                 <tr>
                   <th>City</th>
                   <th>Postcode districts</th>
-                  <th className="num">Coordinates</th>
+                  <th>Coordinates</th>
                   <th className="num">Traders</th>
                   <th className="num">Jobs</th>
-                  <th>Active</th>
-                  <th>
+                  <th className="ad-col-switch">Active</th>
+                  <th className="num">
                     <span className="visually-hidden">Edit</span>
                   </th>
                 </tr>
@@ -113,23 +113,35 @@ export default function AdminLocations() {
               <tbody>
                 {s.ukLocations.map((l) => {
                   const c = counts(l);
+                  const openLoc = () => {
+                    setErrors({});
+                    setEdit({ original: l.city, city: l.city, tag: l.tag, lat: String(l.lat), lng: String(l.lng) });
+                  };
                   return (
                     <tr key={l.city} className={l.active === false ? 'ad-row-off' : ''}>
-                      <td data-label="" className="pt-strong">
-                        {l.city}
+                      <td data-label="">
+                        <button type="button" className="ad-row-link" onClick={openLoc}>
+                          {l.city}
+                        </button>
                       </td>
-                      <td data-label="Districts">{l.tag}</td>
-                      <td data-label="Coordinates" className="num pt-muted">
+                      <td data-label="Districts" className="ad-cell-group">
+                        {l.tag}
+                      </td>
+                      <td data-label="Coordinates" className="ad-coords pt-muted">
                         {l.lat.toFixed(3)}, {l.lng.toFixed(3)}
                       </td>
-                      <td data-label="Traders" className="num">{c.traders}</td>
-                      <td data-label="Jobs" className="num">{c.jobs}</td>
-                      <td data-label="Active">
+                      <td data-label="Traders" className={`num ${c.traders === 0 ? 'pt-muted' : 'pt-strong'}`}>
+                        {c.traders}
+                      </td>
+                      <td data-label="Jobs" className={`num ${c.jobs === 0 ? 'pt-muted' : 'pt-strong'}`}>
+                        {c.jobs}
+                      </td>
+                      <td data-label="Active" className="ad-col-switch">
                         <Switch checked={l.active !== false} onChange={(v) => setActive(l, v)} label={<span className="visually-hidden">Active: {l.city}</span>} />
                       </td>
-                      <td data-label="">
-                        <button type="button" className="lw-btn lw-btn-outline lw-btn-sm" onClick={() => { setErrors({}); setEdit({ original: l.city, city: l.city, tag: l.tag, lat: String(l.lat), lng: String(l.lng) }); }}>
-                          <EditIcon size={14} /> Edit
+                      <td data-label="" className="num">
+                        <button type="button" className="ad-row-action" onClick={openLoc}>
+                          <EditIcon size={13} /> Edit
                         </button>
                       </td>
                     </tr>

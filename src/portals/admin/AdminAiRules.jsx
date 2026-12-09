@@ -11,7 +11,6 @@ import {
   activeWeights,
   computeAIScore,
   parseNlRules,
-  recommendationHeadline,
   scoreWithPolicy,
   WEIGHT_FACTORS,
 } from '../../services/aiMatchService';
@@ -273,24 +272,25 @@ function RecommendationTab() {
         <div className="pt-stack">
           <Panel
             title="Ranking weights"
-            description={active ? `Live: v${active.version}, published by ${active.updatedBy} ${timeAgo(active.updatedAt)}.` : 'No published version yet: the engine uses the default weights.'}
+            description={active ? `Live v${active.version} · ${active.updatedBy}, ${timeAgo(active.updatedAt)}` : 'Using default weights (unpublished)'}
+            actions={<span className="ad-head-count pt-num">{wsum === 100 ? '100%' : `${wsum} pts`}</span>}
           >
-            <p className="gv-formula">
-              Score ={' '}
-              {WEIGHT_FACTORS.map((f, i) => (
-                <span key={f.key}>
-                  {i > 0 && ' + '}
-                  <b>W{i + 1}</b> ({pct(f.key)}%) × {f.label}
-                </span>
-              ))}
-            </p>
+            <div className="gv-weight-bar" aria-hidden="true">
+              {WEIGHT_FACTORS.map((f, i) => {
+                const share = pct(f.key);
+                return share > 0 ? <span key={f.key} className={`gv-weight-seg gv-weight-seg--${i + 1}`} style={{ flexGrow: share }} /> : null;
+              })}
+            </div>
             {WEIGHT_FACTORS.map((f, i) => (
               <div className="gv-weight" key={f.key}>
                 <label htmlFor={`rec-${f.key}`}>
-                  W{i + 1} {f.label}
+                  <span className={`gv-weight-swatch gv-weight-seg--${i + 1}`} aria-hidden="true" />
+                  <span className="gv-weight-code">W{i + 1}</span>
+                  {f.label}
                 </label>
                 <span className="gv-weight-val">
-                  {pct(f.key)}%<small>({weights[f.key]})</small>
+                  {pct(f.key)}%
+                  {wsum !== 100 && <small>({weights[f.key]})</small>}
                 </span>
                 <input
                   id={`rec-${f.key}`}
@@ -406,7 +406,15 @@ function RecommendationTab() {
           </Panel>
         </div>
 
-        <Panel title="Ranking preview" description={`Top ${PREVIEW_SIZE} of ${preview.total} listed providers around ${s.city} within ${s.radius} miles: live version against your draft.`} flush>
+        <Panel
+          title="Ranking preview"
+          description={
+            preview.total > preview.rows.length
+              ? `Top ${preview.rows.length} of ${preview.total} listed in ${s.city} (${s.radius} mi)`
+              : `${preview.total} listed in ${s.city} (${s.radius} mi)`
+          }
+          flush
+        >
           {loading ? (
             <SkeletonRows rows={6} />
           ) : preview.error ? (
@@ -418,18 +426,20 @@ function RecommendationTab() {
               <table className="pt-table gv-preview">
                 <thead>
                   <tr>
-                    <th className="num">Draft</th>
-                    <th>Provider and “Recommended” text</th>
+                    <th>Rank</th>
+                    <th>Provider</th>
                     <th className="num">Live</th>
-                    <th className="num">Draft score</th>
+                    <th className="num">Draft</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {preview.rows.map((r, i) => {
+                  {preview.rows.map((r) => {
                     const moved = r.was - r.rank;
+                    const grade = topGradeLabel(r.tr) || (r.tr.cert ? r.tr.cert.replace(/\s*#.*$/, '') : null);
+                    const facts = [grade, r.tr.reliability ? `${r.tr.reliability}% on-time` : null, r.tr.distance != null ? `${r.tr.distance} mi` : null].filter(Boolean);
                     return (
                       <tr key={r.tr.id}>
-                        <td className="num pt-strong">
+                        <td className="pt-strong ad-nowrap">
                           #{r.rank}
                           {moved !== 0 && (
                             <span className={`gv-move ${moved > 0 ? 'gv-move--up' : 'gv-move--down'}`} aria-label={moved > 0 ? `up ${moved}` : `down ${-moved}`}>
@@ -439,8 +449,16 @@ function RecommendationTab() {
                         </td>
                         <td>
                           <span className="gv-name">{r.tr.name}</span>
-                          <span className="gv-headline">{recommendationHeadline(r.tr, r.next, i)}</span>
-                          {r.next.applied.length > 0 && <span className="gv-headline">Rules: {r.next.applied.join('; ')}</span>}
+                          {facts.length > 0 && <span className="gv-headline">{facts.join(' · ')}</span>}
+                          {r.next.applied.length > 0 && (
+                            <span className="gv-rule-chips">
+                              {r.next.applied.map((rule) => (
+                                <span key={rule} className="gv-rule-chip">
+                                  {rule}
+                                </span>
+                              ))}
+                            </span>
+                          )}
                         </td>
                         <td className="num pt-muted">
                           #{r.was} · {r.now.pct}

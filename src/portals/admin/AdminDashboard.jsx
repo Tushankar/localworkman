@@ -7,7 +7,7 @@ import { useMarketplace } from '../../hooks/useMarketplace';
 import { ACCOUNT_TYPES, effectiveSubscription, isTraderListed, planPrice } from '../../services/marketplaceService';
 import { formatGBP, formatNumberGB } from '../../utils/formatters';
 import { daysBetween } from '../../utils/time';
-import { Badge, EmptyState, PageHead, Panel, SkeletonRows, StatRow, useLoad } from '../../portal/ui';
+import { EmptyState, PageHead, Panel, SkeletonRows, StatRow, useLoad } from '../../portal/ui';
 import { SUB_TONE } from '../../constants/statusTones';
 import { outwardCode } from '../../utils/validators';
 import { sum, useSubLabel } from './adminKit';
@@ -21,7 +21,131 @@ const reached = (job) => {
   return 0;
 };
 
-const FUNNEL_LABELS = ['Requests sent', 'Quoted and negotiated', 'Scheduled', 'Work completed', 'Paid via Klarna'];
+const FUNNEL_LABELS = ['Requests sent', 'Quoted', 'Scheduled', 'Completed', 'Paid (Klarna)'];
+
+const niceCeil = (v) => {
+  if (v <= 4) return 4;
+  const step = Math.pow(10, Math.floor(Math.log10(v)));
+  const norm = v / step;
+  const mul = norm <= 1.2 ? 1.2 : norm <= 2 ? 2 : norm <= 4 ? 4 : norm <= 5 ? 5 : norm <= 8 ? 8 : 10;
+  return Math.ceil(mul * step);
+};
+
+const yTicks = (maxVal) => {
+  const top = niceCeil(maxVal);
+  const step = Math.max(1, Math.ceil(top / 4));
+  const ceil = step * 4;
+  return { ceil, ticks: [0, step, step * 2, step * 3, ceil] };
+};
+
+function FunnelChart({ counts }) {
+  const maxVal = Math.max(1, ...counts);
+  const { ceil, ticks } = yTicks(maxVal);
+  const L = 34;
+  const R = 588;
+  const T = 26;
+  const B = 166;
+  const H = B - T;
+  const W = R - L;
+  const slot = W / counts.length;
+  const barW = Math.min(54, slot * 0.48);
+
+  return (
+    <svg className="ad-chart" viewBox="0 0 600 202" role="img" aria-label="Conversion funnel bar chart across five job stages">
+      {ticks.map((t) => {
+        const y = B - (t / ceil) * H;
+        return (
+          <g key={t}>
+            <line x1={L} y1={y} x2={R} y2={y} className={t === 0 ? 'ad-axis-line' : 'ad-grid-line'} />
+            <text x={L - 8} y={y + 3.5} textAnchor="end" className="ad-axis-text">
+              {t}
+            </text>
+          </g>
+        );
+      })}
+      {counts.map((n, i) => {
+        const cx = L + slot * (i + 0.5);
+        const h = n > 0 ? Math.max(3, (n / ceil) * H) : 0;
+        const y = B - h;
+        const prev = i ? counts[i - 1] : null;
+        const pct = prev ? Math.round((n / Math.max(1, prev)) * 100) : null;
+        return (
+          <g key={FUNNEL_LABELS[i]}>
+            {i > 0 && (
+              <text x={L + slot * i} y={T + 6} textAnchor="middle" className="ad-step-pct">
+                → {pct}%
+              </text>
+            )}
+            {h > 0 && <rect x={cx - barW / 2} y={y} width={barW} height={h} rx="3" className="ad-bar-primary" />}
+            <text x={cx} y={Math.max(T + 14, y - 6)} textAnchor="middle" className="ad-val-label">
+              {n}
+            </text>
+            <text x={cx} y={B + 18} textAnchor="middle" className="ad-x-label">
+              {FUNNEL_LABELS[i]}
+            </text>
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
+function RegionalDemandChart({ rows }) {
+  const maxVal = Math.max(1, ...rows.flatMap((r) => [r.jobs, r.traders]));
+  const { ceil, ticks } = yTicks(maxVal);
+  const L = 34;
+  const R = 588;
+  const T = 26;
+  const B = 176;
+  const H = B - T;
+  const W = R - L;
+  const slot = W / rows.length;
+  const barW = Math.min(28, Math.max(12, slot * 0.2));
+  const gap = 6;
+
+  return (
+    <svg className="ad-chart" viewBox="0 0 600 210" role="img" aria-label="Grouped column chart comparing job requests and traders covering per postcode district">
+      {ticks.map((t) => {
+        const y = B - (t / ceil) * H;
+        return (
+          <g key={t}>
+            <line x1={L} y1={y} x2={R} y2={y} className={t === 0 ? 'ad-axis-line' : 'ad-grid-line'} />
+            <text x={L - 8} y={y + 3.5} textAnchor="end" className="ad-axis-text">
+              {t}
+            </text>
+          </g>
+        );
+      })}
+      {rows.map((r, i) => {
+        const cx = L + slot * (i + 0.5);
+        const hJobs = r.jobs > 0 ? Math.max(3, (r.jobs / ceil) * H) : 0;
+        const hTrad = r.traders > 0 ? Math.max(3, (r.traders / ceil) * H) : 0;
+        const xJobs = cx - gap / 2 - barW;
+        const xTrad = cx + gap / 2;
+        return (
+          <g key={r.area}>
+            {hJobs > 0 && <rect x={xJobs} y={B - hJobs} width={barW} height={hJobs} rx="3" className="ad-bar-primary" />}
+            <text x={xJobs + barW / 2} y={B - hJobs - 6} textAnchor="middle" className="ad-val-label">
+              {r.jobs}
+            </text>
+            {hTrad > 0 && <rect x={xTrad} y={B - hTrad} width={barW} height={hTrad} rx="3" className="ad-bar-supply" />}
+            <text
+              x={xTrad + barW / 2}
+              y={B - hTrad - 6}
+              textAnchor="middle"
+              className={r.traders === 0 ? 'ad-val-label is-warn' : 'ad-val-label is-muted'}
+            >
+              {r.traders}
+            </text>
+            <text x={cx} y={B + 18} textAnchor="middle" className="ad-x-label is-strong">
+              {r.area}
+            </text>
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
 
 export default function AdminDashboard() {
   const { t } = useTranslation();
@@ -62,19 +186,45 @@ export default function AdminDashboard() {
     const health = ['active', 'past_due', 'paused', 'incomplete', 'canceled'].map((k) => ({ k, n: subs.filter((x) => x.sub === k).length }));
 
     const attention = [
-      ...s.traders.filter((tr) => tr.kyc === 'pending').map((tr) => ({ icon: StoreIcon, text: `${tr.name} is waiting for KYC review`, to: `/admin/traders/${tr.id}`, tone: 'warn', tag: 'KYC' })),
-      ...openFlags.map((f) => ({ icon: ModerationIcon, text: `${f.id}: ${f.category} by ${f.user}`, to: '/admin/moderation', tone: 'danger', tag: 'Flag' })),
-      ...openDisputes.map((j) => ({ icon: ScaleIcon, text: `${j.dispute.id} on ${j.id}, raised by the ${j.dispute.raisedBy}`, to: '/admin/disputes', tone: 'danger', tag: 'Dispute' })),
-      ...subs.filter((x) => x.sub === 'past_due' || x.sub === 'paused').map((x) => ({ icon: AlertIcon, text: `${x.tr.name} subscription is ${subLabel(x.sub).toLowerCase()}`, to: `/admin/traders/${x.tr.id}`, tone: 'warn', tag: 'Billing' })),
+      ...s.traders.filter((tr) => tr.kyc === 'pending').map((tr) => ({
+        icon: StoreIcon,
+        title: tr.name,
+        meta: 'KYC review pending',
+        to: `/admin/traders/${tr.id}`,
+        tone: 'warn',
+        tag: 'KYC',
+      })),
+      ...openFlags.map((f) => ({
+        icon: ModerationIcon,
+        title: f.category,
+        meta: `${f.id} · ${f.user}`,
+        to: '/admin/moderation',
+        tone: 'danger',
+        tag: 'Flag',
+      })),
+      ...openDisputes.map((j) => ({
+        icon: ScaleIcon,
+        title: j.id,
+        meta: `${j.dispute.id} · Raised by ${j.dispute.raisedBy}`,
+        to: '/admin/disputes',
+        tone: 'danger',
+        tag: 'Dispute',
+      })),
+      ...subs.filter((x) => x.sub === 'past_due' || x.sub === 'paused').map((x) => ({
+        icon: AlertIcon,
+        title: x.tr.name,
+        meta: `Subscription ${subLabel(x.sub).toLowerCase()}`,
+        to: `/admin/traders/${x.tr.id}`,
+        tone: 'warn',
+        tag: 'Billing',
+      })),
     ];
 
     const byType = Object.keys(ACCOUNT_TYPES).map((k) => ({ k, n: s.traders.filter((tr) => (tr.accountType || 'sole_trader') === k).length }));
     const seats = s.users.filter((u) => u.role === 'trader' && u.status !== 'removed').length;
 
-    return { byType, seats, subscribed, mrr, inGrace: subs.filter((x) => x.sub === 'past_due').length, customers, gmv, openFlags, openDisputes, counts, regional, health, attention };
+    return { byType, totalAccounts: s.traders.length, seats, subscribed, mrr, inGrace: subs.filter((x) => x.sub === 'past_due').length, customers, gmv, openFlags, openDisputes, counts, regional, health, attention };
   }, [s, subLabel]);
-
-  const maxArea = Math.max(1, ...m.regional.map((r) => r.jobs));
 
   return (
     <>
@@ -92,89 +242,64 @@ export default function AdminDashboard() {
 
       <div className="pt-grid pt-grid--main">
         <div className="pt-stack">
-          <Panel title={t('admin.funnel')} description="Jobs that reached each stage, with the conversion from the step before.">
-            {loading ? (
-              <SkeletonRows rows={4} />
-            ) : (
-              <div className="pt-bars">
-                {m.counts.map((n, i) => {
-                  const prev = i ? m.counts[i - 1] : null;
-                  const pct = prev ? Math.round((n / Math.max(1, prev)) * 100) : 100;
-                  return (
-                    <div className="pt-bar" key={FUNNEL_LABELS[i]}>
-                      <span>{FUNNEL_LABELS[i]}</span>
-                      <span className="pt-bar-track">
-                        <span className="pt-bar-fill" style={{ display: 'block', transform: `scaleX(${n / Math.max(1, m.counts[0])})` }} />
-                      </span>
-                      <b>
-                        <span>{n}</span>
-                        <span className="pt-muted" aria-hidden={!i || undefined}>
-                          {i ? `${pct}%` : ''}
-                        </span>
-                      </b>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
+          <Panel
+            title={t('admin.funnel')}
+            actions={!loading && <span className="ad-head-count pt-num">Stage conversion</span>}
+          >
+            {loading ? <SkeletonRows rows={4} /> : <FunnelChart counts={m.counts} />}
           </Panel>
 
-          <Panel title={t('admin.regional')} description="Job requests by postcode district, against listed traders covering it." flush>
+          <Panel
+            title={t('admin.regional')}
+            actions={
+              !loading && m.regional.length > 0 && (
+                <div className="ad-chart-legend" aria-hidden="true">
+                  <span>
+                    <i className="ad-legend-swatch is-primary" /> Job requests
+                  </span>
+                  <span>
+                    <i className="ad-legend-swatch is-supply" /> Traders covering
+                  </span>
+                </div>
+              )
+            }
+          >
             {loading ? (
               <SkeletonRows rows={4} />
             ) : m.regional.length === 0 ? (
               <EmptyState title="No job requests yet" text="Demand by area appears once customers start requesting quotes." />
             ) : (
-              <div className="pt-table-wrap">
-                <table className="pt-table pt-table--stack">
-                  <thead>
-                    <tr>
-                      <th>Postcode district</th>
-                      <th style={{ width: '45%' }}>Job requests</th>
-                      <th className="num">Traders covering</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {m.regional.map((r) => (
-                      <tr key={r.area}>
-                        <td data-label="District" className="pt-strong">
-                          {r.area}
-                        </td>
-                        <td data-label="Jobs">
-                          <span className="pt-bar" style={{ gridTemplateColumns: 'minmax(0,1fr) auto' }}>
-                            <span className="pt-bar-track">
-                              <span className="pt-bar-fill" style={{ display: 'block', transform: `scaleX(${r.jobs / maxArea})` }} />
-                            </span>
-                            <b>{r.jobs}</b>
-                          </span>
-                        </td>
-                        <td data-label="Traders" className="num">
-                          {r.traders === 0 ? <Badge tone="warn">None</Badge> : r.traders}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              <RegionalDemandChart rows={m.regional} />
             )}
           </Panel>
         </div>
 
         <div className="pt-stack">
-          <Panel title={t('admin.attention')} flush description={loading ? null : `${m.attention.length} items`}>
+          <Panel
+            title={t('admin.attention')}
+            className="ad-side-panel"
+            flush
+            actions={!loading && <span className="ad-head-count pt-num">{m.attention.length}</span>}
+          >
             {loading ? (
               <SkeletonRows rows={3} />
             ) : m.attention.length === 0 ? (
               <EmptyState title="Nothing waiting" text="KYC reviews, AI flags, disputes and failed payments show up here." />
             ) : (
-              <ul className="ad-list">
+              <ul className="ad-queue">
                 {m.attention.map((a, i) => (
                   <li key={i}>
-                    <Link to={a.to} className="ad-list-link">
-                      <a.icon size={16} strokeWidth={1.65} />
-                      <span className="ad-list-text">{a.text}</span>
-                      <Badge tone={a.tone}>{a.tag}</Badge>
-                      <ChevronRightIcon size={14} strokeWidth={1.75} />
+                    <Link to={a.to} className="ad-queue-link">
+                      <span className="ad-queue-icon" aria-hidden="true">
+                        <a.icon size={15} strokeWidth={1.75} />
+                      </span>
+                      <span className="ad-queue-title">{a.title}</span>
+                      <span className={`ad-queue-tag ad-queue-tag--${a.tone}`}>
+                        <span className="ad-dot" aria-hidden="true" />
+                        {a.tag}
+                        <ChevronRightIcon size={14} strokeWidth={1.75} />
+                      </span>
+                      <span className="ad-queue-meta">{a.meta}</span>
                     </Link>
                   </li>
                 ))}
@@ -182,34 +307,61 @@ export default function AdminDashboard() {
             )}
           </Panel>
 
-          <Panel title={t('admin.subHealth')} description="Trader accounts on the platform by Stripe status.">
+          <Panel
+            title={t('admin.subHealth')}
+            className="ad-side-panel"
+            actions={!loading && <span className="ad-head-count pt-num">{m.totalAccounts} traders</span>}
+          >
             {loading ? (
               <SkeletonRows rows={3} />
             ) : (
-              <dl className="pt-dl pt-dl--ledger">
-                {m.health.map((h) => (
-                  <div key={h.k} style={{ display: 'contents' }}>
-                    <dt>
-                      <Badge tone={SUB_TONE[h.k]}>{subLabel(h.k)}</Badge>
-                    </dt>
-                    <dd className="pt-num">{h.n}</dd>
+              <div className="ad-sub-health">
+                {m.totalAccounts > 0 && (
+                  <div className="ad-segbar" aria-hidden="true">
+                    {m.health
+                      .filter((h) => h.n > 0)
+                      .map((h) => (
+                        <span
+                          key={h.k}
+                          className={`ad-seg ad-seg--${SUB_TONE[h.k]}`}
+                          style={{ flexGrow: h.n }}
+                        />
+                      ))}
                   </div>
-                ))}
-              </dl>
+                )}
+                <ul className="ad-ledger">
+                  {m.health.map((h) => (
+                    <li key={h.k} className={h.n === 0 ? 'is-zero' : undefined}>
+                      <span className={`ad-dot ad-dot--${SUB_TONE[h.k]}`} aria-hidden="true" />
+                      <span className="ad-ledger-label">{subLabel(h.k)}</span>
+                      <span className="ad-ledger-val pt-num">{h.n}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             )}
           </Panel>
 
-          <Panel title="Trader accounts" description="Business type, and every login across trader teams.">
-            <dl className="pt-dl pt-dl--ledger">
+          <Panel
+            title="Trader accounts"
+            className="ad-side-panel"
+            actions={<span className="ad-head-count pt-num">{m.totalAccounts} total</span>}
+          >
+            <ul className="ad-ledger ad-ledger--plain">
               {m.byType.map((x) => (
-                <div key={x.k} style={{ display: 'contents' }}>
-                  <dt>{ACCOUNT_TYPES[x.k]}</dt>
-                  <dd className="pt-num">{x.n}</dd>
-                </div>
+                <li key={x.k} className={x.n === 0 ? 'is-zero' : undefined}>
+                  <span className="ad-ledger-label">{ACCOUNT_TYPES[x.k]}</span>
+                  <span className="ad-ledger-val pt-num">{x.n}</span>
+                </li>
               ))}
-              <dt>Team seats</dt>
-              <dd className="pt-num">{m.seats}</dd>
-            </dl>
+              <li className="ad-ledger-summary">
+                <span className="ad-ledger-label">
+                  Team seats
+                  <small>Logins across teams</small>
+                </span>
+                <span className="ad-ledger-val pt-num">{m.seats}</span>
+              </li>
+            </ul>
           </Panel>
         </div>
       </div>

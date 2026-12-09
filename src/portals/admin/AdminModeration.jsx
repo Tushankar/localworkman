@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import { ChatIcon, CheckIcon, FlagIcon, ShieldIcon } from '../../components/Icons';
+import { ChatIcon, CheckIcon, FlagIcon } from '../../components/Icons';
 import { useMarketplace } from '../../hooks/useMarketplace';
 import { ChatThread } from '../../portal/job/ChatThread';
 import { downloadCSV } from '../../utils/exporters';
@@ -11,10 +11,10 @@ import { ExportButtons, FLAG_TONE, Pager, usePaged } from './adminKit';
 
 const CATEGORIES = ['Contact Leakage', 'Anti-Circumvention', 'Profanity / Harassment', 'Price Anomaly', 'Fraud / Anomaly', 'Repeat offender', 'User report'];
 const RULES = [
-  ['abuse', 'Abuse, profanity and harassment'],
-  ['contactLeak', 'Phone numbers and emails, including spelled-out digits'],
-  ['offPlatform', 'External links and off-platform payment requests'],
-  ['allowContactAfterBooking', 'Contact details allowed once a booking is locked'],
+  ['abuse', 'Abuse & harassment', 'Profanity, threats and slurs'],
+  ['contactLeak', 'Contact leakage', 'Phones, emails and spelled-out digits'],
+  ['offPlatform', 'Off-platform payments', 'External links and bypass requests'],
+  ['allowContactAfterBooking', 'Post-booking contact', 'Unlocked once a booking is confirmed'],
 ];
 
 export default function AdminModeration() {
@@ -187,19 +187,37 @@ export default function AdminModeration() {
           <Pager {...paged} />
         </Panel>
 
-        <Panel title="Active rules" description="What the pipeline blocks right now." footer={<Link to="/admin/settings" className="lw-btn lw-btn-outline lw-btn-sm">Edit rules</Link>}>
+        <Panel
+          title="Active rules"
+          className="ad-side-panel"
+          actions={
+            <Link to="/admin/settings" className="pt-link">
+              Edit rules
+            </Link>
+          }
+        >
           <ul className="ad-rules">
-            {RULES.map(([k, label]) => (
-              <li key={k}>
-                <ShieldIcon size={16} />
-                <span>{label}</span>
-                <Badge tone={s.settings.moderation[k] ? 'ok' : 'off'}>{s.settings.moderation[k] ? 'On' : 'Off'}</Badge>
-              </li>
-            ))}
+            {RULES.map(([k, title, detail]) => {
+              const on = !!s.settings.moderation[k];
+              return (
+                <li key={k}>
+                  <span className="ad-rule-body">
+                    <strong>{title}</strong>
+                    <small>{detail}</small>
+                  </span>
+                  <span className={`ad-rule-state ${on ? 'is-on' : 'is-off'}`}>
+                    <span className="ad-dot" aria-hidden="true" />
+                    {on ? 'On' : 'Off'}
+                  </span>
+                </li>
+              );
+            })}
             <li>
-              <ShieldIcon size={16} />
-              <span>Flag quote rises above</span>
-              <Badge tone="info">{s.settings.moderation.priceAnomalyPct}%</Badge>
+              <span className="ad-rule-body">
+                <strong>Quote spike threshold</strong>
+                <small>Flag quotes exceeding estimate by</small>
+              </span>
+              <span className="ad-rule-val pt-num">{s.settings.moderation.priceAnomalyPct}%</span>
             </li>
           </ul>
         </Panel>
