@@ -200,6 +200,7 @@ export function useMarketplace() {
       startSubscription: bind(svc.startSubscription),
       updateCard: bind(svc.updateCard),
       setCancelAtPeriodEnd: bind(svc.setCancelAtPeriodEnd),
+      setBillingInterval: bind(svc.setBillingInterval),
       retryPayment: bind(svc.retrySubscriptionPayment),
       simulateFailedRenewal: bind(svc.simulateFailedRenewal),
       // messaging
@@ -234,6 +235,7 @@ export function useMarketplace() {
       adminUpdate: bind(svc.adminUpdateCollections),
       // ---- v2.0 enterprise layer (services/enterpriseService.js) ----
       submitVerification: bind(ent.submitVerification),
+      addQualification: bind(ent.addQualification),
       reviewVerification: bind(ent.adminReviewVerification),
       startCompanyUpgrade: bind(ent.startCompanyUpgrade),
       resubmitCompanyUpgrade: bind(ent.resubmitCompanyUpgrade),

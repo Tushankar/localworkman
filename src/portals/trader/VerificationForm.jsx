@@ -29,6 +29,7 @@ export const STAGE_META = {
   clarification: { label: 'Clarification needed', tone: 'warn' },
   verified: { label: 'Verified', tone: 'ok' },
   rejected: { label: 'Rejected', tone: 'danger' },
+  withdrawn: { label: 'Withdrawn', tone: 'off' },
 };
 
 export function PacketStageBadge({ stage }) {
@@ -199,7 +200,7 @@ function FlagList({ flags }) {
 }
 
 /** Mocked upload: keeps the chosen file's name and size */
-function FileInput({ id, value, size, onChange, readOnly, accept = '.pdf,image/*', describedBy, invalid }) {
+export function FileInput({ id, value, size, onChange, readOnly, accept = '.pdf,image/*', describedBy, invalid }) {
   return (
     <div className={`vf-file${invalid ? ' is-invalid' : ''}`}>
       <FileText size={16} aria-hidden="true" />

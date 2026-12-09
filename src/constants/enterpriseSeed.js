@@ -219,6 +219,7 @@ export const SEED_VERIFICATIONS = () => [
       legalName: 'Northside Roofing Ltd',
       registrationNo: '13502277',
       vatNumber: 'GB391204417',
+      registeredAddress: '9 Holloway Road, London N7 8JG',
       incorporationCert: 'certificate-of-incorporation.pdf',
       vatCert: 'vat-registration.pdf',
       insurance: 'qbe-public-liability.pdf',
@@ -487,7 +488,7 @@ export const applyEnterpriseSeed = (s) => {
   return {
     ...s,
     enterpriseSchema: ENTERPRISE_SCHEMA,
-    settings: { ...s.settings, plans: { individual: 50, company: 120 } },
+    settings: { ...s.settings, plans: { individual: 50, company: 120 }, annualDiscountPct: s.settings?.annualDiscountPct ?? 16 },
     users: [...users, ...extraUsers.filter((u) => !users.some((x) => x.id === u.id))],
     traders: [...traders, ...EXTRA_TRADERS().filter((t) => !traders.some((x) => x.id === t.id))],
     jobs: s.jobs.some((j) => j.id === 'JOB-4803') ? s.jobs : [...s.jobs, SEED_MEDIATION_JOB()],

@@ -127,6 +127,16 @@ export const planPrice = (state, trader) => {
   return Number(plans[planKeyOf(trader)] ?? state.settings?.subscriptionPrice ?? 50);
 };
 
+/** Annual billing: 12 months at the monthly price less the admin discount (default 16%) */
+export const annualDiscountPct = (state) => Number(state.settings?.annualDiscountPct ?? 16);
+export const intervalOf = (trader) => (trader?.subscription?.interval === year ? year : month);
+export const planCharge = (state, trader, interval = intervalOf(trader)) => {
+  const monthly = planPrice(state, trader);
+  return interval === year ? Math.round(monthly * 12 * (1 - annualDiscountPct(state) / 100) * 100) / 100 : monthly;
+};
+const periodDays = (interval) => (interval === year ? 365 : 30);
+const vatOf = (amount) => Math.round((amount / 6) * 100) / 100;
+
 // Spec 4.3: only accounts that passed both verification levels appear in public search.
 // Accounts a company provisioned for an external worker are never listed on their own.
 export const isTraderListed = (state, trader) => {
@@ -1075,19 +1085,22 @@ export const startSubscription = (state, actor, cardInfo) => {
   if (digits === '4000000000000002') return fail(state, 'Your card was declined (Stripe test card). Try 4242 4242 4242 4242.');
   if (!/^\d{2}\/\d{2}$/.test(cardInfo.exp || '')) return fail(state, 'Expiry must be MM/YY.');
   if (!/^\d{3,4}$/.test(cardInfo.cvc || '')) return fail(state, 'Enter the 3-digit CVC.');
-  const price = planPrice(state, findTrader(state, actor.traderId));
-  const inv = { id: `in_${rand()}`, date: nowIso(), amount: price, vat: Math.round((price / 6) * 100) / 100, status: 'paid' };
+  const interval = cardInfo.interval === 'year' ? 'year' : 'month';
+  const price = planCharge(state, trader, interval);
+  const inv = { id: `in_${rand()}`, date: nowIso(), amount: price, vat: vatOf(price), status: 'paid', description: interval === 'year' ? `Annual plan (${annualDiscountPct(state)}% off)` : undefined };
   let s = patchSub(state, trader.id, (sub) => ({
     ...sub,
     status: 'active',
+    interval,
+    pendingInterval: null,
     startedOn: sub.startedOn || nowIso(),
-    renewsOn: isoAhead({ days: 30 }),
+    renewsOn: isoAhead({ days: periodDays(interval) }),
     pastDueSince: null,
     cancelAtPeriodEnd: false,
     card: { brand: digits.startsWith('5') ? 'Mastercard' : 'Visa', last4: digits.slice(-4), exp: cardInfo.exp },
     invoices: [inv, ...(sub.invoices || [])],
   }));
-  s = notify(s, actor.id, `Subscription active — £${price}.00 paid. Your storefront is now live in search.`, '/trader/billing');
+  s = notify(s, actor.id, `Subscription active — ${formatGBP(price)} paid${interval === 'year' ? ' for the year' : ''}. Your storefront goes live in search once verified.`, '/trader/billing');
   return ok(s);
 };
 
@@ -1107,12 +1120,12 @@ export const setCancelAtPeriodEnd = (state, actor, cancel) => {
 export const retrySubscriptionPayment = (state, actor) => {
   if (!hasTraderPermission(actor, 'billing')) return fail(state, 'You do not have permission to manage billing.');
   const trader = findTrader(state, actor.traderId);
-  const price = planPrice(state, findTrader(state, actor.traderId));
+  const price = planCharge(state, findTrader(state, actor.traderId));
   let s = patchSub(state, trader.id, (sub) => ({
     ...sub,
     status: 'active',
     pastDueSince: null,
-    renewsOn: isoAhead({ days: 30 }),
+    renewsOn: isoAhead({ days: periodDays(sub.interval) }),
     invoices: [
       { id: `in_${rand()}`, date: nowIso(), amount: price, vat: Math.round((price / 6) * 100) / 100, status: 'paid' },
       ...(sub.invoices || []).map((i) => (i.status === 'failed' ? { ...i, status: 'void' } : i)),
@@ -1122,10 +1135,37 @@ export const retrySubscriptionPayment = (state, actor) => {
   return ok(s);
 };
 
+/**
+ * Switch between monthly and annual billing (Stripe subscription schedule).
+ * Monthly → annual starts now: the unused part of the month is credited against the
+ * annual charge. Annual → monthly takes effect when the paid year ends.
+ */
+export const setBillingInterval = (state, actor, interval) => {
+  if (!hasTraderPermission(actor, 'billing')) return fail(state, 'You do not have permission to manage billing.');
+  const trader = findTrader(state, actor.traderId);
+  const sub = trader?.subscription;
+  if (!sub || !['active', 'past_due'].includes(sub.status)) return fail(state, 'Start a subscription first.');
+  if (!['month', 'year'].includes(interval)) return fail(state, 'Choose monthly or annual billing.');
+  const current = intervalOf(trader);
+  if (interval === current && !sub.pendingInterval) return fail(state, `You are already billed ${interval === 'year' ? 'annually' : 'monthly'}.`);
+  if (interval === current) return ok(patchSub(state, trader.id, (x) => ({ ...x, pendingInterval: null })));
+  if (interval === 'month') {
+    const s = patchSub(state, trader.id, (x) => ({ ...x, pendingInterval: 'month' }));
+    return ok(notify(s, actor.id, `Monthly billing starts when your annual plan ends on ${new Date(sub.renewsOn).toLocaleDateString('en-GB')}.`, '/trader/billing', 'payments'), { effective: sub.renewsOn, charged: 0 });
+  }
+  const daysLeft = Math.max(0, Math.min(30, Math.ceil((new Date(sub.renewsOn) - Date.now()) / 86400000)));
+  const credit = Math.round(((planPrice(state, trader) * daysLeft) / 30) * 100) / 100;
+  const charge = Math.max(0, Math.round((planCharge(state, trader, 'year') - credit) * 100) / 100);
+  const inv = { id: `in_${rand()}`, date: nowIso(), amount: charge, vat: vatOf(charge), status: 'paid', description: `Switch to annual plan (${formatGBP(credit)} unused monthly credit applied)` };
+  let s = patchSub(state, trader.id, (x) => ({ ...x, interval: 'year', pendingInterval: null, renewsOn: isoAhead({ days: 365 }), invoices: [inv, ...(x.invoices || [])] }));
+  s = notify(s, actor.id, `Switched to annual billing — ${formatGBP(charge)} charged after a ${formatGBP(credit)} credit. Renews in 12 months.`, '/trader/billing', 'payments');
+  return ok(s, { charged: charge, credit });
+};
+
 // Demo helper: simulate the Stripe `invoice.payment_failed` webhook
 export const simulateFailedRenewal = (state, actor) => {
   if (!hasTraderPermission(actor, 'billing')) return fail(state, 'You do not have permission to manage billing.');
-  const price = planPrice(state, findTrader(state, actor.traderId));
+  const price = planCharge(state, findTrader(state, actor.traderId));
   let s = patchSub(state, actor.traderId, (sub) => ({
     ...sub,
     status: 'past_due',

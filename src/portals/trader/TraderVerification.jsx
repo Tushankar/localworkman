@@ -11,7 +11,139 @@ import { isCompany } from '../../services/marketplaceService';
 import { fmtDate } from '../../utils/time';
 import { Badge, Banner, EmptyState, ErrorState, PageHead, Panel, SkeletonRows, useLoad } from '../../portal/ui';
 import { useStickyColumns } from '../../portal/useStickyColumns';
-import VerificationForm, { agoText, AiResultBadge, extractedRows, FIELD_LABELS, PacketStageBadge } from './VerificationForm';
+import { GRADE_LEVELS, gradeLabel } from '../../constants/qualifications';
+import VerificationForm, { agoText, AiResultBadge, CertStatusBadge, extractedRows, FIELD_LABELS, FileInput, PacketStageBadge } from './VerificationForm';
+
+const BLANK_CERT = { title: '', issuingCollege: '', gradeLevel: '', awardedOn: '', fileName: '' };
+
+/**
+ * Credentials wallet for verified providers: every qualification on the account,
+ * plus a form to add a new one. Each addition gets its own AI check and manual
+ * review; the account stays verified meanwhile.
+ */
+function QualificationsWallet({ trader }) {
+  const { rawState, addQualification, showToast } = useMarketplace();
+  const [open, setOpen] = useState(false);
+  const [d, setD] = useState(BLANK_CERT);
+  const [size, setSize] = useState(0);
+  const [error, setError] = useState('');
+  const certs = trader.certifications || [];
+  const packetFor = (c) => (rawState.verifications || []).find((v) => v.subject === 'qualification' && v.traderId === trader.id && v.certifications.some((x) => x.id === c.id));
+  const set = (k) => (e) => setD((p) => ({ ...p, [k]: e.target.value }));
+
+  const submit = (e) => {
+    e.preventDefault();
+    if (!d.gradeLevel) {
+      setError('Choose the grade level.');
+      return;
+    }
+    const res = addQualification.silent(d);
+    if (!res.ok) {
+      setError(res.error);
+      return;
+    }
+    setError('');
+    setD(BLANK_CERT);
+    setSize(0);
+    setOpen(false);
+    showToast(`Passed AI screening (${res.result.id}). A verification officer will approve it.`);
+  };
+
+  return (
+    <Panel
+      flush
+      title="Qualifications"
+      description="Approved qualifications show on your listing and in the customer certification filter."
+      actions={
+        !open && (
+          <button type="button" className="lw-btn lw-btn-outline lw-btn-sm" onClick={() => setOpen(true)}>
+            Add a qualification
+          </button>
+        )
+      }
+    >
+      {certs.length === 0 ? (
+        <EmptyState title="No qualifications yet" text="Add your NVQ, City & Guilds or trade registration so customers can filter by level." />
+      ) : (
+        <div className="pt-table-wrap">
+          <table className="pt-table">
+            <thead>
+              <tr>
+                <th scope="col">Qualification</th>
+                <th scope="col">Grade</th>
+                <th scope="col">Status</th>
+                <th scope="col">Packet</th>
+              </tr>
+            </thead>
+            <tbody>
+              {certs.map((c) => (
+                <tr key={c.id}>
+                  <td>
+                    <span className="tu-strong">{c.title}</span>
+                    {c.issuingCollege && <span className="tu-small tu-muted"> · {c.issuingCollege}</span>}
+                  </td>
+                  <td>{gradeLabel(c.gradeLevel)}</td>
+                  <td>
+                    <CertStatusBadge status={c.status} />
+                  </td>
+                  <td className="tu-small tu-muted pt-num">{packetFor(c)?.id || '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {open && (
+        <form className="vf-sec" onSubmit={submit} noValidate style={{ borderTop: '1px solid var(--color-rule)' }}>
+          <div className="vf-cert-grid">
+            <div className="pt-field">
+              <label htmlFor="aq-title">Title</label>
+              <input id="aq-title" className="lw-input" value={d.title} onChange={set('title')} placeholder="NVQ Level 3 Plumbing" />
+            </div>
+            <div className="pt-field">
+              <label htmlFor="aq-body">Issuing college or body</label>
+              <input id="aq-body" className="lw-input" value={d.issuingCollege} onChange={set('issuingCollege')} placeholder="City & Guilds" />
+            </div>
+            <div className="pt-field">
+              <label htmlFor="aq-grade">Grade level</label>
+              <select id="aq-grade" className="lw-input" value={d.gradeLevel} onChange={set('gradeLevel')}>
+                <option value="">Choose…</option>
+                {GRADE_LEVELS.map((g) => (
+                  <option key={g.id} value={g.id}>
+                    {g.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="pt-field">
+              <label htmlFor="aq-date">
+                Awarded<span className="pt-label-opt"> (optional)</span>
+              </label>
+              <input id="aq-date" className="lw-input" type="date" value={d.awardedOn} onChange={set('awardedOn')} />
+            </div>
+            <div className="pt-field">
+              <span className="pt-label">Certificate</span>
+              <FileInput id="aq-file" value={d.fileName} size={size} onChange={(name, sz) => { setD((p) => ({ ...p, fileName: name })); setSize(sz); }} />
+            </div>
+          </div>
+          {error && (
+            <p className="pt-help is-error" role="alert">
+              {error}
+            </p>
+          )}
+          <div className="tu-row" style={{ gap: 8, marginTop: 12 }}>
+            <button type="submit" className="lw-btn lw-btn-primary lw-btn-sm">
+              Send for verification
+            </button>
+            <button type="button" className="lw-btn lw-btn-outline lw-btn-sm" onClick={() => { setOpen(false); setError(''); }}>
+              Cancel
+            </button>
+          </div>
+        </form>
+      )}
+    </Panel>
+  );
+}
 
 const REVIEW_LABEL = { VERIFIED: 'Approved', CLARIFICATION: 'Clarification requested', REJECTED: 'Rejected' };
 const REVIEW_TONE = { VERIFIED: 'ok', CLARIFICATION: 'warn', REJECTED: 'danger' };
@@ -163,7 +295,9 @@ export default function TraderVerification() {
       ) : (
         <div className="vf-split vf-split--aside-first" ref={splitRef}>
           <div>
-            <Panel
+            {myTrader.kyc === 'verified' && <QualificationsWallet trader={myTrader} />}
+            {/* Accounts verified before this pipeline have no packet: nothing to show or resubmit */}
+            {!(myTrader.kyc === 'verified' && !packet) && <Panel
               flush
               title={readOnly ? 'Submitted documents' : packet ? 'Update and resubmit' : 'Your documents'}
               description={
@@ -188,7 +322,7 @@ export default function TraderVerification() {
                 error={error}
                 submitLabel={packet ? 'Resubmit for verification' : 'Submit for verification'}
               />
-            </Panel>
+            </Panel>}
           </div>
 
           <div>

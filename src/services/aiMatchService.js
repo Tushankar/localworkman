@@ -3,7 +3,7 @@
 // Weights and natural-language rules come from the active `ai_recommendation_logic`
 // policy version (Admin → AI rules), hot-swapped without a deploy.
 
-import { REGISTRATIONS, topGradeLabel, topGradeRank, verifiedCerts } from '../constants/qualifications';
+import { gradeLabel, REGISTRATIONS, topGradeLabel, topGradeRank, verifiedCerts } from '../constants/qualifications';
 
 export const DEFAULT_WEIGHTS = { w1: 25, w2: 30, w3: 15, w4: 20, w5: 10 };
 
@@ -50,7 +50,7 @@ export const parseNlRules = (text = '') =>
     });
 
 const traderText = (trader) =>
-  [trader.name, trader.category, trader.area, trader.cert, ...verifiedCerts(trader).map((c) => `${c.title} ${c.gradeLevel}`), trader.accountType === 'company' ? 'company' : 'sole trader', trader.boost ? 'promoted' : '']
+  [trader.name, trader.category, trader.area, trader.cert, ...verifiedCerts(trader).map((c) => `${c.title} ${c.gradeLevel} ${gradeLabel(c.gradeLevel)}`), trader.accountType === 'company' ? 'company' : 'sole trader', trader.boost ? 'promoted' : '']
     .join(' ')
     .toLowerCase();
 

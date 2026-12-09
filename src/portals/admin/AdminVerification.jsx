@@ -24,10 +24,11 @@ const TABS = [
   { value: 'clarification', label: 'Clarification' },
   { value: 'verified', label: 'Verified' },
   { value: 'rejected', label: 'Rejected' },
+  { value: 'withdrawn', label: 'Withdrawn' },
 ];
 
-const REVIEW_LABEL = { VERIFIED: 'Approved', CLARIFICATION: 'Clarification requested', REJECTED: 'Rejected' };
-const REVIEW_TONE = { VERIFIED: 'ok', CLARIFICATION: 'warn', REJECTED: 'danger' };
+const REVIEW_LABEL = { VERIFIED: 'Approved', CLARIFICATION: 'Clarification requested', REJECTED: 'Rejected', WITHDRAWN: 'Withdrawn' };
+const REVIEW_TONE = { VERIFIED: 'ok', CLARIFICATION: 'warn', REJECTED: 'danger', WITHDRAWN: 'off' };
 
 /** Business column: the provider's trading name, the company, or the company that submitted an external worker */
 function businessOf(s, p) {
@@ -120,7 +121,7 @@ function Queue() {
         ) : list.length === 0 ? (
           <EmptyState
             icon={ShieldCheck}
-            title={q ? `No packets match “${q}”` : { queued: 'Nothing waiting for review', ai_flagged: 'No AI-flagged packets', clarification: 'No packets waiting on applicants', verified: 'No verified packets yet', rejected: 'No rejected packets' }[tab]}
+            title={q ? `No packets match “${q}”` : { queued: 'Nothing waiting for review', ai_flagged: 'No AI-flagged packets', clarification: 'No packets waiting on applicants', verified: 'No verified packets yet', rejected: 'No rejected packets', withdrawn: 'No withdrawn packets' }[tab]}
             text={tab === 'queued' && !q ? 'Packets appear here as soon as they pass AI screening.' : undefined}
           />
         ) : (
@@ -201,6 +202,14 @@ function approvalEffect(s, p) {
       </>
     );
   }
+  if (p.subject === 'qualification') {
+    const t = findTrader(s, p.traderId);
+    return (
+      <>
+        Approving adds <strong>{p.certifications[0]?.title || 'this qualification'}</strong> to {t?.name || 'the provider'}'s verified credentials. It shows on the listing and counts in the customer certification filter. The account is already verified.
+      </>
+    );
+  }
   if (p.subject === 'company_upgrade') {
     const t = findTrader(s, p.traderId);
     return (
@@ -270,6 +279,8 @@ function PacketReview({ id }) {
     ...(p.attempts > 1 && ai ? [{ key: 'resub', tone: 'off', label: `Resubmitted (attempt ${p.attempts})`, by: p.subject === 'external_worker' ? business.name : p.person?.name, at: ai.screenedAt }] : []),
     ...(ai ? [{ key: 'ai', tone: ai.status === 'AI_PASSED' ? 'ok' : 'warn', label: ai.status === 'AI_PASSED' ? 'AI screening passed' : `AI flagged ${ai.flags.length}`, by: ai.model, at: ai.screenedAt }] : []),
     ...history.map((h, i) => ({ key: `h${i}`, tone: REVIEW_TONE[h.status], label: REVIEW_LABEL[h.status] || h.status, by: h.by, at: h.at, notes: h.notes })),
+    // Withdrawal is not written to history by the service, so show it from the review state
+    ...(stage === 'withdrawn' && !history.some((h) => h.status === 'WITHDRAWN') ? [{ key: 'wd', tone: 'off', label: 'Withdrawn', by: p.manualReview?.notes || '', at: p.manualReview?.at || p.updatedAt }] : []),
   ].sort((a, b) => new Date(b.at) - new Date(a.at));
 
   return (
@@ -469,7 +480,14 @@ function PacketReview({ id }) {
 
           <div>
             <Panel title="Decision" description="Level 2 manual review">
-              {stage === 'verified' || stage === 'rejected' ? (
+              {stage === 'withdrawn' ? (
+                <div className="vf-decision">
+                  <p className="vf-effect">
+                    <PacketStageBadge stage={stage} /> {p.manualReview?.at ? agoText(p.manualReview.at) : ''}. The submitting company removed this worker before review, so no decision can be made.
+                  </p>
+                  {p.manualReview?.notes && <p className="vf-note">{p.manualReview.notes}</p>}
+                </div>
+              ) : stage === 'verified' || stage === 'rejected' ? (
                 <div className="vf-decision">
                   <p className="vf-effect">
                     <PacketStageBadge stage={stage} /> by <strong>{p.manualReview?.reviewedBy || 'a reviewer'}</strong> {p.manualReview?.at ? agoText(p.manualReview.at) : ''}.
@@ -557,7 +575,9 @@ function PacketReview({ id }) {
         description={
           confirm === 'approve'
             ? undefined
-            : p.subject === 'company_upgrade'
+            : p.subject === 'qualification'
+              ? 'The qualification is marked rejected; the rest of the account stays verified. The applicant sees your note.'
+              : p.subject === 'company_upgrade'
               ? 'The upgrade is cancelled and the prorated charge refunded. The applicant sees your note.'
               : p.subject === 'external_worker'
                 ? 'The roster link is marked rejected and the company sees your note.'

@@ -67,7 +67,7 @@
 .tp .pt-cell-title a, .tp .pt-cell-title strong { font-size: 14px; }
 .tp .pt-cell-title span { font-size: 13px; }
 
-.tp .pt-badge { min-height: 22px; padding: 0 var(--space-xs); border-radius: 6px; font-size: 12px; }
+.tp .pt-badge { min-height: 22px; padding: 0 var(--space-xs); border-radius: var(--radius-tag, 4px); font-size: 12px; }
 
 .tp .pt-stats { padding: 14px 0; margin: 0; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
 .tp .pt-stat { flex-direction: column-reverse; justify-content: flex-end; gap: var(--space-3xs); padding: 0 20px; }

@@ -57,6 +57,7 @@ export const VERIFICATION_SUBJECTS = {
   company: 'Company (KYB)',
   external_worker: 'External worker',
   company_upgrade: 'Upgrade to company',
+  qualification: 'Added qualification',
 };
 
 /** Overall state of a packet for badges and queue filters */
@@ -73,7 +74,7 @@ export const packetStage = (p) => {
 };
 
 const needsCompanyDocs = (subject) => subject === 'company' || subject === 'company_upgrade';
-const needsPersonalDocs = (subject) => subject !== 'company_upgrade';
+const needsPersonalDocs = (subject) => !['company_upgrade', 'qualification'].includes(subject);
 
 /**
  * Level 1: simulated OpenAI GPT-4o Vision + OCR pass. Deterministic so demos
@@ -91,7 +92,9 @@ export const screenPacket = (p, accountName = '') => {
     if (p.idProof?.expiresOn && daysFromNow(p.idProof.expiresOn) < 0) add('id_expired', 'idProof', 'Photo ID has expired');
     const idName = norm(p.idProof?.nameOnDoc);
     const acct = norm(p.person?.name || accountName);
-    if (idName.length && acct.length && idName[idName.length - 1] !== acct[acct.length - 1]) {
+    // Surname must match, and the first name must match or be a short form of it (Dan / Daniel)
+    const firstOk = idName.length && acct.length && (idName[0].startsWith(acct[0]) || acct[0].startsWith(idName[0]));
+    if (idName.length && acct.length && (idName[idName.length - 1] !== acct[acct.length - 1] || !firstOk)) {
       add('name_mismatch', 'idProof', `Name on ID (“${p.idProof.nameOnDoc}”) does not match the account name (“${p.person?.name || accountName}”)`);
     }
     if (needsRightToWork(p.nationality)) {
@@ -198,7 +201,7 @@ export const submitVerification = (state, actor, fields) => {
   const subject = isCompany(trader) ? 'company' : 'provider';
   const prev = latestPacketFor(state, trader.id);
   if (prev && ['queued'].includes(packetStage(prev))) return fail(state, 'Your documents are already with our verification team.');
-  if (prev && packetStage(prev) === 'verified') return fail(state, 'Your account is already verified. Upload extra credentials from your storefront.');
+  if (prev && packetStage(prev) === 'verified') return fail(state, 'Your account is already verified. Add new qualifications with “Add a qualification”.');
   let s = state;
   let id = prev?.id;
   if (!id) {
@@ -240,6 +243,9 @@ export const adminReviewVerification = (state, admin, id, decision, notes = '') 
   if (!p) return fail(state, 'Verification packet not found.');
   if (packetStage(p) === 'verified') return fail(state, 'This packet is already verified.');
   if (packetStage(p) === 'withdrawn') return fail(state, 'The company withdrew this application.');
+  if (!['queued', 'ai_flagged', 'clarification'].includes(packetStage(p))) return fail(state, 'This packet is not waiting for a decision.');
+  // Overriding the AI screen needs a written reason for the audit trail
+  if (decision === 'approve' && packetStage(p) === 'ai_flagged' && String(notes).trim().length < 5) return fail(state, 'Explain why you are approving despite the AI flags.');
   if (decision !== 'approve' && String(notes).trim().length < 5) return fail(state, 'Write a note the applicant will see (at least 5 characters).');
   const status = { approve: 'VERIFIED', clarify: 'CLARIFICATION', reject: 'REJECTED' }[decision];
   if (!status) return fail(state, 'Choose approve, clarify or reject.');
@@ -266,6 +272,21 @@ export const adminReviewVerification = (state, admin, id, decision, notes = '') 
           ? `Verification team needs more information on ${p.id}: ${entry.notes}`
           : `Verification ${p.id} was rejected: ${entry.notes}`;
     s = notify(s, traderRecipients(s, { traderId: p.traderId }), msgText, linkFor, 'verification');
+  }
+
+  if (p.subject === 'qualification') {
+    const ids = new Set(p.certifications.map((c) => c.id));
+    s = {
+      ...s,
+      traders: s.traders.map((t) =>
+        t.id === p.traderId
+          ? { ...t, certifications: (t.certifications || []).map((c) => (ids.has(c.id) ? { ...c, status: decision === 'approve' ? 'approved' : decision === 'reject' ? 'rejected' : 'pending' } : c)) }
+          : t
+      ),
+    };
+    const title = p.certifications[0]?.title || 'qualification';
+    const msgText = decision === 'approve' ? `“${title}” is verified and now shows on your profile and in search filters.` : decision === 'clarify' ? `More information needed on “${title}”: ${entry.notes}` : `“${title}” was not approved: ${entry.notes}`;
+    s = notify(s, traderRecipients(s, { traderId: p.traderId }), msgText, '/trader/verification', 'verification');
   }
 
   if (p.subject === 'external_worker') {
@@ -394,6 +415,32 @@ const provisionExternalWorker = (state, p, certs) => {
   return { state: s, user };
 };
 
+/**
+ * Add a qualification after the account is verified (spec 4.3 stage 2: credentials wallet).
+ * It runs the same AI check and goes to the manual queue on its own; the rest of the
+ * account stays verified meanwhile. cert: { title, issuingCollege, gradeLevel, awardedOn, fileName }
+ */
+export const addQualification = (state, actor, cert) => {
+  if (!hasTraderPermission(actor, 'storefront')) return fail(state, 'You do not have permission to add credentials.');
+  const trader = findTrader(state, actor.traderId);
+  if (!trader) return fail(state, 'Provider account not found.');
+  if (trader.kyc !== 'verified') return fail(state, 'Finish identity verification first. Add qualifications in the verification form.');
+  const [c] = cleanCerts([cert]);
+  if (!c) return fail(state, 'Enter the qualification title.');
+  if (!c.issuingCollege) return fail(state, 'Enter the college or awarding body.');
+  if (!c.fileName) return fail(state, 'Attach the certificate.');
+  if ((trader.certifications || []).some((x) => x.title.toLowerCase() === c.title.toLowerCase() && x.status !== 'rejected')) return fail(state, 'This qualification is already on your account.');
+  const [n, s0] = bump(state, 'ver');
+  const owner = findUser(s0, trader.ownerId);
+  const draft = { id: `VER-${n}`, subject: 'qualification', traderId: trader.id, userId: trader.ownerId, companyId: null, accountType: trader.accountType, person: { name: owner?.name || actor.name, email: owner?.email || '', phone: owner?.phone || '', trade: trader.category }, nationality: '', idProof: null, ukVisaWorkPermit: null, addressProof: null, certifications: [c], companyDocs: null, attempts: 1, submittedAt: nowIso() };
+  const { p, passed, ai } = screenAndRoute(s0, draft, owner || actor);
+  if (!passed) return fail(state, `AI screening could not accept this certificate: ${ai.flags.map((f) => f.text).join('; ')}`);
+  let s = upsertPacket(s0, p);
+  s = { ...s, traders: s.traders.map((t) => (t.id === trader.id ? { ...t, certifications: [...(t.certifications || []), { ...c, status: 'pending' }] } : t)) };
+  s = notify(s, adminIds(s), `${p.id}: ${trader.name} added “${c.title}” for review`, `/admin/verification/${p.id}`, 'verification');
+  return ok(s, { id: p.id, status: ai.status });
+};
+
 // =====================================================================
 // 4.2 Individual → Company upgrade with Stripe proration
 // =====================================================================
@@ -401,11 +448,15 @@ const provisionExternalWorker = (state, p, certs) => {
 /** Prorated charge for the rest of the current billing period */
 export const upgradeQuote = (state, trader) => {
   const plans = state.settings?.plans || { individual: 50, company: 120 };
-  const diff = Math.max(0, Number(plans.company) - Number(plans.individual));
+  // Annual subscribers pay the discounted yearly difference for the rest of their paid year
+  const yearly = trader?.subscription?.interval === 'year';
+  const period = yearly ? 365 : 30;
+  const factor = yearly ? 12 * (1 - Number(state.settings?.annualDiscountPct ?? 16) / 100) : 1;
+  const diff = Math.max(0, Number(plans.company) - Number(plans.individual)) * factor;
   const renews = trader?.subscription?.renewsOn;
-  const daysLeft = Math.min(30, Math.max(1, renews ? Math.ceil((new Date(renews) - Date.now()) / DAY) : 30));
-  const amount = Math.round(((diff * daysLeft) / 30) * 100) / 100;
-  return { diff, daysLeft, amount, vat: Math.round((amount / 6) * 100) / 100, individual: Number(plans.individual), company: Number(plans.company) };
+  const daysLeft = Math.min(period, Math.max(1, renews ? Math.ceil((new Date(renews) - Date.now()) / DAY) : period));
+  const amount = Math.round(((diff * daysLeft) / period) * 100) / 100;
+  return { diff: Math.round(diff * 100) / 100, daysLeft, period, interval: yearly ? 'year' : 'month', amount, vat: Math.round((amount / 6) * 100) / 100, individual: Number(plans.individual), company: Number(plans.company) };
 };
 
 /** fields: { companyDocs: { legalName, registrationNo, vatNumber, registeredAddress, incorporationCert, vatCert, insurance, employmentProof, employmentProofType } } */
@@ -547,7 +598,7 @@ export const endRosterLink = (state, actor, linkId) => {
     // A worker still in verification: withdraw the application so a later approval cannot recreate the link
     verifications: (state.verifications || []).map((v) =>
       v.id === link.verificationId && link.status === 'pending_verification' && packetStage(v) !== 'verified'
-        ? { ...v, manualReview: { ...(v.manualReview || {}), status: 'WITHDRAWN', notes: `Withdrawn by ${actor.name}`, at: nowIso() }, updatedAt: nowIso() }
+        ? { ...v, manualReview: { ...(v.manualReview || {}), status: 'WITHDRAWN', notes: `Withdrawn by ${actor.name}`, at: nowIso(), history: [...(v.manualReview?.history || []), { status: 'WITHDRAWN', by: actor.name, notes: 'Removed from the roster before review', at: nowIso() }] }, updatedAt: nowIso() }
         : v
     ),
   };
@@ -963,6 +1014,15 @@ export const adminUpdateStaff = (state, admin, userId, { roleId, reportsTo, depa
   if (losingSuper && supers.length <= 1) return fail(state, 'There must always be at least one active Super Admin.');
   if (roleId === SUPER_ADMIN_ROLE_ID && !isSuperAdmin(state, admin)) return fail(state, 'Only a Super Admin can grant Super Admin.');
   if (reportsTo && reportsTo === userId) return fail(state, 'Someone cannot report to themselves.');
+  if (reportsTo) {
+    // Walk up from the new manager: reaching this person again would make a loop
+    let cur = findUser(state, reportsTo);
+    for (let i = 0; cur && i < 50; i += 1) {
+      if (cur.id === userId) return fail(state, 'That would make a reporting loop. Choose someone outside their own team.');
+      cur = cur.reportsTo ? findUser(state, cur.reportsTo) : null;
+    }
+    if (findUser(state, reportsTo)?.role !== 'admin') return fail(state, 'Choose a staff member to report to.');
+  }
   const s = {
     ...state,
     users: state.users.map((x) =>
