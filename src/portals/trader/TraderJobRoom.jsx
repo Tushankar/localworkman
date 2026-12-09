@@ -11,7 +11,7 @@ import { downloadInvoicePDF, downloadJobDossierPDF } from '../../utils/exporters
 import { formatGBP, KLARNA_LABELS, vatOf } from '../../utils/formatters';
 import { fmtDate, fmtDateTime } from '../../utils/time';
 import { ChatThread, Composer } from '../../portal/job/ChatThread';
-import { Badge, Banner, Dialog, ErrorState, Field, MoneyInput, Panel, Skeleton, StageBadge, useLoad } from '../../portal/ui';
+import { Badge, Banner, Dialog, ErrorState, Field, MoneyInput, Panel, Skeleton, StageBadge, Timeline, useLoad } from '../../portal/ui';
 import { PayoutBadge } from '../../portal/badges';
 
 const PICK = '__pick__';
@@ -185,20 +185,11 @@ export default function TraderJobRoom() {
               )}
             </div>
           </Panel>
-          <Panel title="Timeline" flush>
+          <Panel title="Timeline">
             {(job.timeline || []).length === 0 ? (
-              <p className="tu-small tu-faint tj-pad">Nothing yet.</p>
+              <p className="tu-small tu-faint" style={{ margin: 0 }}>Nothing yet.</p>
             ) : (
-              <ul className="tu-list">
-                {[...job.timeline].reverse().map((e, i) => (
-                  <li key={`${e.at}-${i}`}>
-                    <span>{e.text.replace(/ [—–] /g, ', ')}</span>
-                    <time dateTime={e.at} className="tu-faint tu-small tu-nowrap tu-num">
-                      {fmtDateTime(e.at)}
-                    </time>
-                  </li>
-                ))}
-              </ul>
+              <Timeline items={job.timeline.map((e) => ({ at: e.at, when: fmtDateTime(e.at), text: e.text.replace(/ [—–] /g, ', ') }))} />
             )}
           </Panel>
         </div>

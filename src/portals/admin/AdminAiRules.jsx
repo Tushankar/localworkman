@@ -3,7 +3,7 @@
 // with no deploy, and any older version can be rolled back.
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Download, FileText, RotateCcw, Sparkles, Upload } from 'lucide-react';
+import { Download, FileText, RotateCcw, SlidersHorizontal, Upload } from 'lucide-react';
 import { useMarketplace } from '../../hooks/useMarketplace';
 import { ACCOUNT_TYPES, isTraderListed } from '../../services/marketplaceService';
 import {
@@ -420,7 +420,7 @@ function RecommendationTab() {
           ) : preview.error ? (
             <ErrorState title="The preview could not be scored." text={preview.error} />
           ) : preview.rows.length === 0 ? (
-            <EmptyState icon={Sparkles} title="No listed providers" text="Providers appear here once they are verified and subscribed." />
+            <EmptyState icon={SlidersHorizontal} title="No listed providers" text="Providers appear here once they are verified and subscribed." />
           ) : (
             <div className="pt-table-wrap">
               <table className="pt-table gv-preview">
@@ -745,7 +745,7 @@ function PromotedTab() {
           <SkeletonRows rows={5} />
         ) : rows.length === 0 ? (
           <EmptyState
-            icon={Sparkles}
+            icon={SlidersHorizontal}
             title={q ? 'No providers match' : 'No listed providers'}
             text={q ? 'Nothing fits this search.' : 'Only verified, subscribed providers can be promoted.'}
             action={

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { GlobeIcon } from '../../components/Icons';
+import { LanguagesIcon } from '../../components/Icons';
 import { LANGUAGE_OPTIONS } from '../../constants/i18n';
 import { useMarketplace } from '../../hooks/useMarketplace';
 import { BASE_RESOURCES, RTL_CODES } from '../../i18n';
@@ -154,7 +154,7 @@ export default function AdminLanguages() {
         {loading ? (
           <SkeletonRows rows={6} />
         ) : rows.length === 0 ? (
-          <EmptyState icon={GlobeIcon} title="No keys match" text="Change the search or the filter." />
+          <EmptyState icon={LanguagesIcon} title="No keys match" text="Change the search or the filter." />
         ) : (
           <div className="pt-table-wrap">
             <table className="pt-table pt-table--stack ad-dict">

@@ -28,6 +28,7 @@ import {
   InboxIcon as HugeInboxIcon,
   Invoice01Icon,
   JusticeScale01Icon,
+  LanguagesIcon as HugeLanguagesIcon,
   Layers01Icon,
   LayoutThreeColumnIcon,
   LinkSquare01Icon,
@@ -107,6 +108,7 @@ export const SettingsIcon = huge(Settings01Icon, 18);
 export const LogoutIcon = huge(Logout01Icon, 17);
 export const FlagIcon = huge(Flag01Icon, 17);
 export const GlobeIcon = huge(Globe02Icon, 18);
+export const LanguagesIcon = huge(HugeLanguagesIcon, 18);
 
 export function LanguageIcon({ size = 18 }) {
   return (

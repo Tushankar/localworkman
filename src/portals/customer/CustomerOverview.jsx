@@ -14,8 +14,13 @@ import { needsAction } from './customerData';
 import { JobAmount, JobTrack, NextStep } from './JobProgress';
 import { useStickyColumns } from '../../portal/useStickyColumns';
 
-// Timeline lines in the data use em dashes; the screen joins with commas.
+// Timeline lines in the data use em dashes and internal phrasing; polish for customers.
 const plain = (s) => String(s || '').replace(/\s+[—–]\s+/g, ', ');
+const humanizeActivity = (s) =>
+  plain(s)
+    .replace(/^Quote v1 sent\b/i, 'Quote received')
+    .replace(/^Quote v\d+ sent\b/i, 'Updated quote received')
+    .replace(/^Proposal locked,\s*scheduled\b/i, 'Booking confirmed');
 
 export default function CustomerOverview() {
   const { t } = useTranslation();
@@ -39,7 +44,7 @@ export default function CustomerOverview() {
     const done = jobs.filter((j) => j.stage === 'PAID & CLOSED').length;
     const paid = jobs.filter((j) => j.klarna?.status === 'PAID').reduce((s, j) => s + (j.invoice?.amount || 0), 0);
     const activity = jobs
-      .flatMap((j) => (j.timeline || []).map((e, i) => ({ ...e, key: `${j.id}-${i}`, jobId: j.id })))
+      .flatMap((j) => (j.timeline || []).map((e, i) => ({ ...e, key: `${j.id}-${i}`, jobId: j.id, jobTitle: j.title })))
       .sort((a, b) => new Date(b.at) - new Date(a.at))
       .slice(0, 6);
     const nextVisit = jobs.filter((j) => j.stage === 'SCHEDULED').sort((a, b) => new Date(a.updatedAt) - new Date(b.updatedAt))[0];
@@ -154,21 +159,38 @@ export default function CustomerOverview() {
                 ))}
               </ul>
             )}
-            <p className="cu-ledger-foot">Progress runs request, quote, agreed, work done, paid.</p>
           </Panel>
 
-          <Panel title="Recent activity">
+          <Panel
+            title="Recent activity"
+            flush={!loading && view.activity.length > 0}
+            actions={
+              !loading &&
+              view.activity.length > 0 && (
+                <Link to="/customer/jobs" className="pt-link">
+                  View jobs
+                </Link>
+              )
+            }
+          >
             {loading ? (
               <SkeletonRows rows={4} />
             ) : view.activity.length === 0 ? (
               <p className="cu-rail-empty">Updates from your traders will show here.</p>
             ) : (
-              <ol className="cu-activity">
-                {view.activity.map((e) => (
+              <ol className="cu-timeline">
+                {view.activity.map((e, i) => (
                   <li key={e.key}>
-                    <time dateTime={e.at}>{timeAgo(e.at)}</time>
-                    <span>{plain(e.text)}</span>
-                    <Link to={`/customer/jobs/${e.jobId}`}>{e.jobId}</Link>
+                    <Link to={`/customer/jobs/${e.jobId}`} className="cu-timeline-link">
+                      <span className={`cu-timeline-dot${i === 0 ? ' is-latest' : ''}`} aria-hidden="true" />
+                      <span className="cu-timeline-body">
+                        <span className="cu-timeline-title">{humanizeActivity(e.text)}</span>
+                        <span className="cu-timeline-meta">
+                          {e.jobTitle ? `${e.jobTitle} · ${e.jobId}` : e.jobId}
+                        </span>
+                      </span>
+                      <time dateTime={e.at}>{timeAgo(e.at)}</time>
+                    </Link>
                   </li>
                 ))}
               </ol>
@@ -249,7 +271,6 @@ export default function CustomerOverview() {
                   </li>
                 ))}
               </ul>
-              <p className="cu-rail-note">Average rating, with review count in brackets.</p>
             </Panel>
           )}
         </div>

@@ -187,18 +187,62 @@
 .cu-track-label.is-ok { color: var(--color-verified); font-weight: 600; }
 .cu-track-label.is-muted { color: var(--color-muted); }
 
-/* Recent activity */
-.cu-activity { list-style: none; margin: 0; padding: 0; font-size: var(--text-sm); }
-.cu-activity li {
+/* Recent activity timeline */
+.cu-timeline { list-style: none; margin: 0; padding: 0; }
+.cu-timeline li { position: relative; }
+.cu-timeline li + li { border-top: var(--rule-hair) solid var(--color-rule); }
+.cu-timeline-link {
+  position: relative;
   display: grid;
-  grid-template-columns: 112px minmax(0, 1fr) auto;
-  gap: var(--space-md);
-  padding: var(--space-xs) 0;
-  border-top: var(--rule-hair) solid var(--color-rule);
+  grid-template-columns: 14px minmax(0, 1fr) auto;
+  align-items: start;
+  column-gap: var(--space-sm);
+  padding: 12px var(--space-lg);
+  color: var(--color-ink);
+  text-decoration: none;
+  transition: background-color var(--dur-micro) var(--ease-out);
 }
-.cu-activity li:first-child { border-top-color: var(--color-rule-strong); }
-.cu-activity li:last-child { border-bottom: var(--rule-hair) solid var(--color-rule); }
-.cu-activity time { color: var(--color-muted); white-space: nowrap; }
+.cu-timeline-link:hover { background: var(--color-paper-2); }
+.cu-timeline-link:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
+.cu-timeline li::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: calc(var(--space-lg) + 6px);
+  top: 22px;
+  bottom: -16px;
+  width: 1px;
+  background: var(--color-rule);
+  pointer-events: none;
+  z-index: 1;
+}
+.cu-timeline li:last-child::before { display: none; }
+.cu-timeline-dot {
+  position: relative;
+  z-index: 2;
+  width: 8px;
+  height: 8px;
+  margin-top: 6px;
+  margin-inline-start: 2.5px;
+  border-radius: 50%;
+  background: var(--color-rule-strong);
+  box-shadow: 0 0 0 3px var(--color-paper);
+}
+.cu-timeline-link:hover .cu-timeline-dot { box-shadow: 0 0 0 3px var(--color-paper-2); }
+.cu-timeline-dot.is-latest { background: var(--color-accent-fill); }
+.cu-timeline-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.cu-timeline-title { font-size: var(--text-sm); font-weight: 500; color: var(--color-ink); line-height: 1.35; }
+.cu-timeline-meta { font-size: var(--text-xs); color: var(--color-muted); line-height: 1.35; }
+.cu-timeline-link time {
+  font-size: var(--text-xs);
+  color: var(--color-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  padding-top: 2px;
+}
+@media (max-width: 44rem) {
+  .cu-timeline-link { padding-inline: var(--space-md); }
+  .cu-timeline li::before { inset-inline-start: calc(var(--space-md) + 6px); }
+}
 
 /* Side rail: next visit, unread messages, book again */
 .cu-rail {
