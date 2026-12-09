@@ -277,7 +277,7 @@ function PacketReview({ id }) {
       <PageHead
         crumbs={[{ label: t('nav.verificationQueue'), to: '/admin/verification' }, { label: p.id }]}
         title={p.person?.name || p.id}
-        description={`${VERIFICATION_SUBJECTS[p.subject] || p.subject}, ${p.id}. ${p.attempts > 1 ? `Attempt ${p.attempts}, ` : ''}submitted ${agoText(p.submittedAt)}.`}
+        description={`${VERIFICATION_SUBJECTS[p.subject] || p.subject}, ${p.id}, first submitted ${agoText(p.submittedAt)}${p.attempts > 1 ? `, attempt ${p.attempts}` : ''}.`}
         actions={
           <>
             <PacketStageBadge stage={stage} />

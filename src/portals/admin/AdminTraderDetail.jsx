@@ -55,7 +55,7 @@ export default function AdminTraderDetail() {
           {outstanding ? `${outstanding} required document${outstanding === 1 ? '' : 's'} still to approve. Review them in the verification checklist below.` : 'Every required document is approved. Verify to show the badge.'}
         </Banner>
       )}
-      {!listed && <Banner tone="danger" title="Hidden from customer search">{tr.suspended || owner?.status === 'suspended' ? 'The owner account is suspended.' : `Subscription is ${subLabel(sub).toLowerCase()}.`}</Banner>}
+      {!listed && <Banner tone="danger" title="Hidden from customer search">{tr.suspended || owner?.status === 'suspended' ? 'The owner account is suspended.' : tr.kyc !== 'verified' ? 'Not verified yet. Only accounts that pass AI screening and manual review are listed.' : `Subscription is ${subLabel(sub).toLowerCase()}.`}</Banner>}
 
       <StatRow
         items={[

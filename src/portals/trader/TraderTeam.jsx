@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { CheckIcon, PlusIcon, UsersIcon } from '../../components/Icons';
 import { useMarketplace } from '../../hooks/useMarketplace';
-import { accessSummary, isCompany, TEAM_ROLES, teamMembers, teamRoleOf } from '../../services/marketplaceService';
+import { accessSummary, hasTraderPermission, isCompany, TEAM_ROLES, teamMembers, teamRoleOf } from '../../services/marketplaceService';
 import { fmtDate } from '../../utils/time';
 import { OPEN_STAGES } from '../../constants/defaultState';
 import PermissionsDialog from '../../portal/PermissionsDialog';
@@ -69,11 +69,18 @@ export default function TraderTeam() {
     <div className="tp">
       <PageHead
         title={t('nav.team')}
-        description={`People who can see and work on jobs for ${myTrader.company?.legalName || myTrader.name}.`}
+        description={`People who can see and work on jobs for ${myTrader.company?.legalName || myTrader.name}. Roster hires and external workers are managed in the Workforce console.`}
         actions={
-          <button type="button" className="lw-btn lw-btn-primary" onClick={() => setInviteOpen(true)}>
-            <PlusIcon size={16} /> {t('trader.invite')}
-          </button>
+          <>
+            {hasTraderPermission(currentUser, 'assign') && (
+              <Link to="/trader/workforce?tab=roster" className="lw-btn lw-btn-outline">
+                Workforce console
+              </Link>
+            )}
+            <button type="button" className="lw-btn lw-btn-primary" onClick={() => setInviteOpen(true)}>
+              <PlusIcon size={16} /> {t('trader.invite')}
+            </button>
+          </>
         }
       />
 

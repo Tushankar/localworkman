@@ -42,6 +42,7 @@ import { guidelinePhrases, moderateText } from './moderationService';
 import { adminDenied, isSuperAdmin, staffRolesOf } from './rbacService';
 
 const DAY = 86400000;
+const CLOSED_JOB = ['PAID & CLOSED', 'CANCELLED', 'DECLINED'];
 const daysFromNow = (iso) => (iso ? Math.round((new Date(iso) - Date.now()) / DAY) : null);
 const daysAgo = (iso) => (iso ? Math.round((Date.now() - new Date(iso)) / DAY) : null);
 const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z\s]/g, ' ').split(/\s+/).filter(Boolean);
@@ -65,6 +66,7 @@ export const packetStage = (p) => {
   if (m === 'VERIFIED') return 'verified';
   if (m === 'REJECTED') return 'rejected';
   if (m === 'CLARIFICATION') return 'clarification';
+  if (m === 'WITHDRAWN') return 'withdrawn';
   if (p.aiScreeningResult?.status === 'AI_FLAGGED') return 'ai_flagged';
   if (p.aiScreeningResult?.status === 'AI_PASSED') return 'queued';
   return 'draft';
@@ -237,6 +239,7 @@ export const adminReviewVerification = (state, admin, id, decision, notes = '') 
   const p = findPacket(state, id);
   if (!p) return fail(state, 'Verification packet not found.');
   if (packetStage(p) === 'verified') return fail(state, 'This packet is already verified.');
+  if (packetStage(p) === 'withdrawn') return fail(state, 'The company withdrew this application.');
   if (decision !== 'approve' && String(notes).trim().length < 5) return fail(state, 'Write a note the applicant will see (at least 5 characters).');
   const status = { approve: 'VERIFIED', clarify: 'CLARIFICATION', reject: 'REJECTED' }[decision];
   if (!status) return fail(state, 'Choose approve, clarify or reject.');
@@ -303,7 +306,15 @@ export const adminReviewVerification = (state, admin, id, decision, notes = '') 
     } else {
       s = {
         ...s,
-        traders: s.traders.map((x) => (x.id === p.traderId ? { ...x, upgrade: { ...(x.upgrade || {}), status: decision === 'reject' ? 'rejected' : 'clarification', note: entry.notes } } : x)),
+        traders: s.traders.map((x) => {
+          if (x.id !== p.traderId) return x;
+          const upgrade = { ...(x.upgrade || {}), status: decision === 'reject' ? 'rejected' : 'clarification', note: entry.notes };
+          if (decision !== 'reject' || !(x.upgrade?.proratedCharge > 0) || x.upgrade?.refunded) return { ...x, upgrade };
+          // Rejected: refund the prorated Stripe charge as a credit line on the invoice history
+          const amt = x.upgrade.proratedCharge;
+          const credit = { id: `cn_${Date.now().toString(36)}`, date: nowIso(), amount: -amt, vat: -Math.round((amt / 6) * 100) / 100, status: 'refunded', description: 'Refund: company upgrade not approved' };
+          return { ...x, upgrade: { ...upgrade, refunded: true }, subscription: { ...x.subscription, invoices: [credit, ...(x.subscription?.invoices || [])] } };
+        }),
       };
       s = notify(s, traderRecipients(s, { traderId: p.traderId }), decision === 'reject' ? `Company upgrade rejected: ${entry.notes}. The prorated charge will be refunded.` : `Company upgrade needs more information: ${entry.notes}`, '/trader/billing', 'verification');
     }
@@ -376,8 +387,9 @@ const provisionExternalWorker = (state, p, certs) => {
     users: [...state.users, user],
     traders: [...state.traders, trader],
     verifications: state.verifications.map((v) => (v.id === p.id ? { ...v, userId, traderId } : v)),
-    rosterLinks: (state.rosterLinks || []).map((r) => (r.verificationId === p.id ? { ...r, status: 'active', workerUserId: userId, workerTraderId: traderId, respondedAt: nowIso() } : r)),
+    rosterLinks: (state.rosterLinks || []).map((r) => (r.verificationId === p.id && r.status === 'pending_verification' ? { ...r, status: 'active', workerUserId: userId, workerTraderId: traderId, respondedAt: nowIso() } : r)),
   };
+  s = markWorkspaceRead(s, p.companyId, userId);
   s = notify(s, userId, `Welcome to Local Workman. ${company?.name || 'Your company'} added you to their roster. Sign in with ${user.email} and the temporary password sent by SMS, then change it.`, '/trader/company-work', 'account');
   return { state: s, user };
 };
@@ -514,6 +526,7 @@ export const respondRosterInvite = (state, actor, linkId, accept) => {
   if (link.status !== 'invited') return fail(state, 'This invitation was already answered.');
   const company = findTrader(state, link.companyId);
   let s = { ...state, rosterLinks: state.rosterLinks.map((r) => (r.id === linkId ? { ...r, status: accept ? 'active' : 'declined', respondedAt: nowIso() } : r)) };
+  if (accept) s = markWorkspaceRead(s, link.companyId, actor.id);
   s = notify(s, managersOf(s, link.companyId), `${actor.name} ${accept ? 'joined' : 'declined'} your roster`, '/trader/workforce', 'assignments');
   return ok(s, { company: company?.name });
 };
@@ -530,7 +543,13 @@ export const endRosterLink = (state, actor, linkId) => {
     ...state,
     rosterLinks: state.rosterLinks.map((r) => (r.id === linkId ? { ...r, status: 'removed', endedAt: nowIso() } : r)),
     workAssignments: (state.workAssignments || []).map((a) => (a.companyId === link.companyId && a.assignedWorkerId === link.workerUserId && open.includes(a.status) ? { ...a, status: 'CANCELLED' } : a)),
-    jobs: state.jobs.map((j) => (j.traderId === link.companyId && j.assignedTo === link.workerUserId ? { ...j, assignedTo: null } : j)),
+    jobs: state.jobs.map((j) => (j.traderId === link.companyId && link.workerUserId && j.assignedTo === link.workerUserId && !CLOSED_JOB.includes(j.stage) ? { ...j, assignedTo: null } : j)),
+    // A worker still in verification: withdraw the application so a later approval cannot recreate the link
+    verifications: (state.verifications || []).map((v) =>
+      v.id === link.verificationId && link.status === 'pending_verification' && packetStage(v) !== 'verified'
+        ? { ...v, manualReview: { ...(v.manualReview || {}), status: 'WITHDRAWN', notes: `Withdrawn by ${actor.name}`, at: nowIso() }, updatedAt: nowIso() }
+        : v
+    ),
   };
   if (isWorker) s = notify(s, managersOf(s, link.companyId), `${actor.name} left your roster`, '/trader/workforce', 'assignments');
   else if (link.workerUserId) s = notify(s, link.workerUserId, `${findTrader(s, link.companyId)?.name} removed you from their roster`, '/trader/company-work', 'assignments');
@@ -579,6 +598,7 @@ export const resubmitExternalWorker = (state, actor, packetId, fields) => {
   const { p: next, passed, ai } = screenAndRoute(state, draft, { name: p.person.name });
   let s = upsertPacket(state, next);
   if (passed) s = notify(s, adminIds(s), `${p.id}: external worker ${p.person.name} resubmitted`, `/admin/verification/${p.id}`, 'verification');
+  s = notify(s, managersOf(s, company.id).filter((id) => id !== actor.id), passed ? `${p.person.name}'s documents passed AI screening and are with the verification team` : `${p.person.name}'s resubmitted documents still have ${ai.flags.length} issue${ai.flags.length === 1 ? '' : 's'}`, '/trader/workforce?tab=roster', 'verification');
   return ok(s, { status: ai.status, flags: ai.flags });
 };
 
@@ -733,8 +753,17 @@ export const postCommunityMessage = (state, actor, channelId, { text, files = []
   return ok(s, m);
 };
 
-export const markChannelRead = (state, actor, channelId) =>
-  ok({ ...state, companyChannels: (state.companyChannels || []).map((c) => (c.id === channelId ? { ...c, readBy: { ...(c.readBy || {}), [actor.id]: nowIso() } } : c)) });
+/** New members start with the existing history read */
+const markWorkspaceRead = (state, companyId, userId) => ({
+  ...state,
+  companyChannels: (state.companyChannels || []).map((c) => (c.companyId === companyId && c.kind === 'channel' ? { ...c, readBy: { ...(c.readBy || {}), [userId]: nowIso() } } : c)),
+});
+
+export const markChannelRead = (state, actor, channelId) => {
+  const ch = (state.companyChannels || []).find((c) => c.id === channelId);
+  if (!ch || !inWorkspace(state, actor, ch.companyId) || (ch.kind === 'dm' && !ch.members.includes(actor.id))) return fail(state, 'Channel not found.');
+  return ok({ ...state, companyChannels: (state.companyChannels || []).map((c) => (c.id === channelId ? { ...c, readBy: { ...(c.readBy || {}), [actor.id]: nowIso() } } : c)) });
+};
 
 export const channelUnread = (ch, userId) => {
   const last = ch.readBy?.[userId];
