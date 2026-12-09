@@ -105,7 +105,7 @@ export default function AdminLocations() {
                   <th className="num">Traders</th>
                   <th className="num">Jobs</th>
                   <th className="ad-col-switch">Active</th>
-                  <th className="num">
+                  <th className="num ad-col-action">
                     <span className="visually-hidden">Edit</span>
                   </th>
                 </tr>
@@ -139,7 +139,7 @@ export default function AdminLocations() {
                       <td data-label="Active" className="ad-col-switch">
                         <Switch checked={l.active !== false} onChange={(v) => setActive(l, v)} label={<span className="visually-hidden">Active: {l.city}</span>} />
                       </td>
-                      <td data-label="" className="num">
+                      <td data-label="" className="num ad-col-action">
                         <button type="button" className="ad-row-action" onClick={openLoc}>
                           <EditIcon size={13} /> Edit
                         </button>

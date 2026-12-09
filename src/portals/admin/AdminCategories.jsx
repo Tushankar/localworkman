@@ -257,7 +257,7 @@ export default function AdminCategories() {
                   <th className="num">Traders</th>
                   <th className="ad-col-switch">Homepage</th>
                   <th className="ad-col-switch">Active</th>
-                  <th className="num">
+                  <th className="num ad-col-action">
                     <span className="visually-hidden">Edit</span>
                   </th>
                 </tr>
@@ -297,7 +297,7 @@ export default function AdminCategories() {
                       <td data-label="Active" className="ad-col-switch">
                         <Switch checked={c.active !== false} onChange={(v) => setActive(c, v)} label={<span className="visually-hidden">Active: {c.name}</span>} />
                       </td>
-                      <td data-label="" className="num">
+                      <td data-label="" className="num ad-col-action">
                         <button type="button" className="ad-row-action" onClick={() => openEdit(c)}>
                           <EditIcon size={13} /> Edit
                         </button>
@@ -331,7 +331,7 @@ export default function AdminCategories() {
                 <th className="num">Categories</th>
                 <th className="num">Traders</th>
                 <th className="ad-col-switch">Active</th>
-                <th className="num">
+                <th className="num ad-col-action">
                   <span className="visually-hidden">Edit</span>
                 </th>
               </tr>
@@ -363,7 +363,7 @@ export default function AdminCategories() {
                     <td data-label="Active" className="ad-col-switch">
                       <Switch checked={g.active !== false} onChange={(v) => setGroupActive(g, v)} label={<span className="visually-hidden">Active: {g.name}</span>} />
                     </td>
-                    <td data-label="" className="num">
+                    <td data-label="" className="num ad-col-action">
                       <button type="button" className="ad-row-action" onClick={() => { setErrors({}); setEditGroup({ id: g.id, name: g.name, sort: g.sort ?? '' }); }}>
                         <EditIcon size={13} /> Edit
                       </button>

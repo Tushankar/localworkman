@@ -38,9 +38,9 @@ import {
 import { moduleForAdminPath } from '../../constants/rbac';
 import { channelUnread, companiesForWorker, packetStage, reviewDisputesFor, rosterInvitesFor, workspacesFor } from '../../services/enterpriseService';
 import { adminCan } from '../../services/rbacService';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, NavLink, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Link, NavLink, Navigate, useLocation } from 'react-router-dom';
 import logoDark from '../../assets/localworkman-logo-dark.svg';
 import { FadingOutlet } from '../../routes/RouteTransition';
 import { useMarketplace, portalPathFor } from '../../hooks/useMarketplace';
@@ -152,13 +152,13 @@ function useNav(role) {
 
 // In the collapsed rail the label stays in the DOM (visually hidden) so each
 // link keeps its accessible name; `title` gives sighted users a tooltip.
-function NavItems({ items, rail, collapsedGroups, onToggleGroup, forceOpen }) {
+function NavItems({ items, rail, collapsedGroups, onToggleGroup }) {
   const { t } = useTranslation();
   let currentGroup = null;
   return items.map((it) => {
     if (it.group) {
       currentGroup = it.group;
-      const open = forceOpen || !collapsedGroups[it.group];
+      const open = !collapsedGroups[it.group];
       if (rail) {
         return (
           <div key={it.group} className="pt-nav-group" aria-hidden="true">
@@ -179,7 +179,7 @@ function NavItems({ items, rail, collapsedGroups, onToggleGroup, forceOpen }) {
         </button>
       );
     }
-    if (!rail && !forceOpen && currentGroup && collapsedGroups[currentGroup]) {
+    if (!rail && currentGroup && collapsedGroups[currentGroup]) {
       return null;
     }
     return (
@@ -197,27 +197,6 @@ function NavItems({ items, rail, collapsedGroups, onToggleGroup, forceOpen }) {
       </NavLink>
     );
   });
-}
-
-// Keep a group heading only when at least one of its links matches
-function filterNav(items, query, t) {
-  const q = query.trim().toLowerCase();
-  if (!q) return items;
-  const out = [];
-  let group = null;
-  items.forEach((it) => {
-    if (it.group) {
-      group = it;
-      return;
-    }
-    if (!t(it.key).toLowerCase().includes(q)) return;
-    if (group) {
-      out.push(group);
-      group = null;
-    }
-    out.push(it);
-  });
-  return out;
 }
 
 const RAIL_KEY = 'lw.sidebar.rail';
@@ -259,15 +238,11 @@ export default function PortalShell({ role }) {
   const { t } = useTranslation();
   const { logout, currentUser } = useMarketplace();
   const items = useNav(role);
-  const jumpRef = useRef(null);
   const [drawer, setDrawer] = useState(false);
   const [rail, setRail] = useState(readRail);
   const [collapsedGroups, setCollapsedGroups] = useState(readCollapsedGroups);
-  const [query, setQuery] = useState('');
-  const navigate = useNavigate();
   const { pathname } = useLocation();
   const active = useActiveLabel(items);
-  const shown = useMemo(() => (rail ? items : filterNav(items, query, t)), [rail, items, query, t]);
   const toggleGroup = (name) =>
     setCollapsedGroups((prev) => {
       const next = { ...prev, [name]: !prev[name] };
@@ -303,19 +278,6 @@ export default function PortalShell({ role }) {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [drawer]);
-  // Admin: "/" focuses the jump box unless the user is already typing somewhere
-  useEffect(() => {
-    if (role !== 'admin' || rail) return undefined;
-    const onKey = (e) => {
-      if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
-      const el = document.activeElement;
-      if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
-      e.preventDefault();
-      jumpRef.current?.focus();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [role, rail]);
 
   const roleLabel = t(role === 'customer' ? 'shell.portalCustomer' : role === 'trader' ? 'shell.portalTrader' : 'shell.portalAdmin');
 
@@ -356,66 +318,11 @@ export default function PortalShell({ role }) {
       <div className="pt-shell-frame">
         <div className="pt-shell">
           <aside className="pt-side" aria-label={`${roleLabel} navigation`}>
-          {role === 'admin' && (
-            <form
-              role="search"
-              className="pt-side-search"
-              onSubmit={(e) => {
-                e.preventDefault();
-                const first = shown.find((i) => i.to);
-                if (first) {
-                  navigate(first.to);
-                  setQuery('');
-                }
-              }}
-            >
-              <SearchIcon size={16} strokeWidth={1.65} />
-              <label htmlFor="pt-side-jump" className="visually-hidden">
-                {t('nav.jumpTo')}
-              </label>
-              <input
-                ref={jumpRef}
-                id="pt-side-jump"
-                type="search"
-                value={query}
-                placeholder={t('nav.jumpTo')}
-                autoComplete="off"
-                aria-keyshortcuts="/"
-                onChange={(e) => setQuery(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key !== 'Escape') return;
-                  setQuery('');
-                  e.currentTarget.blur();
-                }}
-              />
-              {!query && (
-                <kbd className="pt-side-kbd" aria-hidden="true">
-                  /
-                </kbd>
-              )}
-            </form>
-          )}
-          <nav className="pt-nav">
-            <NavItems
-              items={shown}
-              rail={rail}
-              collapsedGroups={collapsedGroups}
-              onToggleGroup={toggleGroup}
-              forceOpen={Boolean(query.trim())}
-            />
-            {shown.length === 0 && <p className="pt-nav-empty">{t('nav.noMatch')}</p>}
-          </nav>
-          <div className="pt-side-foot">
-            <Link to="/" className="pt-nav-link pt-side-site" title={rail ? t('nav.viewSite') : undefined}>
-              <span className="pt-nav-ico">
-                <ExternalLinkIcon size={18} strokeWidth={1.65} />
-              </span>
-              <span className="pt-nav-label">{t('nav.viewSite')}</span>
-            </Link>
+          <div className="pt-side-head">
             <button
               type="button"
               className="pt-nav-link pt-rail-toggle"
-              title={rail ? t('nav.expand') : undefined}
+              title={rail ? t('nav.expand') : t('nav.collapse')}
               aria-expanded={!rail}
               onClick={toggleRail}
             >
@@ -424,6 +331,22 @@ export default function PortalShell({ role }) {
               </span>
               <span className="pt-nav-label">{rail ? t('nav.expand') : t('nav.collapse')}</span>
             </button>
+          </div>
+          <nav className="pt-nav">
+            <NavItems
+              items={items}
+              rail={rail}
+              collapsedGroups={collapsedGroups}
+              onToggleGroup={toggleGroup}
+            />
+          </nav>
+          <div className="pt-side-foot">
+            <Link to="/" className="pt-nav-link pt-side-site" title={rail ? t('nav.viewSite') : undefined}>
+              <span className="pt-nav-ico">
+                <ExternalLinkIcon size={18} strokeWidth={1.65} />
+              </span>
+              <span className="pt-nav-label">{t('nav.viewSite')}</span>
+            </Link>
             {currentUser && (
               <div className="pt-side-user">
                 <span className="pt-side-avatar" aria-hidden="true" title={rail ? currentUser.name : undefined}>
