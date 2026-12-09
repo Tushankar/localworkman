@@ -1,3 +1,4 @@
+import { formatGBP } from '../../utils/formatters';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
@@ -52,6 +53,7 @@ export default function AdminSettings() {
     if (!(Number(plans.individual) > 0)) e.planIndividual = 'Price must be more than £0.';
     if (!(Number(plans.company) > 0)) e.planCompany = 'Price must be more than £0.';
     else if (Number(plans.company) < Number(plans.individual)) e.planCompany = 'The Company plan cannot cost less than the Individual plan.';
+    if (!(Number(d.annualDiscountPct ?? 16) >= 0 && Number(d.annualDiscountPct ?? 16) <= 50)) e.annualDiscountPct = 'Use 0 to 50 percent.';
     if (!(Number(d.graceDays) >= 0 && Number(d.graceDays) <= 30)) e.graceDays = 'Use 0 to 30 days.';
     if (!(Number(d.vatRate) >= 0 && Number(d.vatRate) <= 30)) e.vatRate = 'Use 0 to 30 percent.';
     if (!(Number(d.moderation.priceAnomalyPct) >= 5)) e.priceAnomalyPct = 'Use 5 percent or more.';
@@ -68,6 +70,7 @@ export default function AdminSettings() {
           ...d,
           plans: { ...(d.plans || {}), individual, company: Number(plans.company) },
           subscriptionPrice: individual,
+          annualDiscountPct: Number(d.annualDiscountPct ?? 16),
           graceDays: Number(d.graceDays),
           vatRate: Number(d.vatRate),
           moderation: { ...d.moderation, priceAnomalyPct: Number(d.moderation.priceAnomalyPct) },
@@ -138,6 +141,16 @@ export default function AdminSettings() {
               </Field>
               <Field label="Tier 2: Company" error={errors.planCompany} help="Limited companies with teams and rosters" htmlFor="set-planCompany">
                 {(a) => <MoneyInput {...a} id="set-planCompany" value={plans.company} disabled={!canWrite} onChange={(v) => setPlan('company', v)} />}
+              </Field>
+            </div>
+            <div className="pt-form-row">
+              <Field
+                label="Annual billing discount"
+                error={errors.annualDiscountPct}
+                help={`Percent off 12 months. Annual: Individual ${formatGBP(Math.round(Number(plans.individual) * 12 * (1 - Number(d.annualDiscountPct ?? 16) / 100) * 100) / 100)}, Company ${formatGBP(Math.round(Number(plans.company) * 12 * (1 - Number(d.annualDiscountPct ?? 16) / 100) * 100) / 100)} a year`}
+                htmlFor="set-annualDiscountPct"
+              >
+                {(a) => <input {...a} id="set-annualDiscountPct" className="lw-input" type="number" inputMode="numeric" min="0" max="50" value={d.annualDiscountPct ?? 16} disabled={!canWrite} onChange={(e) => set('annualDiscountPct', e.target.value)} />}
               </Field>
             </div>
           </Panel>

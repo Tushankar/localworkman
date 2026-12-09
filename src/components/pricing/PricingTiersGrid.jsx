@@ -4,7 +4,9 @@ import CheckBadge from '../CheckBadge';
 
 // Three tiers (spec 2.2): customers free, Individual Service Provider, Company Account.
 // Prices arrive formatted from PricingPage, which reads them from settings.plans.
-export default function PricingTiersGrid({ individualPrice, companyPrice, subnote }) {
+export default function PricingTiersGrid({ individualPrice, companyPrice, subnote, billing }) {
+  // The annual choice travels through sign-up to the onboarding payment step
+  const billingQs = billing === 'annual' ? '&billing=annual' : '';
   return (
     <div className="lw-tiers-grid">
       <div className="lw-tier-card">
@@ -57,7 +59,7 @@ export default function PricingTiersGrid({ individualPrice, companyPrice, subnot
             <li><CheckBadge blurple /><span>1-click upgrade to Company, history kept</span></li>
           </ul>
         </div>
-        <Link to={ROUTES.SIGNUP_TRADER} className="lw-btn lw-btn-primary" style={{ width: '100%' }}>
+        <Link to={`${ROUTES.SIGNUP_TRADER}${billingQs}`} className="lw-btn lw-btn-primary" style={{ width: '100%' }}>
           Start as an individual
         </Link>
       </div>
@@ -86,7 +88,7 @@ export default function PricingTiersGrid({ individualPrice, companyPrice, subnot
             <li><CheckBadge /><span>HMRC VAT reporting</span></li>
           </ul>
         </div>
-        <Link to={`${ROUTES.SIGNUP_TRADER}&type=company`} className="lw-btn lw-btn-outline" style={{ width: '100%' }}>
+        <Link to={`${ROUTES.SIGNUP_TRADER}&type=company${billingQs}`} className="lw-btn lw-btn-outline" style={{ width: '100%' }}>
           Register a company
         </Link>
       </div>

@@ -5,11 +5,11 @@ import { useLogo } from '../../utils/theme';
 import { CheckIcon, LockIcon, UploadIcon } from '../../components/Icons';
 import { useMarketplace } from '../../hooks/useMarketplace';
 import { liveCategories } from '../../services/categoryService';
-import { ACCOUNT_TYPES, effectiveSubscription, isCompany, planPrice } from '../../services/marketplaceService';
+import { ACCOUNT_TYPES, annualDiscountPct, effectiveSubscription, isCompany, planCharge, planPrice } from '../../services/marketplaceService';
 import { latestPacketFor, packetStage } from '../../services/enterpriseService';
 import { UK_POSTCODE } from '../../utils/validators';
 import { formatGBP, vatOf } from '../../utils/formatters';
-import { Banner, Field, MoneyInput, PageHead, Panel, Spinner, useUrlState } from '../../portal/ui';
+import { Banner, Field, MoneyInput, PageHead, Panel, Segmented, Spinner, useUrlState } from '../../portal/ui';
 import { LanguageSwitcher } from '../../portal/shell/TopbarControls';
 import {
   CategoryChecklist,
@@ -422,7 +422,12 @@ function SubscriptionStep({ onBack }) {
   const { t } = useTranslation();
   const { rawState, currentUser, myTrader, startSubscription } = useMarketplace();
   const navigate = useNavigate();
-  const price = planPrice(rawState, myTrader);
+  // ?billing=annual arrives from the pricing page toggle
+  const [billing, setBilling] = useUrlState('billing', 'monthly');
+  const yearly = billing === 'annual';
+  const monthly = planPrice(rawState, myTrader);
+  const price = planCharge(rawState, myTrader, yearly ? 'year' : 'month');
+  const discount = annualDiscountPct(rawState);
   const planName = isCompany(myTrader) ? 'Company plan' : 'Individual plan';
   const [c, setC] = useState({ number: '', exp: '', cvc: '', name: currentUser.name, postcode: '' });
   const [errors, setErrors] = useState({});
@@ -447,7 +452,7 @@ function SubscriptionStep({ onBack }) {
     }
     setBusy(true);
     setTimeout(() => {
-      const res = startSubscription.silent({ number: c.number, exp: c.exp, cvc: c.cvc });
+      const res = startSubscription.silent({ number: c.number, exp: c.exp, cvc: c.cvc, interval: yearly ? 'year' : 'month' });
       setBusy(false);
       if (res.ok) navigate('/trader', { replace: true });
       else {
@@ -495,13 +500,22 @@ function SubscriptionStep({ onBack }) {
         <div className="pt-panel-head">
           <div style={{ minWidth: 0 }}>
             <h2 id="ob-sum">Order summary</h2>
-            <p>Local Workman {planName}, billed monthly from today.</p>
+            <p>Local Workman {planName}, billed {yearly ? 'annually' : 'monthly'} from today.</p>
           </div>
         </div>
         <div className="pt-panel-body" style={{ display: 'grid', gap: 16 }}>
+          <Segmented
+            label="Billing period"
+            value={billing}
+            onChange={setBilling}
+            options={[
+              { value: 'monthly', label: `Monthly, ${formatGBP(monthly)}` },
+              { value: 'annual', label: `Annual, save ${discount}%` },
+            ]}
+          />
           <div className="tu-totals">
             <div>
-              <span>{planName}, monthly</span>
+              <span>{planName}, {yearly ? '12 months' : 'monthly'}</span>
               <span>{formatGBP(price - vatOf(price))}</span>
             </div>
             <div>
@@ -514,14 +528,14 @@ function SubscriptionStep({ onBack }) {
             </div>
           </div>
           <ul className="tu-ticks">
-            {[...(isCompany(myTrader) ? ['Team seats, workforce dispatch and company chat'] : []), 'Unlimited customer leads', 'No pay-per-lead fees or commission', 'Storefront, CRM pipeline and Klarna invoicing', 'A VAT receipt every month'].map((x) => (
+            {[...(isCompany(myTrader) ? ['Team seats, workforce dispatch and company chat'] : []), 'Unlimited customer leads', 'No pay-per-lead fees or commission', 'Storefront, CRM pipeline and Klarna invoicing', yearly ? 'One VAT receipt for the year' : 'A VAT receipt every month'].map((x) => (
               <li key={x}>
                 <CheckIcon size={16} /> <span>{x}</span>
               </li>
             ))}
           </ul>
           <p className="tu-small tu-faint" style={{ margin: 0 }}>
-            Renews monthly. Cancel any time from Billing.
+            {yearly ? `Renews yearly at ${formatGBP(price)} (${formatGBP(Math.round((price / 12) * 100) / 100)} a month). Switch to monthly any time from Billing.` : 'Renews monthly. Cancel any time from Billing.'}
           </p>
         </div>
       </aside>

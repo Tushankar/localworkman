@@ -129,12 +129,12 @@ export const planPrice = (state, trader) => {
 
 /** Annual billing: 12 months at the monthly price less the admin discount (default 16%) */
 export const annualDiscountPct = (state) => Number(state.settings?.annualDiscountPct ?? 16);
-export const intervalOf = (trader) => (trader?.subscription?.interval === year ? year : month);
+export const intervalOf = (trader) => (trader?.subscription?.interval === 'year' ? 'year' : 'month');
 export const planCharge = (state, trader, interval = intervalOf(trader)) => {
   const monthly = planPrice(state, trader);
-  return interval === year ? Math.round(monthly * 12 * (1 - annualDiscountPct(state) / 100) * 100) / 100 : monthly;
+  return interval === 'year' ? Math.round(monthly * 12 * (1 - annualDiscountPct(state) / 100) * 100) / 100 : monthly;
 };
-const periodDays = (interval) => (interval === year ? 365 : 30);
+const periodDays = (interval) => (interval === 'year' ? 365 : 30);
 const vatOf = (amount) => Math.round((amount / 6) * 100) / 100;
 
 // Spec 4.3: only accounts that passed both verification levels appear in public search.

@@ -81,7 +81,7 @@ export default function SignupPage() {
       setErrors({ form: res.error });
       return;
     }
-    if (role === 'trader') navigate('/trader/onboarding', { replace: true });
+    if (role === 'trader') navigate(params.get('billing') === 'annual' ? '/trader/onboarding?billing=annual' : '/trader/onboarding', { replace: true });
     else navigate(next && !/^\/(trader|admin)/.test(next) ? next : '/customer', { replace: true });
   };
 

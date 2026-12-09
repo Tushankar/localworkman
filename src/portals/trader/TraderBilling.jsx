@@ -4,17 +4,17 @@ import { Link } from 'react-router-dom';
 import { CheckIcon, DownloadIcon, ReceiptIcon } from '../../components/Icons';
 import { useMarketplace } from '../../hooks/useMarketplace';
 import { findPacket, upgradeQuote } from '../../services/enterpriseService';
-import { effectiveSubscription, graceDaysLeft, planKeyOf, planPrice } from '../../services/marketplaceService';
+import { annualDiscountPct, effectiveSubscription, graceDaysLeft, intervalOf, planCharge, planKeyOf, planPrice } from '../../services/marketplaceService';
 import { downloadCSV, downloadTablePDF } from '../../utils/exporters';
 import { formatGBP } from '../../utils/formatters';
 import { fmtDate } from '../../utils/time';
 import { COMPANY_NUMBER_RE, VAT_NUMBER_RE } from '../../utils/validators';
-import { Badge, Banner, Dialog, EmptyState, Field, PageHead, Panel, SkeletonRows, useLoad } from '../../portal/ui';
+import { Badge, Banner, ConfirmDialog, Dialog, EmptyState, Field, PageHead, Panel, SkeletonRows, useLoad } from '../../portal/ui';
 import { SubBadge } from '../../portal/badges';
 import { formatCardNumber, formatExpiry } from './common';
 import '../../styles/v2-discovery.css';
 
-const INV_TONE = { paid: 'ok', failed: 'danger', void: 'neutral', open: 'info' };
+const INV_TONE = { paid: 'ok', failed: 'danger', void: 'neutral', open: 'info', refunded: 'neutral' };
 const DAY = 86400000;
 const PLAN_NAMES = { individual: 'Individual plan', company: 'Company plan' };
 
@@ -31,7 +31,9 @@ const COMPANY_ADDS = [
 
 export default function TraderBilling() {
   const { t } = useTranslation();
-  const { myTrader, rawState, retryPayment, setCancelAtPeriodEnd, showToast } = useMarketplace();
+  const { myTrader, rawState, retryPayment, setCancelAtPeriodEnd, setBillingInterval, showToast } = useMarketplace();
+  const [switchTo, setSwitchTo] = useState(null);
+  const [switchError, setSwitchError] = useState('');
   const loading = useLoad('trader-billing');
   const [cardOpen, setCardOpen] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
@@ -46,7 +48,13 @@ export default function TraderBilling() {
   const days = graceDaysLeft(myTrader, rawState.settings);
   const planKey = planKeyOf(myTrader);
   const planName = PLAN_NAMES[planKey];
-  const price = planPrice(rawState, myTrader);
+  const monthly = planPrice(rawState, myTrader);
+  const yearly = intervalOf(myTrader) === 'year';
+  // What one billing period costs: the monthly price, or the discounted annual charge
+  const price = planCharge(rawState, myTrader);
+  const discount = annualDiscountPct(rawState);
+  const annualCharge = planCharge(rawState, myTrader, 'year');
+  const unit = yearly ? '/year' : '/month';
   const invoices = sub.invoices || [];
   const unpaid = status === 'past_due' || status === 'paused';
   const ended = status === 'canceled' || status === 'incomplete';
@@ -70,7 +78,7 @@ export default function TraderBilling() {
         { key: 'amount', label: 'Amount' },
       ],
       rows: [
-        { item: inv.description || `Local Workman ${planName}, 1 month`, amount: formatGBP(inv.amount - inv.vat) },
+        { item: inv.description || `Local Workman ${planName}, 1 ${yearly ? 'year' : 'month'}`, amount: formatGBP(inv.amount - inv.vat) },
         { item: 'VAT at 20%', amount: formatGBP(inv.vat) },
         { item: 'Total', amount: formatGBP(inv.amount) },
         { item: 'Status', amount: inv.status },
@@ -107,7 +115,7 @@ export default function TraderBilling() {
 
   const description = sponsored
     ? `Your account is sponsored by ${sponsorName}. There is no subscription to pay.`
-    : `${planName} · ${formatGBP(price)}/month, billed by Stripe. No lead fees, no commission.`;
+    : `${planName} · ${formatGBP(price)}${unit}, billed ${yearly ? 'annually' : 'monthly'} by Stripe. No lead fees, no commission.`;
 
   return (
     <div className="tp tu-narrow">
@@ -210,13 +218,25 @@ export default function TraderBilling() {
             ) : (
               <dl className="tu-dl is-light">
                 <dt>Plan</dt>
-                <dd>{planName}, monthly</dd>
+                <dd>
+                  {planName}, {yearly ? 'annual' : 'monthly'}
+                  {!ended && !unpaid && (
+                    <>
+                      {' '}
+                      <button type="button" className="tu-link" style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer' }} onClick={() => { setSwitchError(''); setSwitchTo(yearly ? 'month' : 'year'); }}>
+                        {yearly ? (sub.pendingInterval === 'month' ? 'Keep annual billing' : 'Switch to monthly') : `Switch to annual, save ${discount}%`}
+                      </button>
+                    </>
+                  )}
+                  {sub.pendingInterval === 'month' && <span className="tu-small tu-faint" style={{ display: 'block' }}>Monthly billing starts {fmtDate(sub.renewsOn)}.</span>}
+                </dd>
                 <dt>Price</dt>
                 <dd>
                   <span className="dv-price">
                     <strong>{formatGBP(price)}</strong>
-                    <small>/month, inc. VAT</small>
+                    <small>{unit}, inc. VAT</small>
                   </span>
+                  {yearly && <span className="tu-small tu-faint" style={{ display: 'block' }}>{formatGBP(Math.round((price / 12) * 100) / 100)} a month, {discount}% less than {formatGBP(monthly)} monthly</span>}
                 </dd>
                 {sub.startedOn && (
                   <>
@@ -368,6 +388,29 @@ export default function TraderBilling() {
         </Panel>
       )}
 
+      <ConfirmDialog
+        open={!!switchTo}
+        onClose={() => setSwitchTo(null)}
+        title={switchTo === 'year' ? 'Switch to annual billing?' : sub.pendingInterval === 'month' ? 'Keep annual billing?' : 'Switch to monthly billing?'}
+        description={
+          switchTo === 'year'
+            ? `You pay ${formatGBP(annualCharge)} a year instead of ${formatGBP(monthly * 12)}. The unused part of this month is credited against today's charge, and the plan renews in 12 months.`
+            : sub.pendingInterval === 'month'
+              ? `Your plan keeps renewing yearly at ${formatGBP(annualCharge)}.`
+              : `Your paid year runs to ${fmtDate(sub.renewsOn)}. After that you pay ${formatGBP(monthly)} a month.`
+        }
+        confirmLabel={switchTo === 'year' ? 'Switch and pay' : 'Confirm'}
+        error={switchError}
+        onConfirm={() => {
+          const res = setBillingInterval.silent(sub.pendingInterval === 'month' && switchTo === 'month' ? 'year' : switchTo);
+          if (!res.ok) {
+            setSwitchError(res.error);
+            return;
+          }
+          setSwitchTo(null);
+          showToast(switchTo === 'year' ? `Annual billing on. ${formatGBP(res.result?.charged || 0)} charged.` : 'Billing change saved');
+        }}
+      />
       {!sponsored && <CardDialog open={cardOpen} onClose={() => setCardOpen(false)} />}
       <UpgradeDialog mode={upgradeMode} packet={packet} onClose={() => setUpgradeMode(null)} onFix={() => setUpgradeMode('fix')} />
       <Dialog

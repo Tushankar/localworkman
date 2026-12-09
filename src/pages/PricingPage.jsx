@@ -7,9 +7,6 @@ import { useMarketplace } from '../hooks/useMarketplace';
 import PublicInnerLayout from '../layouts/PublicInnerLayout';
 import { formatGBP } from '../utils/formatters';
 
-// Annual billing: 16% off the monthly plan price
-const ANNUAL_FACTOR = 0.84;
-
 export default function PricingPage() {
   const { rawState } = useMarketplace();
   const [billing, setBilling] = useState('monthly');
@@ -19,6 +16,9 @@ export default function PricingPage() {
   const individual = Number(plans.individual ?? rawState.settings?.subscriptionPrice ?? 50);
   const company = Number(plans.company ?? 120);
   const annual = billing === 'annual';
+  // Annual billing discount set by the admin (settings.annualDiscountPct, default 16%)
+  const discountPct = Number(rawState.settings?.annualDiscountPct ?? 16);
+  const ANNUAL_FACTOR = 1 - discountPct / 100;
   const shown = (p) => formatGBP(annual ? Math.round(p * ANNUAL_FACTOR * 100) / 100 : p);
   // Whole-pound prices read better in running text: "£50", not "£50.00"
   const short = (p) => (Number.isInteger(p) ? `£${p}` : formatGBP(p));
@@ -62,7 +62,7 @@ export default function PricingPage() {
                 onClick={() => setBilling('annual')}
               >
                 Annual billing
-                <span className="lw-billing-save">Save 16%</span>
+                <span className="lw-billing-save">Save {discountPct}%</span>
               </button>
             </div>
           </div>
@@ -71,7 +71,7 @@ export default function PricingPage() {
 
       <main className="lw-main-body has-hero-overlap">
         <div className="lw-container">
-          <PricingTiersGrid individualPrice={shown(individual)} companyPrice={shown(company)} subnote={subnote} />
+          <PricingTiersGrid individualPrice={shown(individual)} companyPrice={shown(company)} subnote={subnote} billing={billing} />
         </div>
         <PricingClaimForm />
         <div className="lw-container">
